@@ -64,7 +64,7 @@ namespace ThatNight.ChapterOne
             {
                 lighting.ApplyStage(AtmosphereStage.NightHorror);
                 var explorer=GetComponent<ForestExploration>();
-                if(explorer){explorer.Visit(0);explorer.SetWalking(true);explorer.flashlight.enabled=true;}
+                if(explorer){explorer.Visit(0);explorer.SetWalking(true);if(explorer.flashlight)explorer.flashlight.enabled=false;}
             }
         }
         public void SetView(int index)
@@ -127,7 +127,7 @@ namespace ThatNight.ChapterOne
             GUI.Label(new Rect(32,51,450,22),"1 Entrance  3 Tables  6 Overview  P Photo  V Dance  C Cooks  N Day");
             var explorer=GetComponent<ForestExploration>();
             GUI.Label(new Rect(32,74,540,22),explorer&&explorer.Walking?"WASD Walk · Shift faster · Right click capture mouse · Esc release":"Hold right mouse + WASD move · Q/E down/up · Shift faster");
-            if(explorer)GUI.Label(new Rect(32,97,540,22),(explorer.Walking?"WALK":"FLY")+"  X Walk / Fly   F8 Forest views   L Flashlight   K Horror night   H Hide");
+            if(explorer)GUI.Label(new Rect(32,97,540,22),(explorer.Walking?"WALK":"FLY")+"  X Walk / Fly   F8 Forest views   K Horror night   H Hide");
         }
         string OutputFolder()
         {string root=Application.isEditor?Path.GetDirectoryName(Application.dataPath):Path.GetFullPath(Path.Combine(Application.dataPath,"../.."));string folder=Path.Combine(root,"Review");Directory.CreateDirectory(folder);return folder;}

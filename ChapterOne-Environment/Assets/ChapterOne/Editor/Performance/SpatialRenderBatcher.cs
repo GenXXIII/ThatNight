@@ -10,7 +10,7 @@ namespace ThatNight.ChapterOne.Editor
     /// Builds render-only spatial batches while retaining the authored hierarchy,
     /// colliders, transforms, and source meshes for editing and regeneration.
     /// </summary>
-    internal static class SpatialRenderBatcher
+    public static class SpatialRenderBatcher
     {
         const string BatchRootName = "09 RENDER BATCHES - generated performance geometry";
         const float HorizontalCellSize = 40f;
@@ -100,19 +100,28 @@ namespace ThatNight.ChapterOne.Editor
             }
 
             int batchIndex = 0;
+            const string meshFolder = "Assets/ChapterOne/Gameplay/RenderBatches";
+            System.IO.Directory.CreateDirectory(meshFolder);
+            DeleteAllBatchAssets(meshFolder);
+
             foreach (var pair in batches)
             {
                 var batch = pair.Value;
+                int estimatedVertices = 0;
+                foreach (var ci in batch.meshes)
+                    if (ci.mesh != null) estimatedVertices += ci.mesh.vertexCount;
+
                 var mesh = new Mesh
                 {
                     name = $"Environment render batch {batchIndex}",
-                    indexFormat = IndexFormat.UInt32
+                    indexFormat = estimatedVertices > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16
                 };
                 mesh.CombineMeshes(batch.meshes.ToArray(), true, true);
+                mesh.Optimize();
                 mesh.RecalculateBounds();
-                const string meshFolder="Assets/ChapterOne/Gameplay/RenderBatches";
-                System.IO.Directory.CreateDirectory(meshFolder);
-                AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(meshFolder+"/Batch "+batchIndex+".asset"));
+                MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Medium);
+                string assetPath = $"{meshFolder}/Batch_{batchIndex:0000}.asset";
+                AssetDatabase.CreateAsset(mesh, assetPath);
 
                 var batchObject = new GameObject($"Batch {batchIndex:0000} - {batch.material.name}");
                 batchObject.transform.SetParent(batchRoot.transform, false);
@@ -152,6 +161,63 @@ namespace ThatNight.ChapterOne.Editor
                 var renderer=marker.GetComponent<MeshRenderer>();
                 if(renderer)renderer.enabled=true;
                 UnityEngine.Object.DestroyImmediate(marker);
+            }
+        }
+
+        [MenuItem("THAT NIGHT/Clean up unused RenderBatch assets")]
+        public static string CleanUpUnusedBatchAssets()
+        {
+            const string meshFolder = "Assets/ChapterOne/Gameplay/RenderBatches";
+            if (!System.IO.Directory.Exists(meshFolder))
+                return "RENDER_BATCH_CLEANUP deleted=0 freedMB=0.0";
+
+            var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var mf in UnityEngine.Object.FindObjectsByType<MeshFilter>(
+                         FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (mf == null || mf.sharedMesh == null) continue;
+                string path = AssetDatabase.GetAssetPath(mf.sharedMesh);
+                if (!string.IsNullOrEmpty(path)) referenced.Add(path.Replace('\\', '/'));
+            }
+
+            var files = System.IO.Directory.GetFiles(meshFolder, "*.asset");
+            int deleted = 0;
+            long freedBytes = 0;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var file in files)
+                {
+                    string assetPath = file.Replace('\\', '/');
+                    if (referenced.Contains(assetPath)) continue;
+                    freedBytes += new System.IO.FileInfo(file).Length;
+                    if (AssetDatabase.DeleteAsset(assetPath)) deleted++;
+                }
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+            }
+            AssetDatabase.Refresh();
+            string msg = $"RENDER_BATCH_CLEANUP deleted={deleted} retained={referenced.Count} freedMB={freedBytes / 1048576.0:F1}";
+            Debug.Log(msg);
+            return msg;
+        }
+
+        static void DeleteAllBatchAssets(string meshFolder)
+        {
+            if (!System.IO.Directory.Exists(meshFolder)) return;
+            var files = System.IO.Directory.GetFiles(meshFolder, "*.asset");
+            if (files.Length == 0) return;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var file in files)
+                    AssetDatabase.DeleteAsset(file.Replace('\\', '/'));
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
             }
         }
 

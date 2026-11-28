@@ -20,9 +20,9 @@ namespace ThatNight.ChapterOne
         public bool daylight;
         public AtmosphereStage currentStage = AtmosphereStage.NightHorror;
         [Header("Forest night visibility")]
-        [Tooltip("Exponential fog: .055 leaves about 25% visibility at 25 metres and 6% at 50 metres.")]
-        [Range(.02f,.09f)] public float nightFogDensity = .055f;
-        [Range(0,.5f)] public float nightMoonIntensity = .18f;
+        [Tooltip("Exponential fog: ~0.0024 keeps the forest dark & eerie while letting the ~1,330m Big Tree loom against the moon.")]
+        [Range(.001f,.09f)] public float nightFogDensity = .0024f;
+        [Range(0,1.0f)] public float nightMoonIntensity = .36f;
 
         Material runtimeSky;
 
@@ -155,22 +155,24 @@ namespace ThatNight.ChapterOne
                     break;
 
                 case AtmosphereStage.NightHorror:
-                    // Blair Witch & The Forest Horror: Silvery-blue moonlight, deep contrast, atmospheric fog
-                    RenderSettings.ambientSkyColor = new Color(.055f, .085f, .09f);
-                    RenderSettings.ambientEquatorColor = new Color(.025f, .04f, .035f);
-                    RenderSettings.ambientGroundColor = new Color(.012f, .018f, .014f);
-                    RenderSettings.fogColor = new Color(.018f, .028f, .03f);
+                    // Dark, eerie moonlit horror (no flashlight): readable silhouettes and ground
+                    // without washing out the darkness or looking bright.
+                    RenderSettings.ambientSkyColor = new Color(.085f, .125f, .175f);
+                    RenderSettings.ambientEquatorColor = new Color(.048f, .070f, .088f);
+                    RenderSettings.ambientGroundColor = new Color(.026f, .038f, .034f);
+                    RenderSettings.fogColor = new Color(.022f, .035f, .048f);
                     RenderSettings.fogDensity = nightFogDensity;
-                    RenderSettings.reflectionIntensity = .06f;
+                    RenderSettings.reflectionIntensity = .09f;
 
                     if (key != null)
                     {
-                        key.color = new Color(.58f, .81f, .86f);
+                        // Realistic pale silver-cyan moonlight aligned with the giant full moon behind the Big Tree
+                        key.color = new Color(.56f, .78f, .94f);
                         key.intensity = nightMoonIntensity;
-                        key.transform.rotation = Quaternion.Euler(32, -48, 0);
-                        key.shadowStrength = .82f;
+                        key.transform.rotation = Quaternion.Euler(19, 211, 0);
+                        key.shadowStrength = .78f;
                     }
-                    SetPracticals(true, 0.40f);
+                    SetPracticals(true, 0.42f);
                     break;
             }
 

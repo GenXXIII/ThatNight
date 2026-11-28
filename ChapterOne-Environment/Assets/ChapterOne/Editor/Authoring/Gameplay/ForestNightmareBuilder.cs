@@ -317,38 +317,12 @@ namespace ThatNight.ChapterOne.Editor
                 inst.transform.localRotation = Quaternion.identity;
                 ghost.modelRoot = inst.transform;
 
-                var matPath = "Assets/ChapterOne/Gameplay/Materials/GhostShadowBody.mat";
-                var bodyShadowMat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-                if (!bodyShadowMat)
-                {
-                    var shader = Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
-                    bodyShadowMat = new Material(shader);
-                    AssetDatabase.CreateAsset(bodyShadowMat, matPath);
-                }
-                else
-                {
-                    var unlit = Shader.Find("Unlit/Color");
-                    if (unlit && bodyShadowMat.shader != unlit) bodyShadowMat.shader = unlit;
-                }
-                bodyShadowMat.color = new Color(0.01f, 0.01f, 0.014f, 1f);
-                EditorUtility.SetDirty(bodyShadowMat);
-
-                var hairShadowMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/ChapterOne/Gameplay/Materials/GhostShadowHair.mat");
-                if (!hairShadowMat)
-                {
-                    var baseHair = CharacterMaterialRepair.OpacityMaterial(true);
-                    hairShadowMat = new Material(baseHair) { name = "GhostShadowHair" };
-                    AssetDatabase.CreateAsset(hairShadowMat, "Assets/ChapterOne/Gameplay/Materials/GhostShadowHair.mat");
-                }
-                hairShadowMat.color = new Color(0.012f, 0.012f, 0.016f, 1f);
-                hairShadowMat.SetFloat("_Glossiness", 0f);
-                hairShadowMat.SetFloat("_SpecularHighlights", 0f);
-                EditorUtility.SetDirty(hairShadowMat);
-
                 var smr = inst.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 if (smr != null)
                 {
-                    smr.sharedMaterials = new Material[] { bodyShadowMat, bodyShadowMat, hairShadowMat };
+                    smr.sharedMaterials = EnsureRealGhostMaterials();
+                    smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                    smr.receiveShadows = true;
                 }
             }
 
@@ -358,26 +332,470 @@ namespace ThatNight.ChapterOne.Editor
             rimObj.transform.position = pos + new Vector3(-1.5f, 3.8f, 6.2f);
             var rim = rimObj.AddComponent<Light>();
             rim.type = LightType.Point;
-            rim.color = new Color(0.42f, 0.66f, 0.92f);
-            rim.range = 28f;
-            rim.intensity = 3.0f;
+            rim.color = new Color(0.56f, 0.80f, 0.98f);
+            rim.range = 30f;
+            rim.intensity = 3.2f;
             rim.shadows = LightShadows.None;
             ghost.backRimLight = rim;
 
             var faceLightObj = new GameObject("Shadow Face Rim Light");
             faceLightObj.transform.SetParent(root.transform, false);
-            faceLightObj.transform.localPosition = new Vector3(0.25f, 1.85f, 1.15f);
+            faceLightObj.transform.localPosition = new Vector3(0.25f, 1.80f, 1.25f);
             var faceRim = faceLightObj.AddComponent<Light>();
             faceRim.type = LightType.Point;
-            faceRim.color = new Color(0.36f, 0.50f, 0.70f);
-            faceRim.range = 3.2f;
-            faceRim.intensity = 0.65f;
+            faceRim.color = new Color(0.62f, 0.82f, 0.96f);
+            faceRim.range = 5.0f;
+            faceRim.intensity = 1.15f;
             faceRim.shadows = LightShadows.None;
             faceRim.enabled = false;
             ghost.faceSilhouetteLight = faceRim;
 
             ghost.CacheBones();
             return ghost;
+        }
+
+        public static Material[] EnsureRealGhostMaterials()
+        {
+            const string matDir = "Assets/ChapterOne/Gameplay/Materials/";
+            const string texDir = "Assets/ChapterOne/Characters/Mother/";
+            System.IO.Directory.CreateDirectory(matDir);
+
+            var standard = Shader.Find("Standard");
+            var bodyTex = AssetDatabase.LoadAssetAtPath<Texture2D>(texDir + "f001_body_color.tga");
+            var bodyNorm = AssetDatabase.LoadAssetAtPath<Texture2D>(texDir + "f001_body_normal.tga");
+            var headTex = AssetDatabase.LoadAssetAtPath<Texture2D>(texDir + "f001_head_color.tga");
+            var headNorm = AssetDatabase.LoadAssetAtPath<Texture2D>(texDir + "f001_head_normal.tga");
+            var hairTex = AssetDatabase.LoadAssetAtPath<Texture2D>(texDir + "f001_opacity_color.tga");
+
+            Material LoadOrCreate(string fileName)
+            {
+                string path = matDir + fileName;
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!m)
+                {
+                    m = new Material(standard);
+                    AssetDatabase.CreateAsset(m, path);
+                }
+                if (standard && m.shader != standard) m.shader = standard;
+                return m;
+            }
+
+            // Slot 0: Real human body/dress in cold corpse-pale moonlit tone
+            var bodyMat = LoadOrCreate("GhostRealBody.mat");
+            bodyMat.SetFloat("_Mode", 0f);
+            bodyMat.DisableKeyword("_ALPHATEST_ON");
+            bodyMat.DisableKeyword("_ALPHABLEND_ON");
+            bodyMat.renderQueue = -1;
+            bodyMat.SetTexture("_MainTex", bodyTex);
+            if (bodyNorm)
+            {
+                bodyMat.SetTexture("_BumpMap", bodyNorm);
+                bodyMat.EnableKeyword("_NORMALMAP");
+                bodyMat.SetFloat("_BumpScale", 1.0f);
+            }
+            bodyMat.color = new Color(0.46f, 0.52f, 0.58f, 1f);
+            bodyMat.SetFloat("_Glossiness", 0.14f);
+            bodyMat.SetFloat("_Metallic", 0f);
+            bodyMat.EnableKeyword("_EMISSION");
+            bodyMat.SetColor("_EmissionColor", new Color(0.032f, 0.044f, 0.056f));
+            EditorUtility.SetDirty(bodyMat);
+
+            // Slot 1: Real human head/face in terrifying pale moonlit corpse skin
+            var headMat = LoadOrCreate("GhostRealHead.mat");
+            headMat.SetFloat("_Mode", 0f);
+            headMat.DisableKeyword("_ALPHATEST_ON");
+            headMat.DisableKeyword("_ALPHABLEND_ON");
+            headMat.renderQueue = -1;
+            headMat.SetTexture("_MainTex", headTex);
+            if (headNorm)
+            {
+                headMat.SetTexture("_BumpMap", headNorm);
+                headMat.EnableKeyword("_NORMALMAP");
+                headMat.SetFloat("_BumpScale", 1.15f);
+            }
+            headMat.color = new Color(0.70f, 0.78f, 0.84f, 1f);
+            headMat.SetFloat("_Glossiness", 0.22f);
+            headMat.SetFloat("_Metallic", 0f);
+            headMat.EnableKeyword("_EMISSION");
+            headMat.SetColor("_EmissionColor", new Color(0.052f, 0.072f, 0.090f));
+            EditorUtility.SetDirty(headMat);
+
+            // Slot 2: Damp dark human hair (Cutout alpha)
+            var hairMat = LoadOrCreate("GhostRealHair.mat");
+            hairMat.SetFloat("_Mode", 1f);
+            hairMat.EnableKeyword("_ALPHATEST_ON");
+            hairMat.DisableKeyword("_ALPHABLEND_ON");
+            hairMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            hairMat.renderQueue = 2450;
+            hairMat.SetTexture("_MainTex", hairTex);
+            hairMat.color = new Color(0.06f, 0.07f, 0.09f, 1f);
+            hairMat.SetFloat("_Cutoff", 0.42f);
+            hairMat.SetFloat("_Glossiness", 0.08f);
+            hairMat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(hairMat);
+
+            return new[] { bodyMat, headMat, hairMat };
+        }
+
+        static int ResetGhostBonesToPrefabRestPose(Transform ghostModelRoot)
+        {
+            if (!ghostModelRoot) return 0;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/ChapterOne/Characters/Mother/Female_Adult_01.fbx");
+            if (!prefab) return 0;
+
+            var refBones = new System.Collections.Generic.Dictionary<string, Transform>();
+            foreach (var t in prefab.GetComponentsInChildren<Transform>(true))
+                if (t && !refBones.ContainsKey(t.name)) refBones[t.name] = t;
+
+            int reset = 0;
+            foreach (var t in ghostModelRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t || t == ghostModelRoot) continue;
+                if (refBones.TryGetValue(t.name, out var src))
+                {
+                    t.localPosition = src.localPosition;
+                    t.localRotation = src.localRotation;
+                    t.localScale = src.localScale;
+                    EditorUtility.SetDirty(t);
+                    reset++;
+                }
+            }
+            return reset;
+        }
+
+        public static string UpgradeSceneGhostToRealHuman()
+        {
+            var ghost = Object.FindFirstObjectByType<ShadowGhostWoman>(FindObjectsInactive.Include);
+            if (!ghost) return "GHOST_NOT_FOUND";
+
+            // Position cleanly IN FRONT & DEAD-CENTER facing the middle of the colossal Big Tree (38.9 deg azimuth)
+            Vector3 frontSpot = SnapToGround(SacredWorldTreeBuilder.GhostSpot.x, SacredWorldTreeBuilder.GhostSpot.z);
+            ghost.transform.SetPositionAndRotation(frontSpot, Quaternion.Euler(0f, 38.9f, 0f));
+
+            // Scale to full adult player height (~1.72m tall so the player looks straight across, never down at a small figure!)
+            Transform mRoot = ghost.modelRoot ? ghost.modelRoot : ghost.transform;
+            if (ghost.modelRoot)
+            {
+                ghost.modelRoot.localPosition = Vector3.zero;
+                ghost.modelRoot.localRotation = Quaternion.identity;
+                ghost.modelRoot.localScale = Vector3.one * 1.14f;
+                EditorUtility.SetDirty(ghost.modelRoot);
+            }
+
+            int resetBones = ResetGhostBonesToPrefabRestPose(mRoot);
+
+            var mats = EnsureRealGhostMaterials();
+            int updatedRenderers = 0;
+            foreach (var smr in ghost.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                smr.sharedMaterials = mats;
+                smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                smr.receiveShadows = true;
+                EditorUtility.SetDirty(smr);
+                updatedRenderers++;
+            }
+
+            // Build & attach authentic Cambodian Longvek-period attire (long Sampot skirt, diagonal Sbai shawl, long loose hair)
+            string longvekStatus = BuildLongvekPeriodCostume(ghost);
+
+            if (ghost.backRimLight)
+            {
+                ghost.backRimLight.transform.position = frontSpot + new Vector3(1.8f, 3.2f, 3.6f);
+                ghost.backRimLight.color = new Color(0.46f, 0.70f, 0.90f);
+                ghost.backRimLight.range = 18f;
+                ghost.backRimLight.intensity = 1.05f;
+                EditorUtility.SetDirty(ghost.backRimLight);
+            }
+            if (ghost.faceSilhouetteLight)
+            {
+                ghost.faceSilhouetteLight.color = new Color(0.60f, 0.82f, 0.96f);
+                ghost.faceSilhouetteLight.range = 5.4f;
+                ghost.faceSilhouetteLight.intensity = 1.65f;
+                ghost.faceSilhouetteLight.transform.localPosition = new Vector3(0.20f, 1.72f, 1.35f);
+                EditorUtility.SetDirty(ghost.faceSilhouetteLight);
+            }
+
+            // Refresh audio clip reference so the new real CC0 NeckCrack.wav is always wired
+            var realCrack = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/ChapterOne/Audio/NeckCrack.wav");
+            if (realCrack) ghost.neckCrackClip = realCrack;
+            EditorUtility.SetDirty(ghost);
+
+            // Clean up obsolete flat black shadow materials (no dead duplicates)
+            AssetDatabase.DeleteAsset("Assets/ChapterOne/Gameplay/Materials/GhostShadowBody.mat");
+            AssetDatabase.DeleteAsset("Assets/ChapterOne/Gameplay/Materials/GhostShadowHair.mat");
+
+            return $"GHOST_REAL_PBR_WIRED renderers={updatedRenderers} resetBones={resetBones} {longvekStatus}";
+        }
+
+        static string BuildLongvekPeriodCostume(ShadowGhostWoman ghost)
+        {
+            const string meshDir = "Assets/ChapterOne/Gameplay/Meshes/";
+            const string matDir = "Assets/ChapterOne/Gameplay/Materials/";
+            System.IO.Directory.CreateDirectory(meshDir);
+            System.IO.Directory.CreateDirectory(matDir);
+
+            // Clean up any previous Longvek costume pieces first (zero duplicates!)
+            foreach (var old in ghost.GetComponentsInChildren<Transform>(true))
+            {
+                if (old && (old.name == "Longvek Sampot Skirt" || old.name == "Longvek Sbai Shawl" || old.name == "Longvek Long Hair"))
+                    Object.DestroyImmediate(old.gameObject);
+            }
+
+            ghost.CacheBones();
+            var fabricNorm = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ChapterOne/Textures/Fabric035/Fabric035_1K-JPG_NormalGL.jpg");
+            var std = Shader.Find("Standard");
+
+            Material MakeClothMat(string fileName, Color tint, float gloss, Color emission)
+            {
+                string path = matDir + fileName;
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!m) { m = new Material(std); AssetDatabase.CreateAsset(m, path); }
+                if (std && m.shader != std) m.shader = std;
+                // Clean solid aged Longvek Khmer silk + subtle woven fabric normal map (no modern plaid color pattern!)
+                m.SetTexture("_MainTex", null);
+                if (fabricNorm)
+                {
+                    m.SetTexture("_BumpMap", fabricNorm);
+                    m.SetTextureScale("_BumpMap", new Vector2(6f, 6f));
+                    m.EnableKeyword("_NORMALMAP");
+                    m.SetFloat("_BumpScale", 0.65f);
+                }
+                m.color = tint;
+                m.SetFloat("_Glossiness", gloss);
+                m.SetFloat("_Metallic", 0f);
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", emission);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+
+            // 1. Aged Longvek deep Khmer maroon-indigo traditional Sampot silk (weathered & ghostly!)
+            var sampotMat = MakeClothMat("LongvekSampot.mat", new Color(0.22f, 0.10f, 0.13f, 1f), 0.18f, new Color(0.020f, 0.014f, 0.018f));
+            // 2. Aged Longvek pale antique ivory-silver woven Sbai sash draped diagonally over shoulder & back
+            var sbaiMat = MakeClothMat("LongvekSbai.mat", new Color(0.62f, 0.60f, 0.54f, 1f), 0.22f, new Color(0.044f, 0.052f, 0.058f));
+            // 3. Long wet jet-black Khmer hair cascading down her back
+            var hairMat = MakeClothMat("LongvekHair.mat", new Color(0.035f, 0.04f, 0.05f, 1f), 0.10f, Color.black);
+
+            Mesh SaveMesh(Mesh m, string fileName)
+            {
+                string path = meshDir + fileName;
+                var ex = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                if (ex) { EditorUtility.CopySerialized(m, ex); Object.DestroyImmediate(m); EditorUtility.SetDirty(ex); return ex; }
+                AssetDatabase.CreateAsset(m, path);
+                return m;
+            }
+
+            int parts = 0;
+
+            // --- A. LONGVEK LONG SAMPOT SKIRT (waist to ankles, pleated draped wrap skirt) ---
+            Transform pelvisBone = ghost.pelvis ? ghost.pelvis : ghost.transform;
+            {
+                const int rows = 14, segs = 28;
+                var verts = new System.Collections.Generic.List<Vector3>();
+                var uvs = new System.Collections.Generic.List<Vector2>();
+                var tris = new System.Collections.Generic.List<int>();
+                // Local space of ghost root -> convert into pelvisBone local space so it aligns cleanly with her body!
+                Transform refRoot = ghost.modelRoot ? ghost.modelRoot : ghost.transform;
+                for (int r = 0; r <= rows; r++)
+                {
+                    float u = r / (float)rows; // 0 = waist (y=0.96), 1 = ankle hem (y=0.06)
+                    float y = Mathf.Lerp(0.97f, 0.06f, u);
+                    // Graceful traditional Khmer Sampot silhouette: fitted waist -> soft hip curve -> draped pleated ankle hem
+                    float rx = Mathf.Lerp(0.155f, 0.235f, Mathf.Pow(u, 0.72f)) + Mathf.Sin(u * Mathf.PI) * 0.025f;
+                    float rz = Mathf.Lerp(0.125f, 0.205f, Mathf.Pow(u, 0.78f)) + Mathf.Sin(u * Mathf.PI) * 0.020f;
+                    for (int s = 0; s <= segs; s++)
+                    {
+                        float a = (s % segs) * (Mathf.PI * 2f / segs);
+                        // Soft vertical cloth pleats + front wrap fold
+                        float pleat = 1f + 0.038f * Mathf.Sin(a * 12f) * u + 0.028f * Mathf.Cos(a * 5f + u * 2f) * u;
+                        Vector3 modelPt = new(Mathf.Cos(a) * rx * pleat, y, Mathf.Sin(a) * rz * pleat - 0.01f);
+                        Vector3 worldPt = refRoot.TransformPoint(modelPt);
+                        verts.Add(pelvisBone.InverseTransformPoint(worldPt));
+                        uvs.Add(new Vector2((s / (float)segs) * 2f, u * 2.5f));
+                    }
+                }
+                int stride = segs + 1;
+                for (int r = 0; r < rows; r++)
+                {
+                    for (int s = 0; s < segs; s++)
+                    {
+                        int i00 = r * stride + s, i10 = i00 + stride, i11 = i10 + 1, i01 = i00 + 1;
+                        // Outer face
+                        tris.Add(i00); tris.Add(i01); tris.Add(i11);
+                        tris.Add(i00); tris.Add(i11); tris.Add(i10);
+                        // Inner face (double-sided cloth)
+                        tris.Add(i00); tris.Add(i11); tris.Add(i01);
+                        tris.Add(i00); tris.Add(i10); tris.Add(i11);
+                    }
+                }
+                var skirtMesh = new Mesh { name = "LongvekSampot" };
+                skirtMesh.SetVertices(verts); skirtMesh.SetUVs(0, uvs); skirtMesh.SetTriangles(tris, 0);
+                skirtMesh.RecalculateNormals(); skirtMesh.RecalculateTangents(); skirtMesh.RecalculateBounds();
+                skirtMesh = SaveMesh(skirtMesh, "LongvekSampot.asset");
+
+                var go = new GameObject("Longvek Sampot Skirt");
+                go.transform.SetParent(pelvisBone, false);
+                go.AddComponent<MeshFilter>().sharedMesh = skirtMesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = sampotMat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                parts++;
+            }
+
+            // --- B. LONGVEK DIAGONAL SBAI SHAWL (wraps chest & left shoulder, drapes long down her back!) ---
+            Transform chestBone = ghost.spine2 ? ghost.spine2 : (ghost.spine1 ? ghost.spine1 : ghost.transform);
+            {
+                Transform refRoot = ghost.modelRoot ? ghost.modelRoot : ghost.transform;
+                var verts = new System.Collections.Generic.List<Vector3>();
+                var uvs = new System.Collections.Generic.List<Vector2>();
+                var tris = new System.Collections.Generic.List<int>();
+
+                // 1) Fitted traditional Longvek bodice wrap across chest/torso
+                const int bRows = 8, bSegs = 24;
+                int bBase = verts.Count;
+                for (int r = 0; r <= bRows; r++)
+                {
+                    float u = r / (float)bRows; // 0 = upper chest (y=1.28), 1 = waist (y=0.95)
+                    float y = Mathf.Lerp(1.29f, 0.94f, u);
+                    float rx = Mathf.Lerp(0.168f, 0.150f, u);
+                    float rz = Mathf.Lerp(0.132f, 0.118f, u);
+                    for (int s = 0; s <= bSegs; s++)
+                    {
+                        float a = (s % bSegs) * (Mathf.PI * 2f / bSegs);
+                        // Diagonal top edge rises higher over her left shoulder (-X side)
+                        float diagRise = Mathf.Clamp01(-Mathf.Cos(a) * 0.5f + 0.5f) * 0.08f * (1f - u);
+                        Vector3 modelPt = new(Mathf.Cos(a) * rx, y + diagRise, Mathf.Sin(a) * rz - 0.008f);
+                        verts.Add(chestBone.InverseTransformPoint(refRoot.TransformPoint(modelPt)));
+                        uvs.Add(new Vector2(s / (float)bSegs, u));
+                    }
+                }
+                int bStride = bSegs + 1;
+                for (int r = 0; r < bRows; r++)
+                {
+                    for (int s = 0; s < bSegs; s++)
+                    {
+                        int i00 = bBase + r * bStride + s, i10 = i00 + bStride, i11 = i10 + 1, i01 = i00 + 1;
+                        tris.Add(i00); tris.Add(i01); tris.Add(i11);
+                        tris.Add(i00); tris.Add(i11); tris.Add(i10);
+                    }
+                }
+
+                // 2) Flowing Sbai sash over left shoulder draping long down her back to mid-thigh!
+                const int sRows = 14, sCols = 5;
+                int sBase = verts.Count;
+                for (int r = 0; r <= sRows; r++)
+                {
+                    float t = r / (float)sRows; // 0 = front right hip -> 0.42 = over left shoulder -> 1.0 = trailing down back!
+                    Vector3 center;
+                    Vector3 widthAxis;
+                    if (t < 0.42f)
+                    {
+                        float u = t / 0.42f;
+                        center = new Vector3(Mathf.Lerp(0.14f, -0.14f, u), Mathf.Lerp(0.96f, 1.38f, u), Mathf.Lerp(0.13f, 0.06f, u));
+                        widthAxis = new Vector3(0.05f, 0.03f, 0.02f).normalized;
+                    }
+                    else
+                    {
+                        float u = (t - 0.42f) / 0.58f;
+                        // Flows gracefully over left shoulder and trails down the back in a ghostly ribbon!
+                        float wave = Mathf.Sin(u * 4.5f) * 0.022f;
+                        center = new Vector3(Mathf.Lerp(-0.14f, -0.05f, u) + wave, Mathf.Lerp(1.38f, 0.52f, u), Mathf.Lerp(-0.08f, -0.175f, Mathf.Pow(u, 0.6f)));
+                        widthAxis = Vector3.right;
+                    }
+                    float halfW = Mathf.Lerp(0.085f, 0.115f, t);
+                    for (int c = 0; c <= sCols; c++)
+                    {
+                        float cu = (c / (float)sCols) * 2f - 1f;
+                        float curveZ = -0.015f * (1f - cu * cu);
+                        Vector3 modelPt = center + widthAxis * (cu * halfW) + new Vector3(0f, 0f, curveZ);
+                        verts.Add(chestBone.InverseTransformPoint(refRoot.TransformPoint(modelPt)));
+                        uvs.Add(new Vector2(c / (float)sCols, t * 3f));
+                    }
+                }
+                int sStride = sCols + 1;
+                for (int r = 0; r < sRows; r++)
+                {
+                    for (int c = 0; c < sCols; c++)
+                    {
+                        int i00 = sBase + r * sStride + c, i10 = i00 + sStride, i11 = i10 + 1, i01 = i00 + 1;
+                        // Single clean outward-facing mesh (no overlapping same-vertex reverse triangles!)
+                        tris.Add(i00); tris.Add(i01); tris.Add(i11);
+                        tris.Add(i00); tris.Add(i11); tris.Add(i10);
+                    }
+                }
+
+                var sbaiMesh = new Mesh { name = "LongvekSbai" };
+                sbaiMesh.SetVertices(verts); sbaiMesh.SetUVs(0, uvs); sbaiMesh.SetTriangles(tris, 0);
+                sbaiMesh.RecalculateNormals(); sbaiMesh.RecalculateTangents(); sbaiMesh.RecalculateBounds();
+                sbaiMesh = SaveMesh(sbaiMesh, "LongvekSbai.asset");
+
+                var go = new GameObject("Longvek Sbai Shawl");
+                go.transform.SetParent(chestBone, false);
+                go.AddComponent<MeshFilter>().sharedMesh = sbaiMesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = sbaiMat;
+                // Disable shadow casting on thin double-sided silk ribbon to eliminate self-shadow Z-fighting patches!
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                parts++;
+            }
+
+            // --- C. LONG LOOSE FLOWING DARK KHMER HAIR (covers modern top bun, cascades down back & shoulders!) ---
+            Transform headBone = ghost.head ? ghost.head : ghost.transform;
+            {
+                Transform refRoot = ghost.modelRoot ? ghost.modelRoot : ghost.transform;
+                var verts = new System.Collections.Generic.List<Vector3>();
+                var uvs = new System.Collections.Generic.List<Vector2>();
+                var tris = new System.Collections.Generic.List<int>();
+
+                const int hRows = 12, hSegs = 22;
+                for (int r = 0; r <= hRows; r++)
+                {
+                    float u = r / (float)hRows; // 0 = crown of head (y=1.63), 1 = long loose tips below shoulders (y=1.02)
+                    float y = Mathf.Lerp(1.635f, 1.02f, u);
+                    for (int s = 0; s <= hSegs; s++)
+                    {
+                        // Wraps around back & sides of head (leaving face cleanly open in front +Z!)
+                        float su = s / (float)hSegs;
+                        float a = Mathf.Lerp(-Mathf.PI * 0.20f, Mathf.PI * 1.20f, su); // covers sides & back (-Z)
+                        float baseR = u < 0.25f ? Mathf.Lerp(0.055f, 0.118f, u / 0.25f) : Mathf.Lerp(0.118f, 0.172f, (u - 0.25f) / 0.75f);
+                        float strandWave = 1f + 0.08f * Mathf.Sin(su * 24f + u * 5f) * u;
+                        float x = Mathf.Cos(a) * baseR * strandWave;
+                        // Hang smoothly behind her head & shoulders
+                        float z = -Mathf.Sin(a) * baseR * strandWave - Mathf.Lerp(0.015f, 0.095f, u);
+                        Vector3 modelPt = new(x, y, z);
+                        verts.Add(headBone.InverseTransformPoint(refRoot.TransformPoint(modelPt)));
+                        uvs.Add(new Vector2(su * 2f, u * 2f));
+                    }
+                }
+                int hStride = hSegs + 1;
+                for (int r = 0; r < hRows; r++)
+                {
+                    for (int s = 0; s < hSegs; s++)
+                    {
+                        int i00 = r * hStride + s, i10 = i00 + hStride, i11 = i10 + 1, i01 = i00 + 1;
+                        tris.Add(i00); tris.Add(i01); tris.Add(i11);
+                        tris.Add(i00); tris.Add(i11); tris.Add(i10);
+                        tris.Add(i00); tris.Add(i11); tris.Add(i01);
+                        tris.Add(i00); tris.Add(i10); tris.Add(i11);
+                    }
+                }
+
+                var hairMesh = new Mesh { name = "LongvekLongHair" };
+                hairMesh.SetVertices(verts); hairMesh.SetUVs(0, uvs); hairMesh.SetTriangles(tris, 0);
+                hairMesh.RecalculateNormals(); hairMesh.RecalculateTangents(); hairMesh.RecalculateBounds();
+                hairMesh = SaveMesh(hairMesh, "LongvekLongHair.asset");
+
+                var go = new GameObject("Longvek Long Hair");
+                go.transform.SetParent(headBone, false);
+                go.AddComponent<MeshFilter>().sharedMesh = hairMesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = hairMat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                parts++;
+            }
+
+            return $"longvekParts={parts}";
         }
     }
 }

@@ -281,10 +281,8 @@ namespace ThatNight.ChapterOne
         string GetObjectiveHint()
         {
             if (objective == "Look around") return "Hint: Move Mouse to look around";
-            if (!hasPickedUpFlashlightOnce && ContainsCI(objective, "flashlight"))
-                return "Hint: Look down and [Left Click] to pick up the Flashlight";
-            if (ContainsCI(objective, "crying"))
-                return "Hint: Use [W, A, S, D] to walk and [F] to toggle Flashlight";
+            if (ContainsCI(objective, "explore"))
+                return "Hint: Use [W, A, S, D] to walk and explore";
             if (!hasPickedUpPhoneOnce && (ContainsCI(objective, "phone") || ContainsCI(objective, "call")))
                 return "Hint: [Left Click] Pick up Phone at mirror table";
             if (!hasOpenedDoorOnce && ContainsCI(objective, "door"))
@@ -332,12 +330,13 @@ namespace ThatNight.ChapterOne
             Vector3? explicitWorldPt = null;
             float yOffset = 0.25f;
 
-            if (ContainsCI(objective, "flashlight"))
+            bool isGhostMarker = ContainsCI(objective, "beneath") || ContainsCI(objective, "crying");
+            if (isGhostMarker)
             {
-                if (forestFlashlight != null && !forestFlashlight.IsPickedUp)
+                if (ghostWoman != null && ghostWoman.gameObject.activeInHierarchy)
                 {
-                    target = forestFlashlight.transform;
-                    yOffset = 0.22f;
+                    target = ghostWoman.transform;
+                    explicitWorldPt = ghostWoman.GetHeadWorldPosition() + Vector3.up * 0.65f;
                 }
             }
             else if (ContainsCI(objective, "phone") || ContainsCI(objective, "call"))
@@ -382,12 +381,13 @@ namespace ThatNight.ChapterOne
             Vector3 worldPt = explicitWorldPt ?? (target.position + Vector3.up * yOffset);
             Vector3 screenPt = cam.WorldToScreenPoint(worldPt);
 
-            if (screenPt.z > 0.4f && screenPt.z < 45f)
+            float maxMarkerDist = isGhostMarker ? 320f : 45f;
+            if (screenPt.z > 0.4f && screenPt.z < maxMarkerDist)
             {
                 float sx = screenPt.x;
                 float sy = Screen.height - screenPt.y;
                 float dist = Vector3.Distance(cam.transform.position, worldPt);
-                float alpha = Mathf.Clamp01((42f - dist) / 10f);
+                float alpha = isGhostMarker ? 1f : Mathf.Clamp01((42f - dist) / 10f);
                 float pulse = 0.90f + 0.10f * Mathf.Sin(Time.time * 5f);
                 float mSize = Mathf.Clamp(30f * pulse, 26f, 34f);
 

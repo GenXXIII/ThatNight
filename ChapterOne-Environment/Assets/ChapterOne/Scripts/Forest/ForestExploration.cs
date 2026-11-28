@@ -18,7 +18,7 @@ namespace ThatNight.ChapterOne
         public float ClampYawRange { get; set; } = 40f;
         public bool RestrictToCompound { get; set; } = true;
         public float WalkSpeedMultiplier { get; set; } = 1.0f;
-        public bool FlashlightUnlocked { get; set; } = true;
+        public bool FlashlightUnlocked { get; set; } = false;
         public bool CinematicOverride { get; set; }
         public CharacterController Body => body;
         public bool IsSeated { get; set; }
@@ -27,12 +27,18 @@ namespace ThatNight.ChapterOne
         float trailHalfWidth = 22f;
         float trailMaxDistance = float.PositiveInfinity;
         float trailTotalLength;
+        bool openDreamZoneActive;
+        Vector2 dreamBackOrigin;
+        Vector2 dreamForwardDir;
+        float dreamBackAllowance = 35f;
+        float dreamMinX = -1650f, dreamMaxX = -560f, dreamMinZ = 460f, dreamMaxZ = 1380f;
         CharacterController body;
         Transform rig;
         EnvironmentCamera inspection;
         AudioSource windSource, insectSource;
         float yaw, pitch, vertical, nextCull;
         float targetYaw, targetPitch;
+        Vector3 smoothedMove;
         float bobCycle, currentBobY, currentSwayX;
         int viewpoint;
         ForestDetailCell[] cells;
@@ -95,37 +101,45 @@ namespace ThatNight.ChapterOne
                 {
                     if (isSubtleGlance)
                     {
-                        // Subtle, smooth glance (+/- 18 to 22 degrees yaw, +/- 12 degrees pitch)
+                        // Crisp 1:1 direct glance (+/- 18 to 22 degrees yaw, +/- 12 degrees pitch) — zero wheel lag!
                         float yawRange = LookClamped ? ClampYawRange : 18f;
                         float pitchRange = LookClamped ? 15f : 12f;
-                        targetYaw = Mathf.Clamp(targetYaw + Input.GetAxisRaw("Mouse X") * 0.9f, ClampCenterYaw - yawRange, ClampCenterYaw + yawRange);
-                        targetPitch = Mathf.Clamp(targetPitch - Input.GetAxisRaw("Mouse Y") * 0.9f, -pitchRange, pitchRange);
+                        targetYaw = Mathf.Clamp(targetYaw + Input.GetAxisRaw("Mouse X") * 1.8f, ClampCenterYaw - yawRange, ClampCenterYaw + yawRange);
+                        targetPitch = Mathf.Clamp(targetPitch - Input.GetAxisRaw("Mouse Y") * 1.8f, -pitchRange, pitchRange);
                     }
                     else
                     {
-                        targetYaw += Input.GetAxisRaw("Mouse X") * 1.6f;
-                        targetPitch = Mathf.Clamp(targetPitch - Input.GetAxisRaw("Mouse Y") * 1.6f, -80, 80);
+                        targetYaw += Input.GetAxisRaw("Mouse X") * 2.8f;
+                        targetPitch = Mathf.Clamp(targetPitch - Input.GetAxisRaw("Mouse Y") * 2.8f, -80, 80);
                     }
                 }
-                yaw = Mathf.Lerp(yaw, targetYaw, Time.deltaTime * 24f);
-                pitch = Mathf.Lerp(pitch, targetPitch, Time.deltaTime * 24f);
+                float dt = Mathf.Min(Time.deltaTime, 0.05f);
+                // Direct 1:1 instant mouse tracking (zero heavy rubber-band / steering-wheel drag!)
+                yaw = targetYaw;
+                pitch = targetPitch;
 
                 rig.rotation = Quaternion.Euler(0, yaw, 0);
 
-                var move = Vector3.zero;
+                var targetMove = Vector3.zero;
                 bool dialoguePlaying = (ChapterOneNarrative.Instance != null && ChapterOneNarrative.Instance.IsPlaying);
                 bool sequenceBusy = (ChapterOneDirector.Instance != null && ChapterOneDirector.Instance.SequenceBusy);
                 bool phoneHeld = (ChapterOneDirector.Instance != null && ChapterOneDirector.Instance.nokia != null && ChapterOneDirector.Instance.nokia.isHeld);
                 if (!ControlsLocked && !MovementLocked && !dialoguePlaying && !sequenceBusy && !phoneHeld)
                 {
-                    move = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
-                    move = rig.TransformDirection(Vector3.ClampMagnitude(move, 1));
+                    targetMove = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
+                    targetMove = rig.TransformDirection(Vector3.ClampMagnitude(targetMove, 1));
                 }
+                // Smooth walk acceleration & deceleration (responsive & smooth without feeling sluggish)
+                float moveSmooth = 1f - Mathf.Exp(-(targetMove.sqrMagnitude > 0.001f ? 12f : 14f) * dt);
+                smoothedMove = Vector3.Lerp(smoothedMove, targetMove, moveSmooth);
+                if (smoothedMove.sqrMagnitude < 0.0001f) smoothedMove = Vector3.zero;
+
                 if (body.isGrounded && vertical < 0) vertical = -2;
-                vertical = Mathf.Max(-30, vertical - 22 * Time.deltaTime);
-                // Steady atmospheric walk speed (1.65 indoors/compound, scaled smoothly in open forest)
-                float moveSpeed = 1.65f * Mathf.Max(0.5f, WalkSpeedMultiplier);
-                body.Move((move * moveSpeed + Vector3.up * vertical) * Time.deltaTime);
+                vertical = Mathf.Max(-30, vertical - 22 * dt);
+                // Steady walk speed + optional Left Shift brisk jog in open forest
+                bool sprint = !RestrictToCompound && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+                float moveSpeed = 1.65f * Mathf.Max(0.5f, WalkSpeedMultiplier) * (sprint ? 1.45f : 1.0f);
+                body.Move((smoothedMove * moveSpeed + Vector3.up * vertical) * dt);
 
                 if (RestrictToCompound)
                 {
@@ -138,6 +152,26 @@ namespace ThatNight.ChapterOne
                     clampedPos.x = Mathf.Clamp(clampedPos.x, CompoundMinX, CompoundMaxX);
                     clampedPos.z = Mathf.Clamp(clampedPos.z, CompoundMinZ, CompoundMaxZ);
                     rig.position = clampedPos;
+                }
+                else if (openDreamZoneActive)
+                {
+                    // Open forest exploration in the dream: free to roam left, right, forward to the hills & Big Tree,
+                    // while enforcing a fixed invisible wall behind the wake-up spot so the player can NEVER walk back to the house.
+                    Vector2 pos2 = new(rig.position.x, rig.position.z);
+                    float alongFwd = Vector2.Dot(pos2 - dreamBackOrigin, dreamForwardDir);
+                    if (alongFwd < -dreamBackAllowance)
+                    {
+                        pos2 += dreamForwardDir * (-dreamBackAllowance - alongFwd);
+                    }
+                    pos2.x = Mathf.Clamp(pos2.x, dreamMinX, dreamMaxX);
+                    pos2.y = Mathf.Clamp(pos2.y, dreamMinZ, dreamMaxZ);
+                    if ((pos2 - new Vector2(rig.position.x, rig.position.z)).sqrMagnitude > 0.0001f)
+                    {
+                        Vector3 p = rig.position;
+                        p.x = pos2.x;
+                        p.z = pos2.y;
+                        rig.position = p;
+                    }
                 }
                 else if (trailWaypoints != null && trailWaypoints.Length >= 2)
                 {
@@ -154,13 +188,14 @@ namespace ThatNight.ChapterOne
                     }
                 }
 
-                // Organic head bobbing tied to movement
-                float walkMag = Mathf.Clamp01(move.magnitude);
-                bobCycle += walkMag * moveSpeed * Time.deltaTime * 3.8f;
+                // Organic head bobbing tied smoothly to actual smoothed movement
+                float walkMag = Mathf.Clamp01(smoothedMove.magnitude);
+                bobCycle += walkMag * moveSpeed * dt * 3.4f;
                 float targetBob = Mathf.Sin(bobCycle * 2f) * 0.012f * walkMag;
                 float targetSway = Mathf.Cos(bobCycle) * 0.007f * walkMag;
-                currentBobY = Mathf.Lerp(currentBobY, targetBob, Time.deltaTime * 12f);
-                currentSwayX = Mathf.Lerp(currentSwayX, targetSway, Time.deltaTime * 12f);
+                float bobSmooth = 1f - Mathf.Exp(-9f * dt);
+                currentBobY = Mathf.Lerp(currentBobY, targetBob, bobSmooth);
+                currentSwayX = Mathf.Lerp(currentSwayX, targetSway, bobSmooth);
 
                 transform.rotation = Quaternion.Euler(pitch, yaw, currentSwayX * -18f);
                 float eyeHeight = IsSeated ? 0.95f : 1.54f;
@@ -196,7 +231,7 @@ namespace ThatNight.ChapterOne
                 body.stepOffset = .3f; body.slopeLimit = 46; body.skinWidth = .035f;
                 transform.position=rig.position+Vector3.up*1.54f;
                 transform.rotation = Quaternion.Euler(pitch, yaw, 0);
-                vertical = -2; Walking = true; IsSeated = false;
+                vertical = -2; smoothedMove = Vector3.zero; Walking = true; IsSeated = false;
                 Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
             }
             else
@@ -226,8 +261,23 @@ namespace ThatNight.ChapterOne
             }
         }
 
+        public void SetOpenDreamZone(Vector2 wakeSpotXZ, Vector2 forwardDirXZ, float backAllowance = 35f,
+                                     float minX = -1650f, float maxX = -560f, float minZ = 460f, float maxZ = 1380f)
+        {
+            openDreamZoneActive = true;
+            trailWaypoints = null;
+            dreamBackOrigin = wakeSpotXZ;
+            dreamForwardDir = forwardDirXZ.sqrMagnitude > 0.0001f ? forwardDirXZ.normalized : Vector2.up;
+            dreamBackAllowance = Mathf.Max(5f, backAllowance);
+            dreamMinX = minX;
+            dreamMaxX = maxX;
+            dreamMinZ = minZ;
+            dreamMaxZ = maxZ;
+        }
+
         public void ClearTrailCorridor()
         {
+            openDreamZoneActive = false;
             trailWaypoints = null;
             trailMaxDistance = float.PositiveInfinity;
             trailTotalLength = 0f;

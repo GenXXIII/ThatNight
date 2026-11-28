@@ -50,6 +50,95 @@ namespace ThatNight.ChapterOne
             TeleportPlayer(targetEyePos, finalRot, seated: false);
         }
 
+        static bool HasClearLineOfSight(Vector3 from, Vector3 to, float minClearDist)
+        {
+            Vector3 delta = to - from;
+            float dist = delta.magnitude;
+            if (dist < 0.5f) return true;
+            float checkDist = Mathf.Min(dist, minClearDist);
+            // Require clear ray from eye level (starts 0.6m ahead to ignore player collider) so foreground trunks/bushes never block zoom!
+            return !Physics.Raycast(from + (delta / dist) * 0.6f, delta / dist, checkDist - 0.6f, ~0, QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>
+        /// Smoothly frames and zooms the camera FOV in onto a distant point of interest (like the colossal
+        /// Big Tree or the crying woman beneath it), plays the Bride's surprised subtitle lines, then
+        /// smoothly zooms back out and returns seamless control to the player.
+        /// </summary>
+        IEnumerator CinematicZoomLookAt(Vector3 worldTarget, float zoomFov, List<DialogueLine> lines, Action onPeakZoom = null)
+        {
+            var cam = MainCam;
+            if (!cam)
+            {
+                onPeakZoom?.Invoke();
+                if (narrative && lines != null) yield return narrative.PlayAndWait(lines);
+                yield break;
+            }
+
+            bool prevSeqBusy = SequenceBusy;
+            SequenceBusy = true;
+            if (explorer != null)
+            {
+                explorer.CinematicOverride = true;
+                explorer.MovementLocked = true;
+            }
+
+            float origFov = cam.fieldOfView;
+            Quaternion startRot = cam.transform.rotation;
+            Vector3 lookVec = worldTarget - cam.transform.position;
+            Quaternion targetRot = lookVec.sqrMagnitude > 0.01f ? Quaternion.LookRotation(lookVec.normalized) : startRot;
+
+            try
+            {
+                // 1. Smoothly turn & zoom IN to frame what the Bride noticed
+                const float zoomInDur = 1.15f;
+                for (float t = 0f; t < zoomInDur; t += Time.deltaTime)
+                {
+                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / zoomInDur));
+                    cam.transform.rotation = Quaternion.Slerp(startRot, targetRot, u);
+                    cam.fieldOfView = Mathf.Lerp(origFov, zoomFov, u);
+                    yield return null;
+                }
+                cam.transform.rotation = targetRot;
+                cam.fieldOfView = zoomFov;
+
+                onPeakZoom?.Invoke();
+
+                // 2. Play her surprised dialogue while holding the dramatic zoomed view
+                if (narrative && lines != null && lines.Count > 0)
+                {
+                    yield return narrative.PlayAndWait(lines);
+                }
+                else
+                {
+                    yield return new WaitForSeconds(1.2f);
+                }
+
+                // 3. Smoothly zoom back OUT to normal FOV and return control right where she's looking
+                const float zoomOutDur = 0.90f;
+                for (float t = 0f; t < zoomOutDur; t += Time.deltaTime)
+                {
+                    float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / zoomOutDur));
+                    cam.fieldOfView = Mathf.Lerp(zoomFov, origFov, u);
+                    yield return null;
+                }
+                cam.fieldOfView = origFov;
+            }
+            finally
+            {
+                cam.fieldOfView = origFov;
+                Vector3 eul = cam.transform.eulerAngles;
+                float pitch = Mathf.DeltaAngle(0f, eul.x);
+                if (explorer != null)
+                {
+                    explorer.SetLookDirection(eul.y, Mathf.Clamp(pitch, -75f, 75f));
+                    explorer.CinematicOverride = false;
+                    explorer.MovementLocked = false;
+                }
+                SequenceBusy = prevSeqBusy;
+            }
+        }
+
         // Winding left-right forest trail far away from BOTH the Big Tree and the Wedding House.
         // Wedding House sits at (0, 22) -> over 1,350m away and completely blocked by the corridor.
         // Big Tree sits at (-880, 1020) -> ~760m of winding left-and-right S-curves through dense jungle.
@@ -60,12 +149,12 @@ namespace ThatNight.ChapterOne
             new(-1215f, 710f),   // 2: Bend 2 — curves LEFT (Northwest)
             new(-1055f, 775f),   // 3: Bend 3 — curves RIGHT (East-Northeast)
             new(-1110f, 865f),   // 4: Bend 4 — curves LEFT (Northwest)
-            new(-935f,  910f),   // 5: Bend 5 — curves RIGHT toward Sacred Glade
-            new(-866.5f, 954f),  // 6: Big Tree auto-walk cinematic trigger (open glade bay)
-            new(-864.2f, 973.0f) // 7: Stop position behind the crying woman's back
+            new(-935f,  910f),      // 5: Bend 5 — curves RIGHT toward Sacred Glade
+            new(-946.3f, 938.0f),   // 6: Big Tree auto-walk cinematic trigger (dead-center front glade bay)
+            new(-937.64f, 948.73f)  // 7: Stop position dead-center behind the tall Longvek crying woman's back
         };
 
-        public static readonly Vector3 SacredTreeGhostPos = new(-863.5f, 20.88f, 976.5f);
+        public static readonly Vector3 SacredTreeGhostPos = new(-935f, 20.88f, 952f);
 
         // ================================================================
         // SCENE 00 — OPENING NIGHTMARE IN THE HORROR FOREST
@@ -89,8 +178,13 @@ namespace ThatNight.ChapterOne
             hasPickedUpFlashlightOnce = false;
             shadowScareFlash = 0f;
             LockPlayer();
+            if (lighting)
+            {
+                lighting.nightMoonIntensity = 0.36f;
+                lighting.nightFogDensity = 0.0024f;
+            }
             SetAtmosphere(AtmosphereStage.NightHorror);
-            RenderSettings.fogDensity = 0.032f;
+            RenderSettings.fogDensity = 0.0024f;
             if (ambience) ambience.SetScene(AmbienceScene.Horror);
 
             if (forestNightmareRoot) forestNightmareRoot.gameObject.SetActive(true);
@@ -101,12 +195,11 @@ namespace ThatNight.ChapterOne
             Vector3 toBend1 = new Vector3(bend1XZ.x - spawnXZ.x, 0f, bend1XZ.y - spawnXZ.y).normalized;
             float wakeYaw = Mathf.Atan2(toBend1.x, toBend1.z) * Mathf.Rad2Deg;
 
-            // Place Ghost Woman in the open moonlit glade bay beneath the colossal Sacred World Tree
-            // facing North-Northeast (into the trunk) so the Bride from the South sees ONLY her back!
+            // Place Ghost Woman cleanly IN FRONT & DEAD-CENTER facing the middle of the colossal Sacred World Tree (38.9 deg)
             Vector3 ghostWorldPos = new Vector3(SacredTreeGhostPos.x, GroundHeightAt(SacredTreeGhostPos.x, SacredTreeGhostPos.z), SacredTreeGhostPos.z);
             if (ghostWoman)
             {
-                ghostWoman.transform.SetPositionAndRotation(ghostWorldPos, Quaternion.Euler(0f, 12f, 0f));
+                ghostWoman.transform.SetPositionAndRotation(ghostWorldPos, Quaternion.Euler(0f, 38.9f, 0f));
                 if (clipWomanCrying && !ghostWoman.cryingClip) ghostWoman.cryingClip = clipWomanCrying;
                 if (clipNeckCrack && !ghostWoman.neckCrackClip) ghostWoman.neckCrackClip = clipNeckCrack;
                 if (clipScream && !ghostWoman.screamClip) ghostWoman.screamClip = clipScream;
@@ -114,42 +207,29 @@ namespace ThatNight.ChapterOne
                 ghostWoman.SetCryingAudioActive(false);
             }
 
-            // Place the Flashlight on the forest floor ~0.95m in front-right of where the Bride wakes up
-            Vector3 rightDir = Vector3.Cross(Vector3.up, toBend1).normalized;
-            Vector3 flashXZ = new Vector3(spawnXZ.x, 0f, spawnXZ.y) + toBend1 * 0.95f + rightDir * 0.28f;
-            float flashGroundY = GroundHeightAt(flashXZ.x, flashXZ.z, spawnGroundY);
-            Vector3 flashWorldPos = new Vector3(flashXZ.x, flashGroundY + 0.045f, flashXZ.z);
-            Quaternion flashWorldRot = Quaternion.Euler(0f, wakeYaw + 32f, 90f);
+            // In the dream, the Bride has NO flashlight — hide any legacy flashlight object completely.
             if (forestFlashlight)
             {
-                forestFlashlight.ResetToGround(flashWorldPos, flashWorldRot);
+                forestFlashlight.gameObject.SetActive(false);
             }
+            hasPickedUpFlashlightOnce = true;
 
-            // Configure forest corridor: locked to wake-up clearing until flashlight is picked up
+            // Open forest walk zone: free to explore left, right, up to hills & forward to the Big Tree,
+            // with a fixed boundary 38m behind the wake-up spot so she can NEVER walk back to the Wedding House!
+            Vector2 toTreeXZ = (new Vector2(-880f, 1020f) - spawnXZ).normalized;
             if (explorer != null)
             {
                 explorer.RestrictToCompound = false;
                 explorer.FlashlightUnlocked = false;
                 if (explorer.flashlight) explorer.flashlight.enabled = false;
-                explorer.WalkSpeedMultiplier = 2.6f; // Brisk urgent forest walk across long winding trail
-                explorer.SetTrailCorridor(ForestNightmareTrail, halfWidth: 24f, maxDistance: 10f);
+                explorer.WalkSpeedMultiplier = 2.25f; // Brisk responsive forest walk (+ Left Shift to jog)
+                explorer.SetOpenDreamZone(spawnXZ, toTreeXZ, backAllowance: 38f,
+                    minX: -1650f, maxX: -560f, minZ: 460f, maxZ: 1380f);
             }
 
-            // Soft dark-adapted moonlit fill on camera so ground & flashlight glint are readable before pickup
+            // Keep Scene 00 lit purely by realistic shadow-casting moonlight (no shadowless 14m camera point light
+            // bleeding unnatural glow through solid tree trunks behind trees!)
             Light dreamEyeFill = null;
-            var fillCam = MainCam;
-            if (fillCam)
-            {
-                var fillObj = new GameObject("Nightmare Eye Fill");
-                fillObj.transform.SetParent(fillCam.transform, false);
-                fillObj.transform.localPosition = new Vector3(0f, 0.1f, 0.2f);
-                dreamEyeFill = fillObj.AddComponent<Light>();
-                dreamEyeFill.type = LightType.Point;
-                dreamEyeFill.color = new Color(0.32f, 0.44f, 0.62f);
-                dreamEyeFill.range = 12f;
-                dreamEyeFill.intensity = 0.42f;
-                dreamEyeFill.shadows = LightShadows.None;
-            }
 
             // ------------------------------------------------------------
             // PHASE 1: UNCONSCIOUS ON FOREST FLOOR -> GLANCE CONFUSED & HEAR CRYING
@@ -164,29 +244,34 @@ namespace ThatNight.ChapterOne
             fade = 0f;
             objective = "";
 
-            // Crying voice echoes from ahead along the first bend as she wakes up!
-            Vector3 initialCryPos = new Vector3(spawnXZ.x, spawnGroundY + 1.4f, spawnXZ.y) + toBend1 * 28f;
+            // Lock 3D crying directly onto the ghost at the Sacred Tree, and fade it in softly
+            // IN THE DARK BEFORE the Bride wakes up so the player hears her crying before her eyes open!
+            float spawnDistToGhost = Vector2.Distance(spawnXZ, new Vector2(ghostWorldPos.x, ghostWorldPos.z));
             if (ghostWoman)
             {
-                ghostWoman.SetCryBeaconWorldPosition(initialCryPos, 0.48f);
+                ghostWoman.LockCryBeaconToBody(0.0f);
+                ghostWoman.SetCryingAudioActive(true, 0.0f, fadeInFromSilence: true);
             }
 
             if (eyelids)
             {
+                // Keep screen dark briefly while the soft, distant crying fades in before eyelids open
+                fade = 1f;
+                yield return new WaitForSeconds(1.8f);
+                fade = 0f;
+
                 bool awake = false;
                 yield return eyelids.PlayWakingSequence(
-                    onHalfAwake: () =>
-                    {
-                        if (ghostWoman) ghostWoman.SetCryingAudioActive(true, 0.48f);
-                    },
+                    onHalfAwake: null,
                     onFullyAwake: () => { awake = true; }
                 );
                 while (!awake) yield return null;
             }
             else
             {
+                fade = 1f;
+                yield return new WaitForSeconds(1.8f);
                 yield return FadeFromBlack(1.4f);
-                if (ghostWoman) ghostWoman.SetCryingAudioActive(true, 0.48f);
             }
 
             // Confused glancing around left and right from the forest floor while hearing the crying voice
@@ -194,7 +279,7 @@ namespace ThatNight.ChapterOne
             Quaternion glanceLeft  = Quaternion.Euler(-4f, wakeYaw - 48f, -5f);
             Quaternion glanceRight = Quaternion.Euler(-2f, wakeYaw + 54f, 4f);
             Quaternion glanceBackL = Quaternion.Euler(4f,  wakeYaw - 28f, -2f);
-            Quaternion lookTowardFlash = Quaternion.LookRotation((flashWorldPos - new Vector3(spawnXZ.x, spawnGroundY + 1.54f, spawnXZ.y)).normalized);
+            Quaternion lookTowardTrail = Quaternion.Euler(2f, wakeYaw, 0f);
 
             yield return GlideCamera(lyingPos, proppedPos, lyingRot, glanceLeft, 1.15f);
             yield return new WaitForSeconds(0.20f);
@@ -207,44 +292,26 @@ namespace ThatNight.ChapterOne
                 yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_ForestWakeLines());
             }
 
-            // Stand up smoothly from the forest floor looking toward the flashlight
+            // Stand up smoothly from the forest floor looking down the moonlit forest trail
             Vector3 standPos = new Vector3(spawnXZ.x, spawnGroundY + 1.54f, spawnXZ.y);
             Quaternion curRot = MainCam ? MainCam.transform.rotation : glanceBackL;
-            yield return GlideCamera(proppedPos, standPos, curRot, lookTowardFlash, 1.25f);
+            yield return GlideCamera(proppedPos, standPos, curRot, lookTowardTrail, 1.25f);
             if (explorer != null) explorer.CinematicOverride = false;
-            TeleportPlayer(standPos, lookTowardFlash);
+            TeleportPlayer(standPos, lookTowardTrail);
 
             // ------------------------------------------------------------
-            // PHASE 2: TASK 1 — PICK UP FLASHLIGHT TO HAND
+            // PHASE 2: STAND UP & EXPLORE THE DARK FOREST (NO FLASHLIGHT IN DREAM)
             // ------------------------------------------------------------
             isStandingUp = true;
             UnlockPlayer();
             if (explorer != null)
             {
                 explorer.RestrictToCompound = false;
-                explorer.WalkSpeedMultiplier = 2.6f;
-                explorer.SetTrailCorridor(ForestNightmareTrail, halfWidth: 16f, maxDistance: 10f);
-            }
-
-            objective = "Pick up the flashlight";
-            if (forestFlashlight != null)
-            {
-                yield return new WaitUntil(() => forestFlashlight == null || forestFlashlight.IsPickedUp || currentScene != GameScene.Scene00_ForestNightmare);
-            }
-
-            if (currentScene != GameScene.Scene00_ForestNightmare)
-            {
-                if (dreamEyeFill) Destroy(dreamEyeFill.gameObject);
-                yield break;
-            }
-
-            hasPickedUpFlashlightOnce = true;
-            if (dreamEyeFill) dreamEyeFill.intensity = 0.22f;
-
-            if (explorer != null)
-            {
-                explorer.FlashlightUnlocked = true;
-                explorer.SetTrailCorridor(ForestNightmareTrail, halfWidth: 24f, maxDistance: float.PositiveInfinity);
+                explorer.FlashlightUnlocked = false;
+                if (explorer.flashlight) explorer.flashlight.enabled = false;
+                explorer.WalkSpeedMultiplier = 2.25f;
+                explorer.SetOpenDreamZone(spawnXZ, toTreeXZ, backAllowance: 38f,
+                    minX: -1650f, maxX: -560f, minZ: 460f, maxZ: 1380f);
             }
 
             if (narrative)
@@ -253,14 +320,11 @@ namespace ThatNight.ChapterOne
             }
 
             // ------------------------------------------------------------
-            // PHASE 3: TASK 2 — FOLLOW CRYING VOICE ALONG WINDING LEFT-RIGHT PATH
+            // PHASE 3: OPEN FOREST EXPLORATION — ZOOM REVEALS ON BIG TREE & CRYING WOMAN
             // ------------------------------------------------------------
-            objective = "Follow the crying voice through the forest";
-            float totalLen = explorer != null ? Mathf.Max(1f, explorer.TrailTotalLength) : 760f;
-            float triggerDist = Vector2.Distance(ForestNightmareTrail[ForestNightmareTrail.Length - 2], ForestNightmareTrail[ForestNightmareTrail.Length - 1]);
-            float triggerProgress = Mathf.Max(totalLen - triggerDist - 16f, totalLen * 0.88f);
-            bool playedMidTrailLine = false;
-            bool remarkedGiantTree = false;
+            objective = "Explore the dark forest";
+            bool playedBigTreeZoom = false;
+            bool playedCryingZoom = false;
 
             while (currentScene == GameScene.Scene00_ForestNightmare)
             {
@@ -269,39 +333,54 @@ namespace ThatNight.ChapterOne
                 {
                     Vector3 cur = cam.transform.position;
                     Vector2 cur2 = new(cur.x, cur.z);
-                    float prog = explorer != null ? explorer.GetTrailProgress(cur2) : 0f;
-                    if (prog > 6f) hasMovedAround = true;
+                    if (Vector2.Distance(cur2, spawnXZ) > 6f) hasMovedAround = true;
 
                     float distToGhost = Vector2.Distance(cur2, new Vector2(ghostWorldPos.x, ghostWorldPos.z));
 
-                    // Guide the player around every left/right bend using the 3D crying voice
+                    Vector3 treeBase = new(-880f, 20.88f, 1020f);
+                    float distToTree = Vector2.Distance(cur2, new Vector2(treeBase.x, treeBase.z));
+
+                    // Keep 3D crying locked directly onto the ghost from spawn all the way to arrival,
+                    // smoothly increasing volume & clarity little by little as straight-line distance shrinks!
                     if (ghostWoman)
                     {
-                        if (distToGhost <= 90f)
-                        {
-                            ghostWoman.LockCryBeaconToBody(0.95f);
-                            if (!remarkedGiantTree)
-                            {
-                                remarkedGiantTree = true;
-                                if (narrative) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_NearTreeCryingLines());
-                            }
-                        }
-                        else if (explorer != null)
-                        {
-                            Vector2 ahead2 = explorer.SampleTrailAtDistance(prog + 36f);
-                            float aheadY = GroundHeightAt(ahead2.x, ahead2.y, spawnGroundY) + 1.35f;
-                            float vol = Mathf.Lerp(0.46f, 0.92f, Mathf.Clamp01(prog / Mathf.Max(1f, triggerProgress)));
-                            ghostWoman.SetCryBeaconWorldPosition(new Vector3(ahead2.x, aheadY, ahead2.y), vol);
-                        }
+                        float directCloseness = Mathf.Clamp01(1f - (distToGhost - 6f) / Mathf.Max(10f, spawnDistToGhost - 6f));
+                        ghostWoman.LockCryBeaconToBody(Mathf.Lerp(0.02f, 0.96f, directCloseness));
                     }
 
-                    if (!playedMidTrailLine && prog >= totalLen * 0.45f)
+                    // 1) Big Tree Zoom Reveal: trigger right at the inner treeline edge of the clearing (the user's red circle:
+                    //    ±282m square around (-880, 1020), just past the ±295m surrounding trunk ring!) when looking at the Big Tree!
+                    bool insideClearingRing = Mathf.Abs(cur.x - treeBase.x) <= 282f && Mathf.Abs(cur.z - treeBase.z) <= 282f;
+                    if (!playedBigTreeZoom && insideClearingRing)
                     {
-                        playedMidTrailLine = true;
-                        if (narrative) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_ForestMidTrailLines());
+                        Vector3 treeCenter = new(-880f, 155f, 1020f);
+                        float alignTree = Vector3.Dot(cam.transform.forward, (treeCenter - cur).normalized);
+                        if ((alignTree > 0.38f || distToTree <= 245f) && HasClearLineOfSight(cur, treeCenter, minClearDist: 55f))
+                        {
+                            playedBigTreeZoom = true;
+                            yield return CinematicZoomLookAt(treeCenter, 36f, ChapterOneNarrative.Scene00_ForestMidTrailLines());
+                        }
                     }
 
-                    if (prog >= triggerProgress || distToGhost <= 28f)
+                    // 2) Crying Woman Zoom Reveal: after seeing the Big Tree, once close enough inside the open glade (<= 68m from her)
+                    //    that she is 100% clearly visible past all bushes, zoom tightly (FOV 14) onto her, play subtitle & show her marker!
+                    if (playedBigTreeZoom && !playedCryingZoom && distToGhost <= 68f)
+                    {
+                        Vector3 ghostTarget = ghostWorldPos + Vector3.up * 1.45f;
+                        float lookAlign = Vector3.Dot(cam.transform.forward, (ghostTarget - cur).normalized);
+                        if ((lookAlign > 0.55f || distToGhost <= 48f) && HasClearLineOfSight(cur, ghostTarget, minClearDist: Mathf.Max(10f, distToGhost - 4f)))
+                        {
+                            playedCryingZoom = true;
+                            yield return CinematicZoomLookAt(
+                                ghostTarget,
+                                14f,
+                                ChapterOneNarrative.Scene00_NearTreeCryingLines(),
+                                onPeakZoom: () => { objective = "Investigate what is beneath the giant tree"; }
+                            );
+                        }
+                    }
+
+                    if (distToGhost <= 22f)
                     {
                         break;
                     }
@@ -319,12 +398,12 @@ namespace ThatNight.ChapterOne
                 objective = "";
                 if (ghostWoman)
                 {
-                    ghostWoman.LockCryBeaconToBody(0.96f);
+                    ghostWoman.LockCryBeaconToBody(0.95f);
                     ghostWoman.SetState(GhostAnimState.Crying);
                 }
 
-                // Smooth cinematic auto-walk through open glade bay behind the crying woman's back
-                Vector3 ghostBackLook = ghostWorldPos + Vector3.up * 0.92f;
+                // Smooth eye-level cinematic auto-walk behind the tall standing Longvek crying woman's back
+                Vector3 ghostBackLook = ghostWorldPos + Vector3.up * 1.48f;
                 Vector2 wpEntry = ForestNightmareTrail[ForestNightmareTrail.Length - 2];
                 Vector2 wpStop  = ForestNightmareTrail[ForestNightmareTrail.Length - 1];
 
@@ -332,11 +411,15 @@ namespace ThatNight.ChapterOne
                 Vector3 midGladePos = new Vector3(wpEntry.x, GroundHeightAt(wpEntry.x, wpEntry.y) + 1.54f, wpEntry.y);
                 Vector3 stopBehindPos = new Vector3(wpStop.x, GroundHeightAt(wpStop.x, wpStop.y) + 1.54f, wpStop.y);
 
-                if (curEye.z < wpEntry.y - 2f)
+                if (Vector2.Distance(new Vector2(curEye.x, curEye.z), wpStop) > 12f)
                 {
-                    yield return AutoWalkCameraTo(midGladePos, ghostBackLook, 3.0f);
+                    yield return AutoWalkCameraTo(midGladePos, ghostBackLook, 2.4f);
                 }
-                yield return AutoWalkCameraTo(stopBehindPos, ghostBackLook, 3.2f);
+                if (ghostWoman) ghostWoman.SetCryProximity(1.0f);
+                yield return AutoWalkCameraTo(stopBehindPos, ghostBackLook, 2.8f);
+
+                // The moment the player reaches the ghost, the crying stops into eerie silence!
+                if (ghostWoman) ghostWoman.FadeOutAndStopCrying(0.55f);
 
                 cam = MainCam;
                 float baseYaw = cam ? cam.transform.eulerAngles.y : 0f;

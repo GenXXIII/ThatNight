@@ -22,4 +22,9 @@ Downloaded from ambientCG's official asset API as 1K JPG sets. ambientCG provide
 
 `MangoFoliage.png` and `CarvedTeak.png` reuse original images generated earlier in this conversation with the built-in image-generation tool. They were copied into this project from the local generated-image collection. No new image generation was needed for this environment stage. Geometry is authored by the C# builder files in this project.
 
-There are no downloaded commercial game models, Home Sweet Home assets, character meshes, voices or music in this project.
+There are no downloaded commercial game models, Home Sweet Home assets, or commercial music in this project.
+
+## Audio
+
+- `Assets/ChapterOne/Audio/WomanCrying.wav`: Processed from [womancrying.wav by RebekahDay](https://freesound.org/people/RebekahDay/sounds/171946/) (Freesound `#171946`), licensed under **CC0 1.0 Public Domain** (verified 2026-11-29), processed via `Tools/GenerateForestHorrorAudio.py` (clean 1–2s pauses, subtle 0.94× eerie pacing, dark forest reverb, zero distortion).
+- `Assets/ChapterOne/Audio/NeckCrack.wav`: Processed from [Multiple Bones Cracking by rydra_wong](https://freesound.org/people/rydra_wong/sounds/621977/) (Freesound `#621977`) and [Necksnap_build.wav by danielrutterfilms](https://freesound.org/people/danielrutterfilms/sounds/134025/) (Freesound `#134025`), both licensed under **CC0 1.0 Public Domain** (verified 2026-11-29).

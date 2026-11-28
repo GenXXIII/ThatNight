@@ -18,31 +18,39 @@ namespace ThatNight.ChapterOne.Editor
             EditorApplication.delayCall+=()=>
             {
                 if(Application.isBatchMode||!SceneManager.GetActiveScene().path.Contains("ChapterOne"))return;
-                if(!SessionState.GetBool(Key+"Initialized",false)){SessionState.SetBool(Key+"Initialized",true);Enable();FrameHouse();}
+                if(!SessionState.GetBool(Key+"Initialized",false)){SessionState.SetBool(Key+"Initialized",true);LitPreviewFast();FrameHouse();}
             };
         }
         public static bool Enabled=>EditorPrefs.GetBool(Key,true);
-        [MenuItem("THAT NIGHT/Scene navigation/Easy editing view")]
+        [MenuItem("THAT NIGHT/Scene navigation/Lit preview (Fast on Intel UHD)")]
+        public static void LitPreviewFast()
+        {
+            EditorPrefs.SetBool(Key, true);
+            foreach (SceneView view in SceneView.sceneViews) Apply(view, false, 450f);
+            SetBackgroundHidden(true);
+            SceneView.RepaintAll();
+        }
+        [MenuItem("THAT NIGHT/Scene navigation/Easy editing view (Unlit)")]
         public static void Enable()
         {
             EditorPrefs.SetBool(Key,true);
-            foreach(SceneView view in SceneView.sceneViews)Apply(view,true);
+            foreach(SceneView view in SceneView.sceneViews)Apply(view,true,1400f);
             SetBackgroundHidden(true);SceneView.RepaintAll();
         }
         [MenuItem("THAT NIGHT/Scene navigation/Artwork lighting and village")]
         public static void Artwork()
         {
             EditorPrefs.SetBool(Key,false);
-            foreach(SceneView view in SceneView.sceneViews)Apply(view,false);
+            foreach(SceneView view in SceneView.sceneViews)Apply(view,false,4500f);
             SetBackgroundHidden(false);SceneView.RepaintAll();
         }
-        static void Apply(SceneView view,bool easy)
+        static void Apply(SceneView view,bool unlitEasy,float farClip=1400f)
         {
             var settings=view.cameraSettings;
-            settings.speedMin=.1f;settings.speedMax=60;settings.speed=easy?4:12;settings.accelerationEnabled=true;settings.easingEnabled=false;
-            settings.dynamicClip=false;settings.nearClip=.03f;settings.farClip=easy?1400:4500;view.cameraSettings=settings;
-            view.sceneLighting=!easy;view.sceneViewState.showFog=!easy;view.sceneViewState.showImageEffects=!easy;
-            view.sceneViewState.showSkybox=!easy; // Disables procedural skybox compute in Easy mode
+            settings.speedMin=.1f;settings.speedMax=60;settings.speed=unlitEasy?4:10;settings.accelerationEnabled=true;settings.easingEnabled=false;
+            settings.dynamicClip=false;settings.nearClip=.03f;settings.farClip=farClip;view.cameraSettings=settings;
+            view.sceneLighting=!unlitEasy;view.sceneViewState.showFog=!unlitEasy;view.sceneViewState.showImageEffects=!unlitEasy;
+            view.sceneViewState.showSkybox=!unlitEasy;
             view.sceneViewState.alwaysRefresh=false;view.drawGizmos=false;view.showGrid=false;view.in2DMode=false;view.orthographic=false;
         }
         static void SetBackgroundHidden(bool hidden)
@@ -86,7 +94,7 @@ namespace ThatNight.ChapterOne.Editor
         static void Frame(Vector3 pivot,Quaternion angle,float size)
         {
             var view=SceneView.lastActiveSceneView;if(!view)view=EditorWindow.GetWindow<SceneView>();
-            Apply(view,Enabled);view.LookAtDirect(pivot,angle,size);view.Focus();view.Repaint();
+            view.LookAtDirect(pivot,angle,size);view.Focus();view.Repaint();
         }
         static void Draw(SceneView view)
         {
@@ -115,8 +123,9 @@ namespace ThatNight.ChapterOne.Editor
             Handles.BeginGUI();GUI.Box(panel,GUIContent.none);
             GUILayout.BeginArea(new Rect(72,16,675,77));
             GUILayout.BeginHorizontal();GUILayout.Label("CHAPTER ONE",EditorStyles.boldLabel,GUILayout.Width(115));
-            if(GUILayout.Button(Enabled?"Easy editing: ON":"Use easy editing"))Enable();
-            if(GUILayout.Button("Artwork view"))Artwork();GUILayout.EndHorizontal();
+            if(GUILayout.Button("Lit preview (Fast)"))LitPreviewFast();
+            if(GUILayout.Button("Unlit edit"))Enable();
+            if(GUILayout.Button("Full village"))Artwork();GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             if(GUILayout.Button("House"))FrameHouse();
             if(GUILayout.Button("Courtyard"))Frame(new Vector3(0,SiteLayout.HillElevation+2,(SiteLayout.Front+SiteLayout.Back)/2),Quaternion.Euler(42,-12,0),26);

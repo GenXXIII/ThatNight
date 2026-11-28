@@ -32,10 +32,11 @@ namespace ThatNight.ChapterOne
         {
             if (!mesh || !material || positions == null || rotationScale == null || positions.Length != rotationScale.Length) return;
 
+            float activeDist = Application.isPlaying ? distance : Mathf.Min(distance, 55f);
             Vector3 camPos = camera.transform.position;
             float dx = camPos.x - cachedCellPos.x;
             float dz = camPos.z - cachedCellPos.z;
-            float cullR = distance + 80f;
+            float cullR = activeDist + 80f;
             if (dx * dx + dz * dz > cullR * cullR) return;
 
             int len = positions.Length;
@@ -46,7 +47,7 @@ namespace ThatNight.ChapterOne
                     matrices[i] = Matrix4x4.TRS(positions[i], Quaternion.Euler(0, rotationScale[i].x, 0), Vector3.one * rotationScale[i].y);
             }
 
-            float distSq = distance * distance;
+            float distSq = activeDist * activeDist;
             int layer = gameObject.layer;
             int count = 0;
             for (int i = 0; i < len; i++)

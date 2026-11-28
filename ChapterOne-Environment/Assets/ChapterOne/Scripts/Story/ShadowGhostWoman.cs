@@ -65,6 +65,7 @@ namespace ThatNight.ChapterOne
         bool bonesCached;
 
         float stateTimer;
+        float nextWalkCrackTime;
         Quaternion turnStartRot;
         Quaternion turnTargetRot;
         Vector3 stalkTarget;
@@ -75,6 +76,11 @@ namespace ThatNight.ChapterOne
         bool audioCryingEnabled;
 
         Transform cryBeaconTransform;
+        AudioLowPassFilter cryLowPass;
+        float targetCryVolume;
+        float targetCryCutoff = 650f;
+        bool fadingOutCrying;
+        float fadeOutSpeed = 1.6f;
 
         void Awake()
         {
@@ -123,53 +129,64 @@ namespace ThatNight.ChapterOne
 
         public void ApplyShadowMaterials()
         {
-            var unlitShader = Shader.Find("Unlit/Color");
             var standardShader = Shader.Find("Standard");
-            if (!unlitShader && !standardShader) return;
+            if (!standardShader) return;
 
             foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 var mats = smr.sharedMaterials;
                 if (mats == null || mats.Length == 0) continue;
 
-                // Pure unlit pitch-dark shadow silhouette: even under direct flashlight beam,
-                // her face & body remain obscured as a living shadow ("show like shadow").
-                var shadowMat = new Material(unlitShader ? unlitShader : standardShader)
-                {
-                    name = "ShadowGhostSilhouette_Runtime",
-                    color = new Color(0.01f, 0.01f, 0.014f, 1f)
-                };
-                if (!unlitShader)
-                {
-                    shadowMat.SetFloat("_Glossiness", 0f);
-                    shadowMat.SetFloat("_Metallic", 0f);
-                    shadowMat.SetFloat("_SpecularHighlights", 0f);
-                }
-
-                var unlitCutout = Shader.Find("Unlit/Transparent Cutout");
+                // Keep her looking like a REAL, terrifying corpse-pale human ghost (real skin/face normals
+                // and wet dark hair lit by cold moonlight — NOT a flat black unlit cutout!).
                 for (int i = 0; i < mats.Length; i++)
                 {
-                    if (i == 2 && mats[i] != null && mats[i].mainTexture != null)
+                    var src = mats[i];
+                    var mat = src != null ? new Material(src) : new Material(standardShader);
+                    if (mat.shader == null || mat.shader.name.StartsWith("Unlit/", StringComparison.Ordinal))
+                        mat.shader = standardShader;
+
+                    if (i == 2)
                     {
-                        var hairShadow = new Material(unlitCutout ? unlitCutout : mats[i].shader)
-                        {
-                            name = "ShadowGhostHair_Runtime",
-                            mainTexture = mats[i].mainTexture,
-                            color = new Color(0.01f, 0.01f, 0.014f, 1f)
-                        };
-                        if (hairShadow.HasProperty("_Cutoff")) hairShadow.SetFloat("_Cutoff", 0.45f);
-                        if (hairShadow.HasProperty("_Glossiness")) hairShadow.SetFloat("_Glossiness", 0f);
-                        if (hairShadow.HasProperty("_SpecularHighlights")) hairShadow.SetFloat("_SpecularHighlights", 0f);
-                        mats[i] = hairShadow;
+                        // Slot 2: Hair / eyelashes alpha cutout — damp jet-black hair
+                        mat.name = "GhostRealHair_Runtime";
+                        mat.SetFloat("_Mode", 1f); // Cutout
+                        mat.EnableKeyword("_ALPHATEST_ON");
+                        mat.DisableKeyword("_ALPHABLEND_ON");
+                        mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+                        mat.renderQueue = 2450;
+                        mat.color = new Color(0.06f, 0.07f, 0.09f, 1f);
+                        if (mat.HasProperty("_Cutoff")) mat.SetFloat("_Cutoff", 0.42f);
+                        if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.08f);
+                        if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+                    }
+                    else if (i == 1)
+                    {
+                        // Slot 1: Real human head/face — deathly corpse-pale cold moonlit skin
+                        mat.name = "GhostRealHead_Runtime";
+                        mat.color = new Color(0.70f, 0.78f, 0.84f, 1f);
+                        if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.22f);
+                        if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+                        if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", 1.15f);
+                        // Faint cold pale moonlight luminescence so her eerie face stays readable in the glade
+                        mat.EnableKeyword("_EMISSION");
+                        mat.SetColor("_EmissionColor", new Color(0.052f, 0.072f, 0.090f));
                     }
                     else
                     {
-                        mats[i] = shadowMat;
+                        // Slot 0: Real human body & funeral-pale darkened garments
+                        mat.name = "GhostRealBody_Runtime";
+                        mat.color = new Color(0.46f, 0.52f, 0.58f, 1f);
+                        if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.14f);
+                        if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+                        mat.EnableKeyword("_EMISSION");
+                        mat.SetColor("_EmissionColor", new Color(0.032f, 0.044f, 0.056f));
                     }
+                    mats[i] = mat;
                 }
                 smr.sharedMaterials = mats;
                 smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                smr.receiveShadows = false;
+                smr.receiveShadows = true;
             }
         }
 
@@ -183,20 +200,21 @@ namespace ThatNight.ChapterOne
                 crySource = go.AddComponent<AudioSource>();
             }
             cryBeaconTransform = crySource.transform;
+            cryLowPass = crySource.GetComponent<AudioLowPassFilter>();
+            if (!cryLowPass) cryLowPass = crySource.gameObject.AddComponent<AudioLowPassFilter>();
+            cryLowPass.cutoffFrequency = 1750f;
+            cryLowPass.lowpassResonanceQ = 1.0f;
+
             crySource.clip = cryingClip;
             crySource.loop = true;
             crySource.playOnAwake = false;
-            crySource.spatialBlend = 1.0f;
-            crySource.minDistance = 4f;
-            crySource.maxDistance = 120f;
-            crySource.rolloffMode = AudioRolloffMode.Custom;
-            crySource.SetCustomCurve(AudioSourceCurveType.CustomRolloff, new AnimationCurve(
-                new Keyframe(0f, 1.0f),
-                new Keyframe(14f, 0.90f),
-                new Keyframe(38f, 0.55f),
-                new Keyframe(72f, 0.25f),
-                new Keyframe(120f, 0.0f)
-            ));
+            // Clear 3D directional panning straight toward the ghost from spawn (~560m) with
+            // guaranteed zero hidden Unity rolloff loss; SetCryProximity() controls exact volume!
+            crySource.spatialBlend = 0.85f;
+            crySource.dopplerLevel = 0f;
+            crySource.maxDistance = 801f;
+            crySource.minDistance = 800f;
+            crySource.rolloffMode = AudioRolloffMode.Linear;
 
             if (!sfxSource)
             {
@@ -212,37 +230,81 @@ namespace ThatNight.ChapterOne
         }
 
         /// <summary>
+        /// Sets how close the player is to the ghost (0 = far away, barely audible & muffled;
+        /// 1 = right behind her, clear & chillingly close). Volume and low-pass clarity
+        /// glide smoothly every frame so the player hears it grow little by little.
+        /// </summary>
+        public void SetCryProximity(float proximity01)
+        {
+            if (!crySource) SetupAudio();
+            if (fadingOutCrying) return;
+            float p = Mathf.Clamp01(proximity01);
+            // Clearly audible haunting start (0.22) before waking -> smoothly builds little by little to 0.82 up close
+            float eased = Mathf.Pow(p, 1.25f);
+            targetCryVolume = Mathf.Lerp(0.22f, 0.82f, eased);
+            // Distant forest muffling at spawn (2,200 Hz) -> crystal clear 12,000 Hz right behind her
+            targetCryCutoff = Mathf.Lerp(2200f, 12000f, Mathf.Pow(p, 1.15f));
+        }
+
+        /// <summary>
         /// Moves the 3D crying audio source to guide the player around each winding forest bend,
         /// then snaps it back onto the Ghost Woman at the Sacred Tree.
         /// </summary>
-        public void SetCryBeaconWorldPosition(Vector3 worldPos, float volume = 0.92f)
+        public void SetCryBeaconWorldPosition(Vector3 worldPos, float proximity01 = 0.0f)
         {
             if (!crySource) SetupAudio();
             cryBeaconTransform.position = worldPos;
-            crySource.volume = volume;
+            SetCryProximity(proximity01);
         }
 
-        public void LockCryBeaconToBody(float volume = 0.92f)
+        public void LockCryBeaconToBody(float proximity01 = 0.85f)
         {
             if (!crySource) SetupAudio();
             cryBeaconTransform.localPosition = Vector3.up * 1.15f;
-            crySource.volume = volume;
+            SetCryProximity(proximity01);
         }
 
-        public void SetCryingAudioActive(bool active, float volume = 0.92f)
+        public void SetCryingAudioActive(bool active, float initialProximity01 = 0.0f, bool fadeInFromSilence = false)
         {
             audioCryingEnabled = active;
+            fadingOutCrying = false;
             if (!crySource) SetupAudio();
             if (active)
             {
                 if (cryingClip && crySource.clip != cryingClip) crySource.clip = cryingClip;
-                crySource.volume = volume;
+                SetCryProximity(initialProximity01);
+                crySource.volume = fadeInFromSilence ? 0f : targetCryVolume;
+                if (cryLowPass) cryLowPass.cutoffFrequency = targetCryCutoff;
                 if (crySource.clip && !crySource.isPlaying) crySource.Play();
             }
             else
             {
+                targetCryVolume = 0f;
                 if (crySource.isPlaying) crySource.Stop();
             }
+        }
+
+        /// <summary>
+        /// Smoothly fades out and completely stops the crying audio once the player reaches the ghost.
+        /// </summary>
+        public void FadeOutAndStopCrying(float fadeDuration = 0.55f)
+        {
+            audioCryingEnabled = false;
+            targetCryVolume = 0f;
+            if (!crySource || !crySource.isPlaying)
+            {
+                fadingOutCrying = false;
+                return;
+            }
+            if (fadeDuration <= 0.02f)
+            {
+                fadingOutCrying = false;
+                crySource.volume = 0f;
+                crySource.Stop();
+                return;
+            }
+            fadingOutCrying = true;
+            fadeOutSpeed = Mathf.Max(0.1f, crySource.volume / fadeDuration);
         }
 
         public void SetState(GhostAnimState next, Vector3 targetPos = default, Action impactCallback = null)
@@ -268,12 +330,14 @@ namespace ThatNight.ChapterOne
             {
                 case GhostAnimState.Crying:
                     if (faceSilhouetteLight) faceSilhouetteLight.enabled = false;
-                    SetCryingAudioActive(audioCryingEnabled);
+                    if (audioCryingEnabled && crySource && crySource.clip && !crySource.isPlaying)
+                        crySource.Play();
                     break;
 
                 case GhostAnimState.Storytelling:
                     if (faceSilhouetteLight) faceSilhouetteLight.enabled = false;
-                    if (crySource) crySource.volume = 0.28f;
+                    // Crying has already stopped when the player reached the ghost.
+                    FadeOutAndStopCrying(0.35f);
                     break;
 
                 case GhostAnimState.AngerBuilding:
@@ -297,7 +361,8 @@ namespace ThatNight.ChapterOne
                 case GhostAnimState.ScaryWalk:
                     SetCryingAudioActive(false);
                     stalkTarget = targetPos;
-                    walkSpeed = 1.15f;
+                    walkSpeed = 1.12f;
+                    nextWalkCrackTime = 0.65f;
                     onFullScreenImpact = impactCallback;
                     if (faceSilhouetteLight) faceSilhouetteLight.enabled = true;
                     break;
@@ -321,6 +386,7 @@ namespace ThatNight.ChapterOne
 
         void Update()
         {
+            UpdateCryingAudio();
             if (State == GhostAnimState.Hidden) return;
             stateTimer += Time.deltaTime;
 
@@ -332,6 +398,14 @@ namespace ThatNight.ChapterOne
             }
             else if (State == GhostAnimState.ScaryWalk)
             {
+                // Occasional sickening joint/bone crack as her contorted body lurches forward!
+                if (neckCrackClip && sfxSource && stateTimer >= nextWalkCrackTime)
+                {
+                    sfxSource.pitch = UnityEngine.Random.Range(0.92f, 1.12f);
+                    sfxSource.PlayOneShot(neckCrackClip, 0.55f);
+                    nextWalkCrackTime = stateTimer + UnityEngine.Random.Range(1.75f, 2.55f);
+                }
+
                 Vector3 toTarget = stalkTarget - transform.position;
                 toTarget.y = 0f;
                 float dist = toTarget.magnitude;
@@ -339,9 +413,10 @@ namespace ThatNight.ChapterOne
                 {
                     Quaternion look = Quaternion.LookRotation(toTarget.normalized);
                     transform.rotation = Quaternion.Slerp(transform.rotation, look, Time.deltaTime * 6f);
-                    // Jerky, creeping horror walk that steadily builds speed as she gets close
-                    float lurch = 0.60f + 0.72f * Mathf.Abs(Mathf.Sin(stateTimer * 4.8f));
-                    float paceBoost = Mathf.Lerp(1.0f, 1.65f, Mathf.InverseLerp(6.0f, 1.4f, dist));
+                    // Uncanny stop-start stuttering lurch (pauses slightly then jerks forward weirdly!)
+                    float stutter = Mathf.Pow(Mathf.Abs(Mathf.Sin(stateTimer * 3.8f)), 0.55f);
+                    float lurch = 0.28f + 1.05f * stutter;
+                    float paceBoost = Mathf.Lerp(1.0f, 1.60f, Mathf.InverseLerp(6.0f, 1.4f, dist));
                     transform.position += toTarget.normalized * (walkSpeed * lurch * paceBoost * Time.deltaTime);
                 }
 
@@ -370,6 +445,28 @@ namespace ThatNight.ChapterOne
             }
         }
 
+        void UpdateCryingAudio()
+        {
+            if (!crySource) return;
+            if (fadingOutCrying)
+            {
+                crySource.volume = Mathf.MoveTowards(crySource.volume, 0f, fadeOutSpeed * Time.deltaTime);
+                if (crySource.volume <= 0.002f)
+                {
+                    crySource.volume = 0f;
+                    if (crySource.isPlaying) crySource.Stop();
+                    fadingOutCrying = false;
+                }
+                return;
+            }
+            if (audioCryingEnabled && crySource.isPlaying)
+            {
+                crySource.volume = Mathf.Lerp(crySource.volume, targetCryVolume, Time.deltaTime * 3.0f);
+                if (cryLowPass)
+                    cryLowPass.cutoffFrequency = Mathf.Lerp(cryLowPass.cutoffFrequency, targetCryCutoff, Time.deltaTime * 3.0f);
+            }
+        }
+
         void LateUpdate()
         {
             if (!bonesCached || State == GhostAnimState.Hidden) return;
@@ -383,137 +480,145 @@ namespace ThatNight.ChapterOne
             {
                 case GhostAnimState.Crying:
                 {
-                    // Kneeling low facing the giant tree, hands raised over bowed head, shoulders sobbing
+                    // Standing full-height (tall as the player!) facing the giant tree, shoulders hunched & sobbing
+                    // with hands raised to her bowed face — never shrunk tiny onto the ground!
                     float sob = Mathf.Sin(t * 7.2f) * 0.5f + Mathf.Sin(t * 3.1f) * 0.5f;
-                    SetPelvisOffset(new Vector3(0f, -0.48f, 0f), 10f, 0f, 0f);
-                    SetBone(spine, spineRest, 24f + sob * 2.5f, 0f, 0f);
-                    SetBone(spine1, spine1Rest, 18f + sob * 2.0f, 0f, 0f);
-                    SetBone(spine2, spine2Rest, 16f, 0f, 0f);
-                    SetBone(neck, neckRest, 22f, 0f, 0f);
-                    SetBone(head, headRest, 30f + sob * 4f, Mathf.Sin(t * 2.1f) * 4f, 0f);
+                    SetPelvisOffset(new Vector3(0f, -0.02f, 0f), 0f, 0f, 0f);
+                    SetBone(spine, spineRest, 12f + sob * 2.2f, 0f, 0f);
+                    SetBone(spine1, spine1Rest, 10f + sob * 1.8f, 0f, 0f);
+                    SetBone(spine2, spine2Rest, 10f, 0f, 0f);
+                    SetBone(neck, neckRest, 18f, 0f, 0f);
+                    SetBone(head, headRest, 22f + sob * 3.5f, Mathf.Sin(t * 2.1f) * 4f, 0f);
 
                     SetArmPose(lUpperArm, lArmRest, -72f, 18f, -10f);
                     SetArmPose(rUpperArm, rArmRest, -72f, -18f, 10f);
-                    SetBone(lForearm, lForeRest, -106f, 0f, 0f);
-                    SetBone(rForearm, rForeRest, -106f, 0f, 0f);
+                    SetBone(lForearm, lForeRest, -104f, 0f, 0f);
+                    SetBone(rForearm, rForeRest, -104f, 0f, 0f);
 
-                    SetBone(lThigh, lThighRest, -68f, -3f, 0f);
-                    SetBone(rThigh, rThighRest, -68f, 3f, 0f);
-                    SetBone(lCalf, lCalfRest, 154f, 0f, 0f);
-                    SetBone(rCalf, rCalfRest, 154f, 0f, 0f);
+                    SetBone(lThigh, lThighRest, -2f, 0f, 0f);
+                    SetBone(rThigh, rThighRest, -2f, 0f, 0f);
+                    SetBone(lCalf, lCalfRest, 4f, 0f, 0f);
+                    SetBone(rCalf, rCalfRest, 4f, 0f, 0f);
                     break;
                 }
 
                 case GhostAnimState.Storytelling:
                 {
-                    // Still kneeling/bowed in shadow, gently swaying and trembling while speaking
+                    // Standing full-height facing away, gently swaying & trembling with grief while speaking
                     float sway = Mathf.Sin(t * 2.0f);
                     float tremble = Mathf.Sin(t * 8.2f) * 1.4f;
-                    SetPelvisOffset(new Vector3(0f, -0.44f, 0f), 8f, 0f, 0f);
-                    SetBone(spine, spineRest, 18f + tremble * 0.6f, sway * 3.5f, 0f);
-                    SetBone(spine1, spine1Rest, 14f, 0f, 0f);
-                    SetBone(spine2, spine2Rest, 12f, sway * 2.5f, 0f);
-                    SetBone(neck, neckRest, 16f, 0f, 0f);
-                    SetBone(head, headRest, 20f + tremble, sway * 6f, sway * 4f);
+                    SetPelvisOffset(new Vector3(0f, -0.02f, 0f), 0f, 0f, 0f);
+                    SetBone(spine, spineRest, 10f + tremble * 0.6f, sway * 3.5f, 0f);
+                    SetBone(spine1, spine1Rest, 8f, 0f, 0f);
+                    SetBone(spine2, spine2Rest, 8f, sway * 2.5f, 0f);
+                    SetBone(neck, neckRest, 12f, 0f, 0f);
+                    SetBone(head, headRest, 14f + tremble, sway * 6f, sway * 4f);
 
-                    SetArmPose(lUpperArm, lArmRest, -42f, 12f, -12f);
-                    SetArmPose(rUpperArm, rArmRest, -42f, -12f, 12f);
-                    SetBone(lForearm, lForeRest, -74f, 0f, 0f);
-                    SetBone(rForearm, rForeRest, -74f, 0f, 0f);
+                    SetArmPose(lUpperArm, lArmRest, -42f, 12f, -10f);
+                    SetArmPose(rUpperArm, rArmRest, -42f, -12f, 10f);
+                    SetBone(lForearm, lForeRest, -72f, 0f, 0f);
+                    SetBone(rForearm, rForeRest, -72f, 0f, 0f);
 
-                    SetBone(lThigh, lThighRest, -66f, -3f, 0f);
-                    SetBone(rThigh, rThighRest, -66f, 3f, 0f);
-                    SetBone(lCalf, lCalfRest, 150f, 0f, 0f);
-                    SetBone(rCalf, rCalfRest, 150f, 0f, 0f);
+                    SetBone(lThigh, lThighRest, -2f, 0f, 0f);
+                    SetBone(rThigh, rThighRest, -2f, 0f, 0f);
+                    SetBone(lCalf, lCalfRest, 4f, 0f, 0f);
+                    SetBone(rCalf, rCalfRest, 4f, 0f, 0f);
                     break;
                 }
 
                 case GhostAnimState.AngerBuilding:
                 {
-                    // Crying stops — she slowly straightens up, trembling with suppressed rage, STILL back turned
+                    // Crying stops — she slowly straightens tall and rigid, trembling with cold hatred, STILL back turned
                     float rise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 2.2f));
                     float shiver = Mathf.Sin(t * 26f) * (1.2f + rise * 2.5f);
-                    SetPelvisOffset(new Vector3(0f, Mathf.Lerp(-0.26f, -0.02f, rise), 0f), Mathf.Lerp(6f, -2f, rise), 0f, 0f);
-                    SetBone(spine, spineRest, Mathf.Lerp(16f, 2f, rise), 0f, shiver * 0.35f);
-                    SetBone(spine1, spine1Rest, Mathf.Lerp(12f, 4f, rise), 0f, 0f);
-                    SetBone(spine2, spine2Rest, Mathf.Lerp(10f, 4f, rise), 0f, -shiver * 0.35f);
-                    SetBone(neck, neckRest, Mathf.Lerp(15f, -4f, rise), 0f, shiver * 0.8f);
-                    SetBone(head, headRest, Mathf.Lerp(18f, -6f, rise), 0f, shiver);
+                    SetPelvisOffset(new Vector3(0f, -0.02f, 0f), 0f, 0f, 0f);
+                    SetBone(spine, spineRest, Mathf.Lerp(10f, 2f, rise), 0f, shiver * 0.35f);
+                    SetBone(spine1, spine1Rest, Mathf.Lerp(8f, 3f, rise), 0f, 0f);
+                    SetBone(spine2, spine2Rest, Mathf.Lerp(8f, 3f, rise), 0f, -shiver * 0.35f);
+                    SetBone(neck, neckRest, Mathf.Lerp(12f, -4f, rise), 0f, shiver * 0.8f);
+                    SetBone(head, headRest, Mathf.Lerp(14f, -6f, rise), 0f, shiver);
 
-                    SetArmPose(lUpperArm, lArmRest, Mathf.Lerp(-32f, 4f, rise), 0f, -8f);
-                    SetArmPose(rUpperArm, rArmRest, Mathf.Lerp(-32f, 4f, rise), 0f, 8f);
-                    SetBone(lForearm, lForeRest, Mathf.Lerp(-64f, -18f, rise), 0f, 0f);
-                    SetBone(rForearm, rForeRest, Mathf.Lerp(-64f, -18f, rise), 0f, 0f);
+                    SetArmPose(lUpperArm, lArmRest, Mathf.Lerp(-32f, 4f, rise), 0f, -6f);
+                    SetArmPose(rUpperArm, rArmRest, Mathf.Lerp(-32f, 4f, rise), 0f, 6f);
+                    SetBone(lForearm, lForeRest, Mathf.Lerp(-60f, -14f, rise), 0f, 0f);
+                    SetBone(rForearm, rForeRest, Mathf.Lerp(-60f, -14f, rise), 0f, 0f);
 
-                    SetBone(lThigh, lThighRest, Mathf.Lerp(-50f, 0f, rise), 0f, 0f);
-                    SetBone(rThigh, rThighRest, Mathf.Lerp(-50f, 0f, rise), 0f, 0f);
-                    SetBone(lCalf, lCalfRest, Mathf.Lerp(84f, 4f, rise), 0f, 0f);
-                    SetBone(rCalf, rCalfRest, Mathf.Lerp(84f, 4f, rise), 0f, 0f);
+                    SetBone(lThigh, lThighRest, 0f, 0f, 0f);
+                    SetBone(rThigh, rThighRest, 0f, 0f, 0f);
+                    SetBone(lCalf, lCalfRest, 4f, 0f, 0f);
+                    SetBone(rCalf, rCalfRest, 4f, 0f, 0f);
                     break;
                 }
 
                 case GhostAnimState.AngryTurnAndNeckCircle:
                 {
-                    // Standing tall, slowly turning toward the Bride while her neck/head circles unnaturally 360+ deg!
-                    float twitch = Mathf.Sin(t * 28f) * 3.5f;
-                    SetPelvisOffset(new Vector3(0f, -0.02f, 0f), -4f, 0f, 0f);
+                    // Standing firmly on both feet, slowly turning toward the Bride with violent bone-cracking head snaps!
+                    float snapStep = Mathf.Floor(t * 2.2f);
+                    float snapTwitch = Mathf.Sin(t * 34f) * 4.5f;
+                    SetPelvisOffset(new Vector3(0f, -0.02f, 0f), 0f, 0f, 0f);
                     SetBone(lThigh, lThighRest, 0f, 0f, 0f);
                     SetBone(rThigh, rThighRest, 0f, 0f, 0f);
                     SetBone(lCalf, lCalfRest, 4f, 0f, 0f);
                     SetBone(rCalf, rCalfRest, 4f, 0f, 0f);
 
-                    SetBone(spine, spineRest, -4f, 0f, twitch * 0.4f);
-                    SetBone(spine1, spine1Rest, 4f, 0f, 0f);
-                    SetBone(spine2, spine2Rest, 6f, 0f, -twitch * 0.4f);
+                    // Unnatural asymmetric hunched/twisted upper torso as she turns
+                    SetBone(spine, spineRest, 4f, 6f, 8f + snapTwitch * 0.25f);
+                    SetBone(spine1, spine1Rest, 6f, -4f, -5f);
+                    SetBone(spine2, spine2Rest, 8f, 0f, 6f - snapTwitch * 0.30f);
 
-                    // Rigid eerie arms hanging slightly away from sides with crooked elbows
-                    SetArmPose(lUpperArm, lArmRest, -10f, 6f, -14f);
-                    SetArmPose(rUpperArm, rArmRest, -10f, -6f, 14f);
-                    SetBone(lForearm, lForeRest, -32f, 0f, 0f);
-                    SetBone(rForearm, rForeRest, -32f, 0f, 0f);
+                    // One shoulder hunched crookedly forward, the other hanging dead-limp at her side
+                    SetArmPose(lUpperArm, lArmRest, -26f, 10f, -6f);
+                    SetArmPose(rUpperArm, rArmRest, 6f, -8f, 6f);
+                    SetBone(lForearm, lForeRest, -54f, 0f, 0f);
+                    SetBone(rForearm, rForeRest, -20f, 0f, 0f);
 
-                    // Eerie circular neck rotation (continuous circling twist during the turn!)
-                    float circleU = Mathf.Clamp01(t / 2.6f);
-                    float angle = circleU * 450f + Mathf.Sin(t * 22f) * 6f;
-                    float rad = angle * Mathf.Deg2Rad;
-                    float neckTiltX = Mathf.Cos(rad) * 36f;
-                    float neckRollZ = Mathf.Sin(rad) * 44f;
-                    SetBone(neck, neckRest, neckTiltX * 0.65f, Mathf.Sin(rad) * 26f, neckRollZ * 0.65f);
-                    SetBone(head, headRest, neckTiltX * 0.50f, Mathf.Sin(rad) * 20f, neckRollZ * 0.55f);
+                    // Creepy jerky broken-neck snap & circular twist synced with real bone-cracking sound
+                    float circleU = Mathf.Clamp01(t / 2.5f);
+                    float jerkAngle = Mathf.Lerp(circleU * 360f, snapStep * 68f, 0.35f);
+                    float rad = jerkAngle * Mathf.Deg2Rad;
+                    float neckPitch = -10f + Mathf.Cos(rad) * 24f;
+                    float neckRoll = 42f * Mathf.Sin(rad) + snapTwitch;
+                    SetBone(neck, neckRest, neckPitch * 0.55f, Mathf.Sin(rad) * 18f, neckRoll * 0.55f);
+                    SetBone(head, headRest, neckPitch * 0.45f, -Mathf.Sin(rad) * 14f, neckRoll * 0.50f);
                     break;
                 }
 
                 case GhostAnimState.ScaryWalk:
                 {
-                    // Distorted stalking horror walk with continuous eerie circling/crooked neck & clawing arms
-                    float cycle = t * 4.8f;
+                    // Uncanny weird horror-movie human walk (Ju-On / Khmer spirit style):
+                    // feet planted firmly on the ground with a stiff asymmetric limp, while her upper torso
+                    // hunches/twists weirdly, her head snaps sideways ~44 deg with sudden bone twitches,
+                    // and her arms reach/drag asymmetrically!
+                    float cycle = t * 3.8f;
                     float stride = Mathf.Sin(cycle);
-                    float bob = Mathf.Abs(Mathf.Cos(cycle)) * 0.06f;
-                    float lurchZ = Mathf.Sin(cycle * 0.5f) * 14f;
+                    float sharpTwitch = Mathf.Pow(Mathf.Abs(Mathf.Sin(t * 19.5f)), 4f) * (Mathf.Sin(t * 7.3f) >= 0f ? 1f : -1f);
+                    float limpDrop = Mathf.Max(0f, stride) * 0.055f;
+                    float upperSwayZ = 10f + Mathf.Sin(cycle * 0.5f) * 7f;
 
-                    SetPelvisOffset(new Vector3(0f, -0.06f + bob, 0f), 8f, stride * 6f, lurchZ * 0.45f);
-                    SetBone(spine, spineRest, 16f, stride * 8f, lurchZ);
-                    SetBone(spine1, spine1Rest, 10f, -stride * 6f, -lurchZ * 0.55f);
-                    SetBone(spine2, spine2Rest, 8f, 0f, Mathf.Sin(t * 17f) * 4f);
+                    // Pelvis stays UPRIGHT (zero pitch/roll tilt!) so both feet always stay grounded!
+                    SetPelvisOffset(new Vector3(Mathf.Sin(cycle) * 0.03f, -0.04f - limpDrop, 0f), 0f, stride * 8f, 0f);
+                    SetBone(spine, spineRest, 18f, stride * 8f, upperSwayZ);
+                    SetBone(spine1, spine1Rest, 12f, -stride * 6f, -upperSwayZ * 0.55f);
+                    SetBone(spine2, spine2Rest, 10f, 5f, 8f + sharpTwitch * 6f);
 
-                    // Slow, disturbing circular head/neck roll + crooked tilt while walking straight at Bride
-                    float rollAngle = t * 185f * Mathf.Deg2Rad;
-                    float nPitch = -10f + Mathf.Cos(rollAngle) * 22f;
-                    float nRoll = 34f + Mathf.Sin(rollAngle) * 28f + Mathf.Sin(t * 21f) * 6f;
-                    SetBone(neck, neckRest, nPitch * 0.6f, 8f, nRoll * 0.65f);
-                    SetBone(head, headRest, 10f + nPitch * 0.4f, -8f, nRoll * 0.55f);
+                    // Head snapped weirdly sideways (~44 deg) staring dead-locked at the Bride with sudden bone twitches!
+                    float brokenRoll = 42f + Mathf.Sin(t * 2.4f) * 8f + sharpTwitch * 14f;
+                    float eeriePitch = -18f + Mathf.Cos(cycle) * 6f;
+                    SetBone(neck, neckRest, eeriePitch * 0.55f, -8f, brokenRoll * 0.52f);
+                    SetBone(head, headRest, eeriePitch * 0.45f, 10f, brokenRoll * 0.48f);
 
-                    // Crooked horror pose arms reaching toward Bride
-                    SetArmPose(lUpperArm, lArmRest, -48f + stride * 18f, 16f, -26f);
-                    SetArmPose(rUpperArm, rArmRest, -54f - stride * 18f, -16f, 26f);
-                    SetBone(lForearm, lForeRest, -54f + Mathf.Sin(t * 9f) * 8f, 0f, 0f);
-                    SetBone(rForearm, rForeRest, -48f - Mathf.Cos(t * 9f) * 8f, 0f, 0f);
+                    // Weird asymmetric human horror arms: left arm crookedly raised reaching toward Bride,
+                    // right arm hanging dead-limp & slightly twisted back — never T-posing sideways!
+                    SetArmPose(lUpperArm, lArmRest, -58f + stride * 12f, 14f, -8f + sharpTwitch * 5f);
+                    SetArmPose(rUpperArm, rArmRest, -12f - stride * 14f, -10f, 10f);
+                    SetBone(lForearm, lForeRest, -48f + Mathf.Sin(t * 11f) * 9f, 0f, 0f);
+                    SetBone(rForearm, rForeRest, -32f - Mathf.Cos(t * 9f) * 8f, 0f, 0f);
 
-                    // Uneven dragging horror stride
-                    SetBone(lThigh, lThighRest, -stride * 28f - 8f, 0f, 0f);
-                    SetBone(rThigh, rThighRest, stride * 28f - 8f, 0f, 0f);
-                    SetBone(lCalf, lCalfRest, Mathf.Max(4f, stride * 42f + 16f), 0f, 0f);
-                    SetBone(rCalf, rCalfRest, Mathf.Max(4f, -stride * 42f + 16f), 0f, 0f);
+                    // Stiff, dragged asymmetric horror limp (right leg drags awkwardly while left leg steps!)
+                    SetBone(lThigh, lThighRest, -stride * 26f - 6f, -3f, 0f);
+                    SetBone(rThigh, rThighRest, stride * 16f - 2f, 6f, 0f);
+                    SetBone(lCalf, lCalfRest, Mathf.Max(6f, stride * 38f + 12f), 0f, 0f);
+                    SetBone(rCalf, rCalfRest, Mathf.Max(4f, -stride * 18f + 8f), 0f, 0f);
                     break;
                 }
 

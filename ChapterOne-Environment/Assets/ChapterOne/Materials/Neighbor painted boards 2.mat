@@ -35,12 +35,18 @@ Material:
         m_Texture: {fileID: 2800000, guid: 646d9edd485fa1146a8f5eb7675f5cb8, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _RoughnessMap:
+        m_Texture: {fileID: 2800000, guid: 55555085a0c82834096a8db236b8a37f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _BumpScale: 0.65
     - _Desaturate: 0
     - _Glossiness: 0.12
+    - _MacroBreakup: 0.12
     - _Metallic: 0
+    - _RoughnessStrength: 0.65
     m_Colors:
     - _Color: {r: 0.48, g: 0.45, b: 0.34, a: 1}
   m_BuildTextureStacks: []

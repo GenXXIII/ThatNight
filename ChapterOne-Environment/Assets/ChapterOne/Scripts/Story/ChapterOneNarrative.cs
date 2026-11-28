@@ -345,17 +345,18 @@ namespace ThatNight.ChapterOne
 
         public static List<DialogueLine> Scene00_AfterFlashlightLines() => new()
         {
-            new(DialogueSpeaker.Bride, "Bride", "That crying is coming from deeper in the trees... I have to follow the voice.", 3.6f)
+            new(DialogueSpeaker.Bride, "Bride", "It's so dark out here... I need to look around and find a way out.", 3.4f)
         };
 
         public static List<DialogueLine> Scene00_ForestMidTrailLines() => new()
         {
-            new(DialogueSpeaker.Bride, "Bride", "The crying is getting louder... who could be out here in the dark?", 3.4f)
+            new(DialogueSpeaker.Bride, "Bride", "Wait... a giant tree?", 2.6f),
+            new(DialogueSpeaker.Bride, "Bride", "Why am I here...? How did I end up in this forest?", 3.6f)
         };
 
         public static List<DialogueLine> Scene00_NearTreeCryingLines() => new()
         {
-            new(DialogueSpeaker.Bride, "Bride", "There's someone beneath that giant tree...", 3.0f)
+            new(DialogueSpeaker.Bride, "Bride", "Wait... there's something over there, beneath that giant tree...", 3.4f)
         };
 
         public static List<DialogueLine> Scene00_BrideAsksGhostLines() => new()

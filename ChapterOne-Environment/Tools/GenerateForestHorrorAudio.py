@@ -5,19 +5,23 @@ import struct
 import wave
 from pathlib import Path
 
+import numpy as np
+
 OUT = Path(__file__).resolve().parents[1] / "Assets/ChapterOne/Audio"
 OUT.mkdir(parents=True, exist_ok=True)
 RATE = 22050
+CRY_RATE = 44100
 
 
-def write_wav(name: str, samples: list[float]) -> None:
+def write_wav(name: str, samples, sample_rate: int = RATE) -> None:
     path = OUT / name
+    arr = np.asarray(samples, dtype=np.float64)
+    arr = np.clip(arr, -1.0, 1.0)
+    pcm = (arr * 32767.0).astype("<i2")
     with wave.open(str(path), "wb") as stream:
-        stream.setparams((1, 2, RATE, len(samples), "NONE", "not compressed"))
-        stream.writeframes(
-            b"".join(struct.pack("<h", int(max(-1.0, min(1.0, s)) * 32767)) for s in samples)
-        )
-    print(f"Generated {path} ({len(samples) / RATE:.2f}s)")
+        stream.setparams((1, 2, sample_rate, len(pcm), "NONE", "not compressed"))
+        stream.writeframes(pcm.tobytes())
+    print(f"Generated {path} ({len(pcm) / sample_rate:.2f}s @ {sample_rate} Hz)")
 
 
 def biquad_bandpass(samples: list[float], freq: float, q: float) -> list[float]:
@@ -47,115 +51,227 @@ def add_forest_reverb(samples: list[float], wet: float = 0.35) -> list[float]:
     return out
 
 
+def _onepole_lowpass(x: np.ndarray, cutoff: float, sr: int) -> np.ndarray:
+    a = math.exp(-2.0 * math.pi * cutoff / sr)
+    b = 1.0 - a
+    out = np.empty_like(x)
+    y = 0.0
+    for i in range(len(x)):
+        y = b * x[i] + a * y
+        out[i] = y
+    return out
+
+
+def _dynamic_formant(x: np.ndarray, freqs: np.ndarray, q: float, sr: int, block: int = 256) -> np.ndarray:
+    """Time-varying resonant biquad bandpass updated smoothly every `block` samples."""
+    n = len(x)
+    out = np.empty(n, dtype=np.float64)
+    x1 = x2 = y1 = y2 = 0.0
+    for start in range(0, n, block):
+        end = min(n, start + block)
+        f = float(np.clip(freqs[(start + end) // 2], 80.0, sr * 0.44))
+        w0 = 2.0 * math.pi * f / sr
+        alpha = math.sin(w0) / (2.0 * q)
+        b0 = alpha
+        b2 = -alpha
+        a0 = 1.0 + alpha
+        a1 = -2.0 * math.cos(w0)
+        a2 = 1.0 - alpha
+        inv_a0 = 1.0 / a0
+        b0 *= inv_a0
+        b2 *= inv_a0
+        a1 *= inv_a0
+        a2 *= inv_a0
+        for i in range(start, end):
+            x0 = x[i]
+            y0 = b0 * x0 + b2 * x2 - a1 * y1 - a2 * y2
+            out[i] = y0
+            x2, x1 = x1, x0
+            y2, y1 = y1, y0
+    return out
+
+
+def _diffused_forest_reverb(x: np.ndarray, sr: int, wet: float = 0.34) -> np.ndarray:
+    """Dark, misty open-forest early reflections + damped diffuse tail (non-metallic)."""
+    n = len(x)
+    # Prime-spaced early reflections (trees / damp clearing)
+    early_taps = [
+        (0.031, 0.32), (0.053, -0.26), (0.089, 0.24),
+        (0.137, -0.19), (0.211, 0.16), (0.293, -0.13),
+        (0.389, 0.10), (0.503, -0.07), (0.641, 0.05),
+    ]
+    ref = np.zeros(n, dtype=np.float64)
+    for delay_s, gain in early_taps:
+        d = int(delay_s * sr)
+        if d < n:
+            ref[d:] += x[:-d] * gain
+    # Warm low-pass on reverb so distant forest reflections feel dark and eerie
+    ref = _onepole_lowpass(ref, 1950.0, sr)
+    # Second diffused pass for smooth misty tail
+    tail = np.zeros(n, dtype=np.float64)
+    for delay_s, gain in [(0.113, 0.42), (0.179, -0.34), (0.269, 0.24)]:
+        d = int(delay_s * sr)
+        if d < n:
+            tail[d:] += ref[:-d] * gain
+    tail = _onepole_lowpass(tail, 1350.0, sr)
+    return x * (1.0 - wet * 0.25) + (ref * 0.65 + tail * 0.45) * wet
+
+
+def _onepole_highpass(x: np.ndarray, cutoff: float, sr: int) -> np.ndarray:
+    a = math.exp(-2.0 * math.pi * cutoff / sr)
+    out = np.empty_like(x)
+    y = 0.0
+    prev_x = float(x[0]) if len(x) else 0.0
+    for i in range(len(x)):
+        xi = float(x[i])
+        y = a * (y + xi - prev_x)
+        prev_x = xi
+        out[i] = y
+    return out
+
+
+def _read_mono_wav(path: Path) -> tuple[np.ndarray, int]:
+    with wave.open(str(path), "rb") as w:
+        sr = w.getframerate()
+        ch = w.getnchannels()
+        frames = w.readframes(w.getnframes())
+    raw = np.frombuffer(frames, dtype="<i2").astype(np.float64) / 32768.0
+    if ch > 1:
+        raw = raw.reshape(-1, ch).mean(axis=1)
+    return raw, sr
+
+
+def _resample_speed(x: np.ndarray, speed: float) -> np.ndarray:
+    """Smoothly changes playback speed/pitch (e.g. 0.89x lengthens real human crying breaths)."""
+    n_out = int(len(x) / speed)
+    src_idx = np.linspace(0.0, len(x) - 1.0, n_out, dtype=np.float64)
+    return np.interp(src_idx, np.arange(len(x), dtype=np.float64), x)
+
+
+def _compress_long_silences(x: np.ndarray, sr: int, max_gap_s: float = 1.45, thresh: float = 0.012) -> np.ndarray:
+    """Shortens any long silent gaps (> max_gap_s) down to ~1.2s so crying flows continuously
+    with natural 1-2 second breathing pauses (no dead air)."""
+    win = int(0.05 * sr)
+    n_blocks = len(x) // win
+    if n_blocks < 4:
+        return x
+    blocks = x[: n_blocks * win].reshape(n_blocks, win)
+    rms = np.sqrt(np.mean(blocks * blocks, axis=1))
+    is_silent = rms < thresh
+
+    max_silent_blocks = int(max_gap_s / 0.05)
+    keep_chunks = []
+    i = 0
+    while i < n_blocks:
+        if not is_silent[i]:
+            j = i
+            while j < n_blocks and not is_silent[j]:
+                j += 1
+            keep_chunks.append(x[i * win : j * win])
+            i = j
+        else:
+            j = i
+            while j < n_blocks and is_silent[j]:
+                j += 1
+            gap_blocks = j - i
+            take = min(gap_blocks, max_silent_blocks)
+            # Take half from start of gap + half from end of gap with smooth short crossfade
+            half = take // 2
+            if half > 0 and take < gap_blocks:
+                a = x[i * win : (i + half) * win]
+                b = x[(j - (take - half)) * win : j * win]
+                xf = min(int(0.08 * sr), len(a), len(b))
+                if xf > 8:
+                    fo = np.cos(np.linspace(0.0, math.pi * 0.5, xf))
+                    fi = np.sin(np.linspace(0.0, math.pi * 0.5, xf))
+                    joined = np.concatenate([a[:-xf], a[-xf:] * fo + b[:xf] * fi, b[xf:]])
+                    keep_chunks.append(joined)
+                else:
+                    keep_chunks.append(np.concatenate([a, b]))
+            else:
+                keep_chunks.append(x[i * win : (i + take) * win])
+            i = j
+    return np.concatenate(keep_chunks) if keep_chunks else x
+
+
 def generate_woman_crying() -> None:
-    """Haunting, trembling female sobbing/weeping loop (~12s) with formant vocal shaping."""
-    rng = random.Random(20060414)
-    duration = 12.0
-    n = int(RATE * duration)
-    glottal = [0.0] * n
-    breath = [0.0] * n
+    """Pure, realistic human woman crying (CC0 Freesound #171946 by RebekahDay),
+    cleanly processed into a soft, haunting Khmer-horror night-forest ghost crying loop
+    with natural 1-2 second pauses, zero talking, and zero harsh distortion.
+    """
+    raw_source = Path(__file__).resolve().parent / "AudioSources" / "RebekahDay_171946_raw.wav"
+    if not raw_source.exists():
+        raise FileNotFoundError(f"Real CC0 source WAV not found at {raw_source}")
 
-    # 5 sobbing bursts across 12 seconds with trembling inhales between them
-    sobs = [
-        (0.40, 1.85, 470.0, 345.0, 0.90),
-        (2.65, 4.10, 445.0, 320.0, 0.80),
-        (4.80, 6.45, 505.0, 355.0, 0.98),
-        (7.15, 8.70, 455.0, 330.0, 0.85),
-        (9.35, 11.15, 485.0, 335.0, 0.92),
-    ]
-    inhales = [
-        (1.95, 2.50, 0.55),
-        (4.20, 4.68, 0.50),
-        (6.55, 7.05, 0.62),
-        (8.80, 9.25, 0.52),
-        (11.25, 11.78, 0.48),
-    ]
+    x, sr = _read_mono_wav(raw_source)
 
-    phase = 0.0
-    for i in range(n):
-        t = i / RATE
-        noise = rng.uniform(-1.0, 1.0)
-        v_env = 0.0
-        f0 = 420.0
-        for s_start, s_end, f_hi, f_lo, strength in sobs:
-            if s_start <= t <= s_end:
-                u = (t - s_start) / (s_end - s_start)
-                # Fast sad attack, weeping decay, trembling sob flutter (~7.5 Hz)
-                shape = math.sin(min(1.0, u * 3.5) * math.pi * 0.5) * ((1.0 - u) ** 0.65)
-                tremble = 0.68 + 0.32 * math.sin(2.0 * math.pi * 7.6 * (t - s_start))
-                catch = 1.0 - 0.35 * max(0.0, math.sin(2.0 * math.pi * 3.8 * (t - s_start)))
-                v_env = shape * tremble * catch * strength
-                f0 = f_hi + (f_lo - f_hi) * (u ** 0.7) + math.sin(2.0 * math.pi * 5.8 * t) * 14.0
-                break
+    # 1. Clean sub-95Hz mic rumble while preserving 100% pure natural human voice
+    x = _onepole_highpass(x, 95.0, sr)
 
-        phase += 2.0 * math.pi * f0 / RATE
-        # Rich asymmetric vocal fold wave (harmonics 1..6)
-        wave_v = (
-            math.sin(phase) * 0.52
-            + math.sin(2.0 * phase + 0.2) * 0.30
-            + math.sin(3.0 * phase + 0.5) * 0.18
-            + math.sin(4.0 * phase) * 0.10
-            + math.sin(5.0 * phase) * 0.05
-        )
-        glottal[i] = wave_v * v_env
+    # 2. Trim leading & trailing silence so crying starts smoothly within ~0.35s
+    env_win = int(0.05 * sr)
+    active_idx = np.where(np.abs(x) > 0.015)[0]
+    if len(active_idx) > 0:
+        s0 = max(0, int(active_idx[0]) - int(0.35 * sr))
+        s1 = min(len(x), int(active_idx[-1]) + int(0.95 * sr))
+        x = x[s0:s1]
 
-        b_env = v_env * 0.42
-        for in_start, in_end, strength in inhales:
-            if in_start <= t <= in_end:
-                u = (t - in_start) / (in_end - in_start)
-                shudder = 0.65 + 0.35 * math.sin(2.0 * math.pi * 11.0 * u)
-                b_env += math.sin(u * math.pi) * shudder * strength * 0.65
-                break
-        breath[i] = noise * b_env
+    # 3. Ensure pauses between crying phrases stay naturally short (1-2 seconds max)
+    x = _compress_long_silences(x, sr, max_gap_s=1.45, thresh=0.012)
 
-    # Female sad vowel formants ("ahh / ohh / mmm") + breathy aspiration band
-    f1 = biquad_bandpass(glottal, 660.0, 5.0)
-    f2 = biquad_bandpass(glottal, 1280.0, 6.5)
-    f3 = biquad_bandpass(glottal, 2550.0, 8.0)
-    b_mid = biquad_bandpass(breath, 1050.0, 2.2)
+    # 4. Subtle mournful 0.94x slowdown: preserves 100% natural human crying voice
+    # while lengthening each sorrowful weeping breath slightly for ghostly atmosphere
+    slow = _resample_speed(x, speed=0.94)
 
-    mixed = [0.0] * n
-    for i in range(n):
-        t = i / RATE
-        edge = min(1.0, t / 0.35, (duration - t) / 0.35)
-        s = (f1[i] * 1.15 + f2[i] * 0.72 + f3[i] * 0.28 + b_mid[i] * 0.85) * edge
-        mixed[i] = math.tanh(s * 1.35) * 0.82
+    # 5. Clean, dark misty night-forest reverb (NO harsh distortion or clipping!)
+    wet = _diffused_forest_reverb(slow, sr, wet=0.28)
 
-    reverb = add_forest_reverb(mixed, wet=0.42)
-    peak = max(abs(x) for x in reverb) or 1.0
-    write_wav("WomanCrying.wav", [x / peak * 0.88 for x in reverb])
+    # 6. Seamless loop crossfade (1.2s) with comfortable, non-loud mastering peak (0.72)
+    xfade = min(int(1.2 * sr), len(wet) // 6)
+    body_len = len(wet) - xfade
+    fade_out = np.cos(np.linspace(0.0, math.pi * 0.5, xfade))
+    fade_in = np.sin(np.linspace(0.0, math.pi * 0.5, xfade))
+    looped = wet[:body_len].copy()
+    looped[:xfade] = looped[:xfade] * fade_in + wet[body_len : body_len + xfade] * fade_out
+
+    # Soft peak ceiling (0.72) — clean, natural, haunting, and NEVER harsh or loud!
+    peak = float(np.max(np.abs(looped))) or 1.0
+    looped = looped / peak * 0.72
+
+    write_wav("WomanCrying.wav", looped, sample_rate=sr)
 
 
 def generate_neck_crack() -> None:
-    """Eerie dry bone-snapping and twisting creaks for the ghost's 360 neck roll."""
-    rng = random.Random(20061031)
-    duration = 2.0
-    n = int(RATE * duration)
-    raw = [0.0] * n
-    cracks = [0.18, 0.34, 0.56, 0.88, 1.14, 1.38, 1.62]
-    for c_time in cracks:
-        idx0 = int(c_time * RATE)
-        for j in range(int(0.11 * RATE)):
-            if idx0 + j >= n:
-                break
-            dt = j / RATE
-            snap_env = math.exp(-dt * 42.0)
-            pop = math.sin(2.0 * math.pi * (240.0 - dt * 900.0) * dt) * 0.6
-            crunch = rng.uniform(-1.0, 1.0) * snap_env
-            raw[idx0 + j] += (pop * math.exp(-dt * 28.0) + crunch) * 0.85
+    """Realistic human bone & neck cracking SFX built from verified CC0 recordings
+    (Freesound #621977 Multiple Bones Cracking by rydra_wong + #134025 Necksnap_build by danielrutterfilms)."""
+    src_dir = Path(__file__).resolve().parent / "AudioSources"
+    multi_path = src_dir / "BoneCrack_621977_raw.wav"
+    snap_path = src_dir / "NeckSnap_134025_raw.wav"
 
-    # Low sinew/bone grinding undertone
-    for i in range(n):
-        t = i / RATE
-        grind = math.sin(2.0 * math.pi * (92.0 + 35.0 * math.sin(7.0 * t)) * t)
-        env = math.sin(min(1.0, t / 0.2) * math.pi * 0.5) * max(0.0, 1.0 - t / duration)
-        raw[i] += grind * env * 0.18
+    a, sr_a = _read_mono_wav(multi_path)
+    b, sr_b = _read_mono_wav(snap_path)
+    sr = sr_a
+    if sr_b != sr:
+        b = _resample_speed(b, speed=sr_b / float(sr))
 
-    hi = biquad_bandpass(raw, 1650.0, 1.6)
-    lo = biquad_bandpass(raw, 360.0, 2.0)
-    mixed = [math.tanh((raw[i] * 0.35 + hi[i] * 0.85 + lo[i] * 0.65) * 1.4) for i in range(n)]
-    peak = max(abs(x) for x in mixed) or 1.0
-    write_wav("NeckCrack.wav", [x / peak * 0.90 for x in mixed])
+    # Clean low rumble while keeping crisp real dry bone snap transients
+    a = _onepole_highpass(a, 70.0, sr)
+    b = _onepole_highpass(b, 70.0, sr)
+
+    # Layer continuous multi-vertebra cracking (a) with a sharp wet neck-snap climax (b) at t=0.85s
+    offset = int(0.85 * sr)
+    total = max(len(a), offset + len(b)) + int(0.45 * sr)
+    mix = np.zeros(total, dtype=np.float64)
+    mix[: len(a)] += a * 0.92
+    mix[offset : offset + len(b)] += b * 0.78
+
+    # Subtle dark night-forest space (keeps bone snaps razor sharp, never washed out)
+    wet = _diffused_forest_reverb(mix, sr, wet=0.14)
+    # Soft fade-out at end
+    fade_n = int(0.25 * sr)
+    wet[-fade_n:] *= np.linspace(1.0, 0.0, fade_n)
+    peak = float(np.max(np.abs(wet))) or 1.0
+    write_wav("NeckCrack.wav", wet / peak * 0.88, sample_rate=sr)
 
 
 def generate_shock_gasp() -> None:
