@@ -309,7 +309,89 @@ def generate_shock_gasp() -> None:
     write_wav("ShockGasp.wav", [x / peak * 0.92 for x in out])
 
 
+def generate_horror_tension_climb() -> None:
+    """Genuinely terrifying, multi-layered Southeast Asian horror tension loop:
+    - Low tension (filtered < 260Hz): subtle cold sub-bass tremor + distant ominous dread
+    - Mid-to-high tension: dissonant bowed horror string clusters, waterphone metallic shrieks,
+      irregular dark heartbeat pressure, and spectral ghostly whispers climbing to maximum terror."""
+    sr = CRY_RATE
+    duration = 16.0
+    n = int(sr * duration)
+    t = np.arange(n, dtype=np.float64) / sr
+    rng = np.random.default_rng(20060417)
+
+    # 1. Cavernous sub-bass abyss + unsettling irregular slow heartbeat tremor (seamless in 16s)
+    sub = (
+        0.58 * np.sin(2.0 * np.pi * 36.0 * t)
+        + 0.44 * np.sin(2.0 * np.pi * 36.625 * t + 0.6)   # slow beating pressure
+        + 0.34 * np.sin(2.0 * np.pi * 54.0 * t + 1.3)
+        + 0.22 * np.sin(2.0 * np.pi * 72.0 * t)
+    )
+    # Dark heartbeat throb every 1.6s (10 beats in 16s -> seamless loop)
+    beat_phase = (t * 10.0 / 16.0) % 1.0
+    lub = np.exp(-((beat_phase - 0.06) / 0.045) ** 2) * np.sin(2.0 * np.pi * 48.0 * t)
+    dub = np.exp(-((beat_phase - 0.22) / 0.055) ** 2) * np.sin(2.0 * np.pi * 41.0 * t) * 0.72
+    sub = sub * (0.78 + 0.22 * np.sin(2.0 * np.pi * 0.25 * t)) + (lub + dub) * 0.46
+
+    # 2. Razor-sharp dissonant Asian-horror bowed strings & pitch-bending dissonance
+    bend_slow = 0.016 * np.sin(2.0 * np.pi * 0.25 * t) + 0.008 * np.sin(2.0 * np.pi * 0.625 * t)
+    bend_fast = 0.012 * np.sin(2.0 * np.pi * 0.50 * t + 1.4) + 0.004 * np.sin(2.0 * np.pi * 4.5 * t)
+    string_cluster = [
+        (110.0, 0.26, bend_slow),    # low dread cello
+        (116.5, 0.24, bend_fast),    # grinding minor-2nd clash
+        (155.5, 0.24, bend_slow),    # tritone evil interval
+        (220.0, 0.20, bend_fast),    # dark octave bow
+        (233.0, 0.19, bend_slow),    # chilling upper minor-2nd rub
+        (311.0, 0.16, bend_fast),    # screeching tritone bow
+        (466.0, 0.14, bend_slow),    # terrified high violin dissonance (opens at mid/high tension)
+        (622.0, 0.12, bend_fast),    # horror climax shriek overtone
+        (932.0, 0.085, bend_slow),   # razor metallic horror screech (unleashed at MAX!)
+    ]
+    strings = np.zeros(n, dtype=np.float64)
+    for f, amp, bend in string_cluster:
+        ph = 2.0 * np.pi * f * (t + bend)
+        # Bowed rosin grit via odd/even harmonic blend
+        bow = np.sin(ph) + 0.42 * np.sin(2.0 * ph) + 0.24 * np.sin(3.0 * ph) + 0.12 * np.sin(5.0 * ph)
+        strings += bow * amp
+    strings *= 0.76 + 0.24 * np.sin(2.0 * np.pi * 0.375 * t + 0.4)
+
+    # 3. Waterphone-style eerie metallic supernatural scrapes/shimmers (classic Asian horror terror!)
+    wp_mod = np.sin(2.0 * np.pi * 0.3125 * t) * 0.5 + 0.5
+    wp_fm = 18.0 * np.sin(2.0 * np.pi * 0.4375 * t + 0.8)
+    waterphone = (
+        0.16 * np.sin(2.0 * np.pi * (418.0 * t + 0.03 * wp_fm)) * (0.4 + 0.6 * wp_mod)
+        + 0.14 * np.sin(2.0 * np.pi * (689.0 * t - 0.025 * wp_fm)) * (0.3 + 0.7 * (1.0 - wp_mod))
+        + 0.10 * np.sin(2.0 * np.pi * (1142.0 * t + 0.04 * wp_fm)) * (wp_mod ** 2)
+    )
+    waterphone = _onepole_lowpass(waterphone, 2800.0, sr)
+
+    # 4. Ghostly spectral whisper & breath hiss (formant-swept eerie air breathing behind the player)
+    raw_noise = rng.standard_normal(n)
+    f_sweep = 540.0 + 380.0 * np.sin(2.0 * np.pi * 0.25 * t + 0.9)
+    whisper = _dynamic_formant(raw_noise, f_sweep, q=3.8, sr=sr) * 0.95
+    hiss = _onepole_lowpass(_onepole_highpass(raw_noise, 1200.0, sr), 3800.0, sr) * 0.26
+    breath_env = 0.45 + 0.55 * np.sin(2.0 * np.pi * 0.1875 * t + 1.5)
+    spectral = (whisper + hiss) * breath_env * 0.52
+
+    mix = sub * 0.64 + strings * 0.62 + waterphone * 0.42 + spectral * 0.44
+    mix = _diffused_forest_reverb(mix, sr, wet=0.34)
+    # Warm analog horror saturation for punchy, scary weight without harsh clipping
+    mix = np.tanh(mix * 1.32)
+
+    # Seamless 1.6s loop crossfade
+    xfade = int(1.6 * sr)
+    body_len = n - xfade
+    fo = np.cos(np.linspace(0.0, math.pi * 0.5, xfade))
+    fi = np.sin(np.linspace(0.0, math.pi * 0.5, xfade))
+    looped = mix[:body_len].copy()
+    looped[:xfade] = looped[:xfade] * fi + mix[body_len : body_len + xfade] * fo
+
+    peak = float(np.max(np.abs(looped))) or 1.0
+    write_wav("HorrorTensionClimb.wav", looped / peak * 0.92, sample_rate=sr)
+
+
 if __name__ == "__main__":
     generate_woman_crying()
     generate_neck_crack()
     generate_shock_gasp()
+    generate_horror_tension_climb()

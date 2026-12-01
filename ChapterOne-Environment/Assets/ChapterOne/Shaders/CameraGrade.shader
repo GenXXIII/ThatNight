@@ -1,7 +1,11 @@
 Shader "ThatNight/CameraGrade" {
  Properties {
-  _MainTex("Scene",2D)="white"{}
-  _Horror("Forest horror grade",Range(0,1))=0
+  _MainTex("Scene", 2D) = "white" {}
+  _Horror("Forest horror grade", Range(0, 1)) = 0
+  _MistStrength("Volumetric Mist Strength", Range(0, 1)) = 0
+  _MistColor("Mist Base Color", Color) = (0.09, 0.17, 0.21, 1)
+  _MoonGlowColor("Moon Scatter Color", Color) = (0.36, 0.62, 0.72, 1)
+  _MoonScreenPos("Moon Screen UV + Alignment", Vector) = (0.5, 0.68, 0.0, 0.0)
  }
  SubShader {
   Cull Off ZWrite Off ZTest Always
@@ -10,50 +14,90 @@ Shader "ThatNight/CameraGrade" {
    #pragma vertex vert_img
    #pragma fragment frag
    #include "UnityCG.cginc"
+
    sampler2D _MainTex;
    float4 _MainTex_TexelSize;
+   UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
    float _Horror;
+   float _MistStrength;
+   float4 _MistColor;
+   float4 _MoonGlowColor;
+   float4 _MoonScreenPos; // xy = moon screen UV, z = moon forward alignment [0..1]
 
    // Fast ACES Filmic curve (Narkowicz) — cinema-like highlight rolloff at near-zero GPU cost.
    float3 ACESFilm(float3 x) {
-    return saturate((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14));
+    return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
    }
 
    float Hash12(float2 p) {
-    float3 p3=frac(float3(p.xyx)*0.1031);
-    p3+=dot(p3,p3.yzx+33.33);
-    return frac((p3.x+p3.y)*p3.z);
+    float3 p3 = frac(float3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return frac((p3.x + p3.y) * p3.z);
    }
 
-   fixed4 frag(v2f_img i):SV_Target {
-    float3 c=tex2D(_MainTex,i.uv).rgb;
-    // Lightweight 4-tap diagonal bloom for lanterns, bulbs, and moon highlights.
-    float2 texel=_MainTex_TexelSize.xy*3.2;
-    float3 bloom=0;
-    bloom+=max(0,tex2D(_MainTex,i.uv+float2(-texel.x,-texel.y)).rgb-0.72);
-    bloom+=max(0,tex2D(_MainTex,i.uv+float2( texel.x,-texel.y)).rgb-0.72);
-    bloom+=max(0,tex2D(_MainTex,i.uv+float2(-texel.x, texel.y)).rgb-0.72);
-    bloom+=max(0,tex2D(_MainTex,i.uv+float2( texel.x, texel.y)).rgb-0.72);
-    c+=bloom*lerp(0.065,0.095,_Horror);
+   fixed4 frag(v2f_img i) : SV_Target {
+    float3 c = tex2D(_MainTex, i.uv).rgb;
+
+    // Depth-based moonlit atmospheric volumetric scattering veil (Alan Wake 2 forest mist look!):
+    // Keeps foreground (0-8m) dark & high-contrast while mid-to-far trees glow softly against teal mist.
+    if (_MistStrength > 0.005) {
+     float2 depthUV = i.uv;
+     #if UNITY_UV_STARTS_AT_TOP
+     if (_MainTex_TexelSize.y < 0) depthUV.y = 1.0 - depthUV.y;
+     #endif
+     float rawDepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, depthUV);
+     float eyeDist = LinearEyeDepth(rawDepth);
+     float depth01 = Linear01Depth(rawDepth);
+
+     // Smooth atmospheric depth curve: zero right near camera, lush misty separation from 10m -> 95m
+     float mistDepth = smoothstep(7.5, 52.0, eyeDist) * (1.0 - 0.18 * step(0.999, depth01));
+
+     // Subtle low-lying ground mist bias (denser in lower/mid frame where mist hugs the forest floor!)
+     float heightBias = lerp(1.18, 0.72, smoothstep(0.18, 0.85, depthUV.y));
+
+     // Moonlit volumetric backlit halo peeking through the distant trees
+     float2 dMoon = (depthUV - _MoonScreenPos.xy) * float2(_ScreenParams.x / max(1.0, _ScreenParams.y), 1.0);
+     float moonHalo = exp(-dot(dMoon, dMoon) * 4.2) * saturate(_MoonScreenPos.z);
+
+     // Animated subtle wispy fog variation across screen so mist feels alive, never flat grey!
+     float drift = sin(i.uv.x * 7.5 + _Time.y * 0.14) * cos(i.uv.y * 5.0 - _Time.y * 0.09);
+     float wispMod = 0.90 + 0.10 * drift;
+
+     float3 veilCol = lerp(_MistColor.rgb, _MoonGlowColor.rgb, moonHalo * 0.68);
+     float veilAmt = saturate(mistDepth * heightBias * wispMod * _MistStrength * 0.62);
+     c = lerp(c, veilCol, veilAmt);
+
+     // Ethereal backlit moon scatter bloom through canopy gaps
+     c += _MoonGlowColor.rgb * (moonHalo * smoothstep(14.0, 75.0, eyeDist) * _MistStrength * 0.22);
+    }
+
+    // Lightweight 4-tap diagonal bloom for lanterns, bulbs, and moonlit mist highlights.
+    float2 texel = _MainTex_TexelSize.xy * 3.4;
+    float3 bloom = 0;
+    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel.x, -texel.y)).rgb - 0.68);
+    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel.x, -texel.y)).rgb - 0.68);
+    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel.x,  texel.y)).rgb - 0.68);
+    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel.x,  texel.y)).rgb - 0.68);
+    c += bloom * lerp(0.070, 0.110, _Horror);
 
     // Subtle exposure lift before filmic tonemapping so shadows stay readable without washing out.
-    c=ACESFilm(c*lerp(1.06,1.12,_Horror));
+    c = ACESFilm(c * lerp(1.06, 1.12, _Horror));
 
-    // Horror night grade: desaturated cool shadows, preserved warm lantern highlights.
-    float luminance=dot(c,float3(.2126,.7152,.0722));
-    float3 horror=lerp(luminance.xxx,c,0.78);
-    float shadowWeight=1.0-smoothstep(0.05,0.55,luminance);
-    horror*=lerp(float3(0.95,1.01,1.02),float3(0.84,1.00,1.06),shadowWeight);
-    c=lerp(c,horror,_Horror);
+    // Horror night grade: cold slate-teal desaturated shadows, preserved warm lantern highlights.
+    float luminance = dot(c, float3(.2126, .7152, .0722));
+    float3 horror = lerp(luminance.xxx, c, 0.80);
+    float shadowWeight = 1.0 - smoothstep(0.04, 0.52, luminance);
+    horror *= lerp(float3(0.94, 1.02, 1.04), float3(0.80, 1.01, 1.08), shadowWeight);
+    c = lerp(c, horror, _Horror);
 
-    // Natural lens vignette.
-    float2 uv=i.uv*2.0-1.0;
-    c*=1.0-lerp(0.14,0.25,_Horror)*dot(uv,uv);
+    // Natural cinematic lens vignette.
+    float2 uv = i.uv * 2.0 - 1.0;
+    c *= 1.0 - lerp(0.14, 0.28, _Horror) * dot(uv, uv);
 
     // Very subtle animated film grain in shadows hides 8-bit banding cleanly without looking noisy.
-    float grain=(Hash12(i.uv*_ScreenParams.xy+frac(_Time.y*17.3))-0.5)*lerp(0.005,0.009,_Horror)*(0.35+shadowWeight*0.65);
-    c=saturate(c+grain);
-    return float4(c,1);
+    float grain = (Hash12(i.uv * _ScreenParams.xy + frac(_Time.y * 17.3)) - 0.5) * lerp(0.005, 0.009, _Horror) * (0.35 + shadowWeight * 0.65);
+    c = saturate(c + grain);
+    return float4(c, 1);
    }
    ENDCG
   }

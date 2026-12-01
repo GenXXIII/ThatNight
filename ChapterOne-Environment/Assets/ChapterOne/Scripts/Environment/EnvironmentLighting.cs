@@ -20,9 +20,10 @@ namespace ThatNight.ChapterOne
         public bool daylight;
         public AtmosphereStage currentStage = AtmosphereStage.NightHorror;
         [Header("Forest night visibility")]
-        [Tooltip("Exponential fog: ~0.0024 keeps the forest dark & eerie while letting the ~1,330m Big Tree loom against the moon.")]
-        [Range(.001f,.09f)] public float nightFogDensity = .0024f;
-        [Range(0,1.0f)] public float nightMoonIntensity = .36f;
+        [Tooltip("Exponential fog inside the dark forest (~0.0046 subtle moonlit silhouettes; open clearing lowers smoothly to ~0.0018).")]
+        [Range(.001f,.09f)] public float nightFogDensity = .0046f;
+        [Range(0,1.0f)] public float nightMoonIntensity = .48f;
+        public float BaseStageFogDensity { get; private set; } = .0046f;
 
         Material runtimeSky;
 
@@ -79,31 +80,33 @@ namespace ThatNight.ChapterOne
             switch (stage)
             {
                 case AtmosphereStage.Dawn4AM:
-                    // 4:00 AM: Deep indigo pre-dawn, quiet village ambience
-                    RenderSettings.ambientSkyColor = new Color(.10f, .14f, .22f);
-                    RenderSettings.ambientEquatorColor = new Color(.07f, .09f, .13f);
-                    RenderSettings.ambientGroundColor = new Color(.04f, .04f, .05f);
-                    RenderSettings.fogColor = new Color(.03f, .045f, .07f);
-                    RenderSettings.fogDensity = .016f;
-                    RenderSettings.reflectionIntensity = .15f;
+                    // 4:00 AM: Cold moonlit slate-teal pre-dawn mist across the Cambodian countryside
+                    RenderSettings.ambientSkyColor = new Color(.11f, .165f, .22f);
+                    RenderSettings.ambientEquatorColor = new Color(.075f, .11f, .14f);
+                    RenderSettings.ambientGroundColor = new Color(.038f, .046f, .052f);
+                    RenderSettings.fogColor = new Color(.078f, .132f, .168f);
+                    RenderSettings.fogDensity = .0040f;
+                    BaseStageFogDensity = .0040f;
+                    RenderSettings.reflectionIntensity = .16f;
 
                     if (key != null)
                     {
-                        key.color = new Color(.35f, .45f, .65f);
-                        key.intensity = .25f;
+                        key.color = new Color(.44f, .64f, .82f);
+                        key.intensity = .32f;
                         key.transform.rotation = Quaternion.Euler(16, -145, 0);
-                        key.shadowStrength = .4f;
+                        key.shadowStrength = .48f;
                     }
-                    SetPracticals(true, 0.45f);
+                    SetPracticals(true, 0.48f);
                     break;
 
                 case AtmosphereStage.MorningPeaceful:
-                    // Morning: Fresh early sunlight, soft golden rays, clear preparations
+                    // Morning: Fresh early sunlight, soft cool-warm countryside mist
                     RenderSettings.ambientSkyColor = new Color(.42f, .48f, .55f);
                     RenderSettings.ambientEquatorColor = new Color(.30f, .32f, .30f);
                     RenderSettings.ambientGroundColor = new Color(.15f, .14f, .11f);
-                    RenderSettings.fogColor = new Color(.48f, .52f, .55f);
-                    RenderSettings.fogDensity = .008f;
+                    RenderSettings.fogColor = new Color(.42f, .49f, .53f);
+                    RenderSettings.fogDensity = .0026f;
+                    BaseStageFogDensity = .0026f;
                     RenderSettings.reflectionIntensity = .45f;
 
                     if (key != null)
@@ -123,6 +126,7 @@ namespace ThatNight.ChapterOne
                     RenderSettings.ambientGroundColor = new Color(.18f, .16f, .12f);
                     RenderSettings.fogColor = new Color(.52f, .56f, .58f);
                     RenderSettings.fogDensity = .005f;
+                    BaseStageFogDensity = .005f;
                     RenderSettings.reflectionIntensity = .55f;
 
                     if (key != null)
@@ -136,12 +140,13 @@ namespace ThatNight.ChapterOne
                     break;
 
                 case AtmosphereStage.EveningWarm:
-                    // Evening: Golden-violet twilight, warm tungsten bulbs illuminating marquee
-                    RenderSettings.ambientSkyColor = new Color(.24f, .22f, .32f);
-                    RenderSettings.ambientEquatorColor = new Color(.18f, .16f, .19f);
-                    RenderSettings.ambientGroundColor = new Color(.10f, .08f, .07f);
-                    RenderSettings.fogColor = new Color(.14f, .10f, .14f);
-                    RenderSettings.fogDensity = .011f;
+                    // Evening: Moody twilight mist, warm tungsten bulbs illuminating marquee
+                    RenderSettings.ambientSkyColor = new Color(.22f, .22f, .30f);
+                    RenderSettings.ambientEquatorColor = new Color(.16f, .16f, .20f);
+                    RenderSettings.ambientGroundColor = new Color(.09f, .08f, .07f);
+                    RenderSettings.fogColor = new Color(.10f, .12f, .16f);
+                    RenderSettings.fogDensity = .0035f;
+                    BaseStageFogDensity = .0035f;
                     RenderSettings.reflectionIntensity = .25f;
 
                     if (key != null)
@@ -155,22 +160,23 @@ namespace ThatNight.ChapterOne
                     break;
 
                 case AtmosphereStage.NightHorror:
-                    // Dark, eerie moonlit horror (no flashlight): readable silhouettes and ground
-                    // without washing out the darkness or looking bright.
-                    RenderSettings.ambientSkyColor = new Color(.085f, .125f, .175f);
-                    RenderSettings.ambientEquatorColor = new Color(.048f, .070f, .088f);
-                    RenderSettings.ambientGroundColor = new Color(.026f, .038f, .034f);
-                    RenderSettings.fogColor = new Color(.022f, .035f, .048f);
+                    // Deep cold moonlit blue-teal horror forest mist (Alan Wake 2 look):
+                    // Dark high-contrast foreground silhouettes separating against glowing teal-slate fog!
+                    RenderSettings.ambientSkyColor = new Color(.095f, .155f, .205f);
+                    RenderSettings.ambientEquatorColor = new Color(.052f, .088f, .112f);
+                    RenderSettings.ambientGroundColor = new Color(.022f, .034f, .036f);
+                    RenderSettings.fogColor = new Color(.068f, .122f, .152f);
                     RenderSettings.fogDensity = nightFogDensity;
-                    RenderSettings.reflectionIntensity = .09f;
+                    BaseStageFogDensity = nightFogDensity;
+                    RenderSettings.reflectionIntensity = .10f;
 
                     if (key != null)
                     {
-                        // Realistic pale silver-cyan moonlight aligned with the giant full moon behind the Big Tree
-                        key.color = new Color(.56f, .78f, .94f);
+                        // Crisp silver-cyan moonlight aligned with the giant full moon behind the Big Tree
+                        key.color = new Color(.58f, .84f, .98f);
                         key.intensity = nightMoonIntensity;
                         key.transform.rotation = Quaternion.Euler(19, 211, 0);
-                        key.shadowStrength = .78f;
+                        key.shadowStrength = .82f;
                     }
                     SetPracticals(true, 0.42f);
                     break;

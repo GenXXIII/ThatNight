@@ -19,61 +19,51 @@ namespace ThatNight.ChapterOne
         HingedOpening activeDoorGrab = null;
         readonly RaycastHit[] hitBuffer = new RaycastHit[16];
 
-        // Procedural Reticle Textures (Open Hand, Closed Grab Hand, Dialogue Talk Cursor)
+        [Header("Cursor Icons")]
+        public Texture2D handOpenIcon;
+        public Texture2D handGrabIcon;
+        public Texture2D talkCursorIcon;
+
+        // Cached fallback reticle textures (Open Hand, Closed Grab Hand, Dialogue Talk Cursor)
         static Texture2D _handOpenTexture;
         static Texture2D _handGrabTexture;
         static Texture2D _talkCursorTexture;
 
-        public static Texture2D GetHandOpenTexture()
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCursorCache()
         {
-            if (_handOpenTexture != null) return _handOpenTexture;
-            string path = Application.dataPath + "/ChapterOne/Textures/Cursors/UnityHandOpen.png";
-            if (System.IO.File.Exists(path))
-            {
-                byte[] bytes = System.IO.File.ReadAllBytes(path);
-                _handOpenTexture = new Texture2D(32, 32, TextureFormat.RGBA32, false);
-                _handOpenTexture.filterMode = FilterMode.Bilinear;
-                _handOpenTexture.LoadImage(bytes);
-                return _handOpenTexture;
-            }
-            int size = 32;
-            _handOpenTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            return _handOpenTexture;
+            _handOpenTexture = null;
+            _handGrabTexture = null;
+            _talkCursorTexture = null;
         }
 
-        public static Texture2D GetHandGrabTexture()
+        static Texture2D LoadCursorTexture(ref Texture2D cache, string fileName)
         {
-            if (_handGrabTexture != null) return _handGrabTexture;
-            string path = Application.dataPath + "/ChapterOne/Textures/Cursors/UnityHandGrab.png";
-            if (System.IO.File.Exists(path))
+            if (cache != null) return cache;
+            string assetPath = "Assets/ChapterOne/Textures/Cursors/" + fileName;
+            #if UNITY_EDITOR
+            cache = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+            if (cache != null) return cache;
+            #endif
+            string diskPath = Application.dataPath + "/ChapterOne/Textures/Cursors/" + fileName;
+            if (System.IO.File.Exists(diskPath))
             {
-                byte[] bytes = System.IO.File.ReadAllBytes(path);
-                _handGrabTexture = new Texture2D(32, 32, TextureFormat.RGBA32, false);
-                _handGrabTexture.filterMode = FilterMode.Bilinear;
-                _handGrabTexture.LoadImage(bytes);
-                return _handGrabTexture;
+                byte[] bytes = System.IO.File.ReadAllBytes(diskPath);
+                cache = new Texture2D(32, 32, TextureFormat.RGBA32, false);
+                cache.filterMode = FilterMode.Bilinear;
+                cache.LoadImage(bytes);
+                return cache;
             }
-            int size = 32;
-            _handGrabTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            return _handGrabTexture;
+            return Texture2D.whiteTexture;
         }
 
-        public static Texture2D GetTalkCursorTexture()
-        {
-            if (_talkCursorTexture != null) return _talkCursorTexture;
-            string path = Application.dataPath + "/ChapterOne/Textures/Cursors/UnityTalkCursor.png";
-            if (System.IO.File.Exists(path))
-            {
-                byte[] bytes = System.IO.File.ReadAllBytes(path);
-                _talkCursorTexture = new Texture2D(32, 32, TextureFormat.RGBA32, false);
-                _talkCursorTexture.filterMode = FilterMode.Bilinear;
-                _talkCursorTexture.LoadImage(bytes);
-                return _talkCursorTexture;
-            }
-            int size = 32;
-            _talkCursorTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            return _talkCursorTexture;
-        }
+        public static Texture2D GetHandOpenTexture() => LoadCursorTexture(ref _handOpenTexture, "UnityHandOpen.png");
+        public static Texture2D GetHandGrabTexture() => LoadCursorTexture(ref _handGrabTexture, "UnityHandGrab.png");
+        public static Texture2D GetTalkCursorTexture() => LoadCursorTexture(ref _talkCursorTexture, "UnityTalkCursor.png");
+
+        Texture2D ResolveHandOpenTexture() => handOpenIcon != null ? handOpenIcon : GetHandOpenTexture();
+        Texture2D ResolveHandGrabTexture() => handGrabIcon != null ? handGrabIcon : GetHandGrabTexture();
+        Texture2D ResolveTalkCursorTexture() => talkCursorIcon != null ? talkCursorIcon : GetTalkCursorTexture();
 
         void Start()
         {
@@ -135,7 +125,7 @@ namespace ThatNight.ChapterOne
             if (activeDoorGrab != null)
             {
                 Vector3 handleWorld = activeDoorGrab.transform.TransformPoint(activeDoorGrab.handleLocal);
-                Vector3 playerFeet = (explorer && explorer.Body) ? explorer.Body.transform.position : (transform.position - Vector3.up * 1.54f);
+                Vector3 playerFeet = (explorer && explorer.Body) ? explorer.Body.transform.position : (transform.position - Vector3.up * ForestExploration.StandingEyeHeight);
                 float distToHandle = Vector3.Distance(new Vector3(playerFeet.x, handleWorld.y, playerFeet.z), handleWorld);
 
                 if (Input.GetKeyDown(KeyCode.Escape) || distToHandle > 2.6f)
@@ -334,17 +324,17 @@ namespace ThatNight.ChapterOne
 
                 if (activeDoorGrab != null)
                 {
-                    // While holding Left Mouse to open/close door: Small Grab Hand icon (16x16), NO text underneath
-                    var grabTex = GetHandGrabTexture();
+                    // While holding Left Mouse to open/close door: Small Grab Hand icon (17x17), NO text underneath
+                    var grabTex = ResolveHandGrabTexture();
                     GUI.color = new Color(1f, 1f, 1f, 0.95f);
                     GUI.DrawTexture(new Rect(cx, cy, cursorSize, cursorSize), grabTex);
                     GUI.color = Color.white;
                 }
                 else if (Focus != null)
                 {
-                    // Hovering NPC/Speaker: Talk / Speech Bubble cursor. Hovering object/door: Open Hand cursor (16x16), NO text underneath
+                    // Hovering NPC/Speaker: Talk / Speech Bubble cursor. Hovering object/door: Open Hand cursor (17x17), NO text underneath
                     bool isTalkTarget = Focus is WeddingGuest || (Focus.displayName != null && (Focus.displayName.Contains("Mother") || Focus.displayName.Contains("Guest")));
-                    Texture2D cursorTex = isTalkTarget ? GetTalkCursorTexture() : GetHandOpenTexture();
+                    Texture2D cursorTex = isTalkTarget ? ResolveTalkCursorTexture() : ResolveHandOpenTexture();
 
                     GUI.color = new Color(1f, 1f, 1f, 0.95f);
                     GUI.DrawTexture(new Rect(cx, cy, cursorSize, cursorSize), cursorTex);

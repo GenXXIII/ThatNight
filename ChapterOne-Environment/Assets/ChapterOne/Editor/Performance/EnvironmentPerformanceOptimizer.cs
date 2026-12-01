@@ -14,10 +14,6 @@ namespace ThatNight.ChapterOne.Editor
     /// </summary>
     public static class EnvironmentPerformanceOptimizer
     {
-        const string MenuPath = "THAT NIGHT/Optimize current environment";
-        const string AssetMenuPath = "THAT NIGHT/Optimize textures, materials & audio (Intel UHD)";
-
-        [MenuItem(MenuPath)]
         public static void OptimizeCurrentScene()
         {
             var camera = UnityEngine.Object.FindAnyObjectByType<Camera>();
@@ -28,8 +24,6 @@ namespace ThatNight.ChapterOne.Editor
             EditorSceneManager.SaveScene(scene);
             Debug.Log(result);
         }
-
-        [MenuItem(AssetMenuPath)]
         public static string OptimizeProjectAssets()
         {
             int updatedTextures = OptimizeTextures();

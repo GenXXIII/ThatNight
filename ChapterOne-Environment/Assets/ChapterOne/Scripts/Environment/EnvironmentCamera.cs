@@ -52,11 +52,24 @@ namespace ThatNight.ChapterOne
         };
         public static readonly string[] Names={"Entrance","House","Wedding canopy","Outdoor kitchen","Living room","Site overview","Bedroom 1","Bedroom 2","Cattle shelter","Hidden forest road","Wedding reveal turn","Mountain view from wedding","House landmark on mountain","Entrance photo corner","Dance and ceremony","Cooks banquet kitchen","Under house sitting platform","Wrist tying ceremony","Front fabric covers","Processional fruit trays"};
         bool showHelp=true,review;int view;float yaw,pitch;
+        Camera cachedCam;
+        ForestExploration cachedExplorer;
+        float smoothedFogDensity = 0.0042f;
+        float smoothedMistStrength = 0.13f;
+
         void Start()
         {
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=30;
-            EnvironmentPerformance.Apply(GetComponent<Camera>());
+            cachedCam = GetComponent<Camera>();
+            cachedExplorer = GetComponent<ForestExploration>();
+            if (cachedCam) cachedCam.depthTextureMode |= DepthTextureMode.Depth;
+            if (!GetComponent<ForestMistController>())
+            {
+                var mist = gameObject.AddComponent<ForestMistController>();
+                mist.lighting = lighting;
+            }
+            EnvironmentPerformance.Apply(cachedCam);
             SyncLook();
             review=Array.Exists(Environment.GetCommandLineArgs(),a=>a=="-environmentReview");
             if(review)StartCoroutine(Review());
@@ -104,11 +117,92 @@ namespace ThatNight.ChapterOne
             }
             else {Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
         }
+        void LateUpdate()
+        {
+            if (!lighting) return;
+            if (!cachedExplorer) cachedExplorer = GetComponent<ForestExploration>();
+
+            bool inNightmare = ChapterOneDirector.Instance != null &&
+                               ChapterOneDirector.Instance.currentScene == GameScene.Scene00_ForestNightmare;
+            float clearBlend = (inNightmare && cachedExplorer != null) ? Mathf.Clamp01(cachedExplorer.ClearingBlend) : 0f;
+            bool indoors = !inNightmare && ForestMistController.IsInsideMainHouse(transform.position, margin: 0.25f);
+
+            float targetFog = lighting.BaseStageFogDensity;
+            float targetMist = 0f;
+
+            switch (lighting.currentStage)
+            {
+                case AtmosphereStage.NightHorror:
+                    if (inNightmare)
+                    {
+                        // Subtle moonlit fog inside forest (~70% lower) -> even clearer in the open clear spot!
+                        targetFog = Mathf.Lerp(lighting.nightFogDensity, 0.0018f, clearBlend);
+                        targetMist = Mathf.Lerp(0.19f, 0.07f, clearBlend);
+                    }
+                    else
+                    {
+                        targetFog = indoors ? 0.0016f : 0.0044f;
+                        targetMist = indoors ? 0.04f : 0.16f;
+                    }
+                    break;
+
+                case AtmosphereStage.Dawn4AM:
+                    // Light pre-dawn countryside mist across Chapter One outdoors (clean inside house rooms!)
+                    targetFog = indoors ? 0.0015f : 0.0040f;
+                    targetMist = indoors ? 0.03f : 0.13f;
+                    break;
+
+                case AtmosphereStage.EveningWarm:
+                    targetFog = indoors ? 0.0015f : 0.0035f;
+                    targetMist = indoors ? 0.02f : 0.08f;
+                    break;
+
+                case AtmosphereStage.MorningPeaceful:
+                    targetFog = indoors ? 0.0010f : 0.0026f;
+                    targetMist = indoors ? 0.00f : 0.04f;
+                    break;
+
+                case AtmosphereStage.AfternoonCelebration:
+                default:
+                    targetFog = 0.0018f;
+                    targetMist = 0f;
+                    break;
+            }
+
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            float blend = 1f - Mathf.Exp(-2.2f * dt);
+            smoothedFogDensity = Mathf.Lerp(smoothedFogDensity, targetFog, blend);
+            smoothedMistStrength = Mathf.Lerp(smoothedMistStrength, targetMist, blend);
+            RenderSettings.fogDensity = smoothedFogDensity;
+        }
+
         void OnRenderImage(RenderTexture source,RenderTexture target)
         {
             if(grade)
             {
-                grade.SetFloat("_Horror",lighting && lighting.currentStage==AtmosphereStage.NightHorror?1:0);
+                bool isNight = lighting && lighting.currentStage == AtmosphereStage.NightHorror;
+                bool isDawn = lighting && lighting.currentStage == AtmosphereStage.Dawn4AM;
+                grade.SetFloat("_Horror", isNight ? 1f : (isDawn ? 0.45f : 0f));
+                grade.SetFloat("_MistStrength", smoothedMistStrength);
+
+                Color mistBase = isNight
+                    ? new Color(0.085f, 0.165f, 0.205f, 1f)
+                    : (isDawn ? new Color(0.10f, 0.175f, 0.225f, 1f) : RenderSettings.fogColor * 1.15f);
+                Color moonGlow = isNight
+                    ? new Color(0.36f, 0.64f, 0.74f, 1f)
+                    : (isDawn ? new Color(0.34f, 0.56f, 0.68f, 1f) : new Color(0.55f, 0.58f, 0.52f, 1f));
+                grade.SetColor("_MistColor", mistBase);
+                grade.SetColor("_MoonGlowColor", moonGlow);
+
+                Vector4 moonScreen = new Vector4(0.5f, 0.68f, 0f, 0f);
+                if (cachedCam && lighting && lighting.key)
+                {
+                    Vector3 toMoon = -lighting.key.transform.forward;
+                    float align = Mathf.Clamp01(Vector3.Dot(cachedCam.transform.forward, toMoon) * 0.85f + 0.15f);
+                    Vector3 vp = cachedCam.WorldToViewportPoint(cachedCam.transform.position + toMoon * 400f);
+                    moonScreen = new Vector4(Mathf.Clamp(vp.x, -0.3f, 1.3f), Mathf.Clamp(vp.y, 0.15f, 1.15f), vp.z > 0f ? align : 0f, 0f);
+                }
+                grade.SetVector("_MoonScreenPos", moonScreen);
                 Graphics.Blit(source,target,grade);
             }
             else Graphics.Blit(source,target);

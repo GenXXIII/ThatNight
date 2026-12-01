@@ -30,8 +30,9 @@ Shader "ThatNight/VillageGround" {
    half blend=saturate(IN.color.g+(detail-.5)*.22);
    fixed3 albedo=lerp(soil,grass,blend);
 
-   // Rich dark damp forest floor (wet humus, mossy patches, dark leaf litter) outside compound.
-   float forest=smoothstep(40,85,length(IN.worldPos.xz-float2(0,15)));
+   // Rich dark damp forest floor (wet humus, mossy patches, dark leaf litter) outside compound —
+   // masked by IN.color.g so painted red-brown dirt roads (G=0) stay true soil with soft grassy shoulders all the way down the hill!
+   float forest=smoothstep(40,85,length(IN.worldPos.xz-float2(0,15)))*smoothstep(0.18,0.85,IN.color.g);
    half macroPatch=sin(IN.worldPos.x*0.14+IN.worldPos.z*0.11)*cos(IN.worldPos.z*0.17-IN.worldPos.x*0.09)*0.5+0.5;
    half breakup=saturate(broad.r*0.7+macroPatch*0.3);
    fixed3 darkMoss=grass*half3(.42,.52,.36);

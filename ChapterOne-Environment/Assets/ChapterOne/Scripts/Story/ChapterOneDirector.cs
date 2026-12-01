@@ -73,16 +73,26 @@ namespace ThatNight.ChapterOne
         public AudioClip clipWomanCrying;
         public AudioClip clipNeckCrack;
         public AudioClip clipShockGasp;
+        public AudioClip clipHorrorTensionClimb;
 
         [Header("Title / Intro Menu")]
         public bool showIntroMenu = true;
         public bool menuTransitioning = false;
+
+        [Header("Quick Preview")]
+        [Tooltip("Tick this (or press F6 anytime in Play Mode) to jump straight into the Full Khmer Wedding Opening Cinematic.")]
+        public bool previewWeddingCinematicOnly = false;
 
         float fade;
         float shake;
         float shadowScareFlash;
         bool titleCard;
         bool objectiveVisible = true;
+        bool cinematicLetterbox;
+        string cinematicTimeCaption = "";
+        string cinematicCeremonyTitle = "";
+        string cinematicCeremonyMeaning = "";
+        float cinematicCaptionAlpha;
         public bool hasMovedAround = false;
         public bool hasPickedUpFlashlightOnce = false;
         public bool hasPickedUpPhoneOnce = false;
@@ -286,9 +296,23 @@ namespace ThatNight.ChapterOne
         {
             yield return new WaitForSeconds(0.1f);
 
+            if (previewWeddingCinematicOnly)
+            {
+                showIntroMenu = false;
+                menuTransitioning = false;
+                if (forestNightmareRoot) forestNightmareRoot.gameObject.SetActive(false);
+                if (ghostWoman) ghostWoman.SetState(GhostAnimState.Hidden);
+                if (eyelids) { eyelids.openAmount = 1f; eyelids.drowsiness = 0f; }
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+                yield return PlayFullKhmerWeddingOpeningCinematic();
+                yield break;
+            }
+
             if (showIntroMenu)
             {
                 currentScene = GameScene.Scene01_Opening;
+                if (forestNightmareRoot) forestNightmareRoot.gameObject.SetActive(false);
                 LockPlayer();
                 SetAtmosphere(AtmosphereStage.Dawn4AM);
 
@@ -441,6 +465,30 @@ namespace ThatNight.ChapterOne
         }
 
         Vector3 appliedShakeOffset;
+
+        void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.F6))
+                JumpToWeddingCinematicPreview();
+        }
+
+        public void JumpToWeddingCinematicPreview()
+        {
+            StopAllCoroutines();
+            menuTourCoroutine = null;
+            showIntroMenu = false;
+            menuTransitioning = false;
+            titleCard = false;
+            fade = 0f;
+            shake = 0f;
+            shadowScareFlash = 0f;
+            if (forestNightmareRoot) forestNightmareRoot.gameObject.SetActive(false);
+            if (ghostWoman) ghostWoman.SetState(GhostAnimState.Hidden);
+            if (eyelids) { eyelids.openAmount = 1f; eyelids.drowsiness = 0f; }
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            StartCoroutine(PlayFullKhmerWeddingOpeningCinematic());
+        }
 
         void LateUpdate()
         {

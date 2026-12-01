@@ -119,35 +119,36 @@ namespace ThatNight.ChapterOne
         public IEnumerator PlayShockWakeSequence(Action onEyesOpen = null, Action onFullyAwake = null)
         {
             openAmount = 0f;
-            drowsiness = 0.6f;
-            yield return new WaitForSeconds(0.25f);
+            drowsiness = 0.85f;
+            yield return new WaitForSeconds(0.06f);
 
-            // Snap eyes wide open in panic
+            // Instant panicked snap wide open!
             float t = 0f;
             while (t < 1f)
             {
-                t += Time.deltaTime / 0.35f;
-                openAmount = Mathf.Lerp(0f, 0.92f, Mathf.SmoothStep(0, 1, t));
-                drowsiness = Mathf.Lerp(0.6f, 0.15f, t);
+                t += Time.deltaTime / 0.18f;
+                openAmount = Mathf.Lerp(0f, 1.0f, 1f - Mathf.Pow(1f - Mathf.Clamp01(t), 3f));
+                drowsiness = Mathf.Lerp(0.85f, 0.28f, t);
                 yield return null;
             }
+            openAmount = 1f;
             onEyesOpen?.Invoke();
-            yield return new WaitForSeconds(0.18f);
+            yield return new WaitForSeconds(0.16f);
 
-            // Quick startled blink to clear vision
+            // Rapid panicked blink to clear vision
             t = 0f;
             while (t < 1f)
             {
-                t += Time.deltaTime / 0.16f;
-                openAmount = Mathf.Lerp(0.92f, 0.25f, t);
+                t += Time.deltaTime / 0.11f;
+                openAmount = Mathf.Lerp(1.0f, 0.20f, t);
                 yield return null;
             }
             t = 0f;
             while (t < 1f)
             {
-                t += Time.deltaTime / 0.28f;
-                openAmount = Mathf.Lerp(0.25f, 1.0f, Mathf.SmoothStep(0, 1, t));
-                drowsiness = Mathf.Lerp(0.15f, 0f, t);
+                t += Time.deltaTime / 0.18f;
+                openAmount = Mathf.Lerp(0.20f, 1.0f, t);
+                drowsiness = Mathf.Lerp(0.28f, 0f, t);
                 yield return null;
             }
 

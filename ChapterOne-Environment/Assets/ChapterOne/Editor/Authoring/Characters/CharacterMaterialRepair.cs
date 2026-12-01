@@ -36,8 +36,6 @@ namespace ThatNight.ChapterOne.Editor
             EditorUtility.SetDirty(material);
             return material;
         }
-
-        [MenuItem("THAT NIGHT/Chapter 1/Repair character material slots")]
         public static void Apply()
         {
             if (EditorApplication.isPlaying) throw new System.InvalidOperationException("Stop Play first.");

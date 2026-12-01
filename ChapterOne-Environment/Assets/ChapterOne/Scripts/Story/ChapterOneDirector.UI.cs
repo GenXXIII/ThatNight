@@ -182,6 +182,46 @@ namespace ThatNight.ChapterOne
                 GUI.color = Color.white;
             }
 
+            if (cinematicLetterbox && !titleCard && !showIntroMenu)
+            {
+                var prevC = GUI.matrix;
+                GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
+                float sw = Screen.width / scale, sh = Screen.height / scale;
+
+                float barH = sh * 0.075f;
+                GUI.color = new Color(0.01f, 0.01f, 0.01f, 0.96f);
+                GUI.DrawTexture(new Rect(0, 0, sw, barH), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(0, sh - barH, sw, barH), Texture2D.whiteTexture);
+                GUI.color = new Color(0.78f, 0.62f, 0.30f, 0.38f);
+                GUI.DrawTexture(new Rect(0, barH - 1f, sw, 1f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(0, sh - barH, sw, 1f), Texture2D.whiteTexture);
+
+                if (cinematicCaptionAlpha > 0.01f && !string.IsNullOrEmpty(cinematicCeremonyTitle))
+                {
+                    float a = Mathf.Clamp01(cinematicCaptionAlpha);
+                    float cx = 42f, cy = barH + 20f;
+                    GUI.color = new Color(0.02f, 0.02f, 0.02f, 0.52f * a);
+                    GUI.DrawTexture(new Rect(cx - 14f, cy - 8f, 540f, 74f), Texture2D.whiteTexture);
+                    GUI.color = new Color(0.92f, 0.76f, 0.36f, 0.85f * a);
+                    GUI.DrawTexture(new Rect(cx - 14f, cy - 8f, 3f, 74f), Texture2D.whiteTexture);
+
+                    GUI.color = new Color(0.96f, 0.82f, 0.42f, a);
+                    GUI.Label(new Rect(cx, cy, 520f, 20f), cinematicTimeCaption, uiChapterStyle);
+
+                    GUI.color = new Color(0.98f, 0.96f, 0.90f, a);
+                    GUI.Label(new Rect(cx, cy + 19f, 520f, 26f), cinematicCeremonyTitle, uiObjectiveStyle);
+
+                    if (!string.IsNullOrEmpty(cinematicCeremonyMeaning))
+                    {
+                        GUI.color = new Color(0.84f, 0.80f, 0.72f, 0.92f * a);
+                        GUI.Label(new Rect(cx, cy + 44f, 520f, 20f), cinematicCeremonyMeaning, uiSettingStyle);
+                    }
+                }
+
+                GUI.color = Color.white;
+                GUI.matrix = prevC;
+            }
+
             if (showIntroMenu && !menuTransitioning)
             {
                 var prev = GUI.matrix;
@@ -281,7 +321,7 @@ namespace ThatNight.ChapterOne
         string GetObjectiveHint()
         {
             if (objective == "Look around") return "Hint: Move Mouse to look around";
-            if (ContainsCI(objective, "explore"))
+            if (ContainsCI(objective, "explore") || ContainsCI(objective, "follow"))
                 return "Hint: Use [W, A, S, D] to walk and explore";
             if (!hasPickedUpPhoneOnce && (ContainsCI(objective, "phone") || ContainsCI(objective, "call")))
                 return "Hint: [Left Click] Pick up Phone at mirror table";
@@ -330,7 +370,7 @@ namespace ThatNight.ChapterOne
             Vector3? explicitWorldPt = null;
             float yOffset = 0.25f;
 
-            bool isGhostMarker = ContainsCI(objective, "beneath") || ContainsCI(objective, "crying");
+            bool isGhostMarker = ContainsCI(objective, "beneath") || ContainsCI(objective, "under") || ContainsCI(objective, "discover");
             if (isGhostMarker)
             {
                 if (ghostWoman != null && ghostWoman.gameObject.activeInHierarchy)

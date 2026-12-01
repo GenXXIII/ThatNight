@@ -17,8 +17,6 @@ namespace ThatNight.ChapterOne.Editor
     public static class ChapterOneDirectorBuilder
     {
         const string RootName = "12 CHAPTER ONE STORY DIRECTOR";
-
-        [MenuItem("THAT NIGHT/Chapter 1/Setup Complete Chapter 1 Flow & Characters")]
         public static void Setup()
         {
             if (EditorApplication.isPlaying)
@@ -187,8 +185,8 @@ namespace ThatNight.ChapterOne.Editor
             director.clipRumble = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/ChapterOne/Audio/DeepRumble.wav");
             director.clipScream = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/ChapterOne/Audio/Scream.wav");
 
-            // Setup AmbienceController clips
-            ambience.dawnAmbience = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/ChapterOne/Forest/Audio/ForestWind.wav");
+            // Setup AmbienceController clips (keep Dawn silent so no forest wind leaks into Intro or Bed scene)
+            ambience.dawnAmbience = null;
             ambience.horrorAmbience = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/ChapterOne/Forest/Audio/NightInsects.wav");
 
             // 7. Align Bride in Bedroom at 4:00 AM Dawn

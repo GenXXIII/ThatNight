@@ -27,7 +27,7 @@ namespace ThatNight.ChapterOne
                                        FaceWashStation.Instance.washCount >= FaceWashStation.RequiredWashes &&
                                        !isPreparing;
 
-        public override string Prompt => "[Left Click] Apply Wedding Makeup";
+        public override string Prompt => "[Left Click] Sit at Dressing Table";
 
         void Awake()
         {

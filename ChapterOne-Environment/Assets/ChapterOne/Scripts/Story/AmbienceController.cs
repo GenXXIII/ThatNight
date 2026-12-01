@@ -40,6 +40,16 @@ namespace ThatNight.ChapterOne
 
         void Start()
         {
+            if (!ceremonyMusic || !receptionMusic)
+            {
+                var weddingClip = Resources.Load<AudioClip>("KhmerWeddingMusic");
+                if (weddingClip)
+                {
+                    if (!ceremonyMusic) ceremonyMusic = weddingClip;
+                    if (!receptionMusic) receptionMusic = weddingClip;
+                }
+            }
+
             if (!baseLayer)
             {
                 var go1 = new GameObject("Ambience Base").transform;
@@ -83,7 +93,11 @@ namespace ThatNight.ChapterOne
                     break;
 
                 case AmbienceScene.Dawn:
-                    PlayBase(dawnAmbience, 0.15f);
+                    // Never play forest wind in the Intro menu or 4:00 AM Bedroom scene
+                    if (dawnAmbience && dawnAmbience.name != "ForestWind")
+                        PlayBase(dawnAmbience, 0.15f);
+                    else
+                        PlayBase(null, 0);
                     StopMusic();
                     break;
 

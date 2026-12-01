@@ -19,8 +19,6 @@ namespace ThatNight.ChapterOne.Editor
             new(-280, 240), new(-390, 350), new(-470, 480), new(-600, 600),
             new(-710, 690), new(-830, 760), new(-880, 850), new(-880, 970)
         };
-
-        [MenuItem("THAT NIGHT/Forest/Apply horror forest to current scene")]
         public static void ApplyAndSave()
         {
             if (Application.isPlaying) throw new InvalidOperationException("Stop Play before authoring the forest.");
@@ -268,7 +266,7 @@ namespace ThatNight.ChapterOne.Editor
             light.spotAngle=48;light.innerSpotAngle=22;light.shadows=LightShadows.Soft;light.shadowResolution=LightShadowResolution.Medium;light.enabled=false;
             explorer.flashlight=light;
             explorer.wind=AssetDatabase.LoadAssetAtPath<AudioClip>(AssetsRoot+"/Audio/ForestWind.wav");
-            explorer.insects=AssetDatabase.LoadAssetAtPath<AudioClip>(AssetsRoot+"/Audio/NightInsects.wav");
+            explorer.clearWind=AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/ChapterOne/Resources/ClearWindOnly.wav");
         }
     }
 }

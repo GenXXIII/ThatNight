@@ -147,8 +147,6 @@ namespace ThatNight.ChapterOne.Editor
             return $"renderBatches={batchIndex} sourceRenderers={sources.Count} " +
                    $"sourceSubmeshes={sourceSubmeshes}";
         }
-
-        [MenuItem("THAT NIGHT/Restore authored renderers")]
         public static void RestoreAuthoredRenderers()
         {
             var existing = GameObject.Find(BatchRootName);
@@ -163,8 +161,6 @@ namespace ThatNight.ChapterOne.Editor
                 UnityEngine.Object.DestroyImmediate(marker);
             }
         }
-
-        [MenuItem("THAT NIGHT/Clean up unused RenderBatch assets")]
         public static string CleanUpUnusedBatchAssets()
         {
             const string meshFolder = "Assets/ChapterOne/Gameplay/RenderBatches";

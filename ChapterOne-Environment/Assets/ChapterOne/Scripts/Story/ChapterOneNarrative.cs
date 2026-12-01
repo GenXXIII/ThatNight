@@ -261,6 +261,9 @@ namespace ThatNight.ChapterOne
             if (!ShowSubtitles || !IsPlaying || string.IsNullOrEmpty(CurrentLine.text))
                 return;
 
+            // Render subtitles above black fade & eyelid overlays (so Mom calling in the dark is readable!)
+            GUI.depth = -10;
+
             if (cachedNameStyle == null)
             {
                 cachedNameStyle = new GUIStyle(GUI.skin.label)
@@ -340,18 +343,19 @@ namespace ThatNight.ChapterOne
         {
             new(DialogueSpeaker.Bride, "Bride", "Where... where am I?", 2.5f),
             new(DialogueSpeaker.Bride, "Bride", "How did I end up out here in the forest...?", 3.2f),
-            new(DialogueSpeaker.Bride, "Bride", "Wait... do you hear that? Someone is crying...", 3.4f)
+            new(DialogueSpeaker.Bride, "Bride", "Wait... what is that sound? Someone is crying...", 3.4f)
         };
 
         public static List<DialogueLine> Scene00_AfterFlashlightLines() => new()
         {
-            new(DialogueSpeaker.Bride, "Bride", "It's so dark out here... I need to look around and find a way out.", 3.4f)
+            new(DialogueSpeaker.Bride, "Bride", "It's so dark out here... I need to follow that sound and find a way out.", 3.4f)
         };
 
         public static List<DialogueLine> Scene00_ForestMidTrailLines() => new()
         {
             new(DialogueSpeaker.Bride, "Bride", "Wait... a giant tree?", 2.6f),
-            new(DialogueSpeaker.Bride, "Bride", "Why am I here...? How did I end up in this forest?", 3.6f)
+            new(DialogueSpeaker.Bride, "Bride", "Why am I here...? How did I end up in this forest?", 3.4f),
+            new(DialogueSpeaker.Bride, "Bride", "Wait... I hear the crying sound coming from under that giant tree...", 3.8f)
         };
 
         public static List<DialogueLine> Scene00_NearTreeCryingLines() => new()
@@ -389,17 +393,41 @@ namespace ThatNight.ChapterOne
         public static List<DialogueLine> Scene00_GhostStory_AngerAndSnap() => new()
         {
             new(DialogueSpeaker.GhostWoman, "Shadow", "I waited for him... I suffered for him...", 3.4f),
-            new(DialogueSpeaker.GhostWoman, "Shadow", "And now... I cannot forgive him!", 3.2f),
-            new(DialogueSpeaker.GhostWoman, "Shadow", "Why do you get to be happy?! You are my problem...!", 3.0f)
+            new(DialogueSpeaker.GhostWoman, "Shadow", "And now... I cannot forgive him!", 3.0f),
+            new(DialogueSpeaker.GhostWoman, "Shadow", "Why do you get to be happy?!", 2.6f)
         };
 
-        // Waking up terrified in bed: ringtone ringing loudly + Mom shouting from outside!
+        // Bride stumbles backward in terror as the ghost takes creepy steps toward her
+        public static List<DialogueLine> Scene00_BrideRetreatLines() => new()
+        {
+            new(DialogueSpeaker.Bride, "Bride", "N-no... stay back! Stay away from me!", 2.5f)
+        };
+
+        // Ghost looms right before flying horizontally like Superman to grab the player's neck
+        public static List<DialogueLine> Scene00_GhostPayBackLine() => new()
+        {
+            new(DialogueSpeaker.GhostWoman, "Shadow", "You will pay back!", 1.75f)
+        };
+
+        // Heard while screen is still black right after the 2-second silence & Nokia ringtone starts
+        public static List<DialogueLine> Scene02_MomCallInDark() => new()
+        {
+            new(DialogueSpeaker.Mother, "Mother", "Bopha!! Wake up, daughter! Your phone is ringing!", 2.6f)
+        };
+
+        // Waking up VERY shocked in bed right after eyes snap open
         public static List<DialogueLine> Scene02_TerrifiedWakeAndMomShout() => new()
         {
-            new(DialogueSpeaker.Bride,  "Bride",  "Hah...! My room...?! It was just a nightmare...", 3.0f),
-            new(DialogueSpeaker.Mother, "Mother", "Bopha!! Are you awake?! Your phone has been ringing for so long—why aren't you answering it?!", 4.2f),
-            new(DialogueSpeaker.Mother, "Mother", "Today is your wedding day! Hurry up and answer your phone!", 3.4f),
-            new(DialogueSpeaker.Bride,  "Bride",  "I'm awake, Mom! I hear it—I'm going to answer it right now!", 3.2f)
+            new(DialogueSpeaker.Bride,  "Bride",  "Hah...! Hah...! My room...?! It was just a nightmare...", 3.1f),
+            new(DialogueSpeaker.Mother, "Mother", "Bopha!! Are you awake?! Today is your wedding day—hurry up and answer your phone!", 3.8f),
+            new(DialogueSpeaker.Bride,  "Bride",  "I'm awake, Mom! I hear it—I'm getting up right now!", 2.8f)
+        };
+
+        // Spoken right as she walks/steps out of bed onto the bedroom floor
+        public static List<DialogueLine> Scene02_AfterGettingOutOfBed() => new()
+        {
+            new(DialogueSpeaker.Bride,  "Bride",  "Why did I have a dream like that...?", 2.9f),
+            new(DialogueSpeaker.Bride,  "Bride",  "Who is calling me? Brother...?", 2.6f)
         };
 
         public static List<DialogueLine> Scene01_WakingDialogue() => new()
@@ -418,17 +446,16 @@ namespace ThatNight.ChapterOne
             new(DialogueSpeaker.Bride,  "Bride",  "Okay!", 2.0f),
         };
 
+        // Living Room Chair Talk (Mom sitting on Cambodian teak armchair):
         public static List<DialogueLine> Scene03_LivingAreaLines() => new()
         {
-            new(DialogueSpeaker.Mother, "Mother", "There you are, my daughter... Look at you on your wedding morning.", 3.5f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Mom, why are you crying? Please don't be sad.", 3.0f),
-            new(DialogueSpeaker.Mother, "Mother", "I'm not sad, sweetheart... Just, time passed so fast. It feels like yesterday you were just a little girl running through the yard.", 4.5f),
-            new(DialogueSpeaker.Bride,  "Bride",  "I will always be your little girl, Mom. I'm not leaving you. I will come home and visit every week.", 4.0f),
-            new(DialogueSpeaker.Mother, "Mother", "You have your own family now, Bopha. But hearing you say that makes my heart so warm.", 4.0f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Smile for me, Mom. Today is our happiest celebration. Don't be sad.", 3.5f),
-            new(DialogueSpeaker.Mother, "Mother", "You're right, my sweet child. Today is for smiles and joy. Go to the kitchen, wash your face with cool water to wake up, and then come to the mirror table so we can prepare your makeup.", 5.0f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Okay, Mom. I love you so much.", 2.5f),
-            new(DialogueSpeaker.Mother, "Mother", "I love you too, my daughter. I'll head downstairs to welcome the wedding guests.", 3.5f),
+            new(DialogueSpeaker.Bride,  "Bride",  "Mom? Why are you awake so early? It's only four in the morning.", 3.5f),
+            new(DialogueSpeaker.Mother, "Mother", "Because today is your wedding day, sweetheart. How could I sleep when my daughter is getting married?", 4.4f),
+            new(DialogueSpeaker.Bride,  "Bride",  "Then why are you sitting here in the chair? Are you okay, Mom?", 3.4f),
+            new(DialogueSpeaker.Mother, "Mother", "I've been up preparing everything since three o'clock—checking the kitchen, the fruit trays, and the flowers. I got a little tired, so I'm just sitting here to rest for a few minutes.", 5.2f),
+            new(DialogueSpeaker.Bride,  "Bride",  "You work too hard, Mom... Please sit and rest as long as you need.", 3.4f),
+            new(DialogueSpeaker.Mother, "Mother", "Don't worry about me, Bopha. Go to the kitchen and wash your face to freshen up first, then head back to your dressing table. Once I catch my breath, I'll come help you get ready.", 5.0f),
+            new(DialogueSpeaker.Bride,  "Bride",  "Okay, Mom. I'll go clean up right now.", 2.8f),
         };
 
         public static List<DialogueLine> Scene04_PhoneCallLines() => new()
@@ -447,25 +474,21 @@ namespace ThatNight.ChapterOne
             new(DialogueSpeaker.Brother, "Brother",  "I wish I was too. Take care of yourself, little sister... and congratulations.", 3.5f),
         };
 
+        // Bedroom Dressing Table Talk (Bride sitting on chair, Mom standing on her left):
         public static List<DialogueLine> Scene05_PreparationLines() => new()
         {
-            new(DialogueSpeaker.Mother, "Mother", "Come here, sweetheart. Let's get you ready.", 3.5f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Mom, is my dress ready?", 2.5f),
-            new(DialogueSpeaker.Mother, "Mother", "Everything is ready. I checked it twice.", 3.0f),
-            new(DialogueSpeaker.Bride,  "Bride",  "You're more nervous than I am.", 2.5f),
-            new(DialogueSpeaker.Mother, "Mother", "Of course I am. My daughter is getting married today.", 3.5f),
-            new(DialogueSpeaker.Bride,  "Bride",  "You're making it sound like I'm leaving forever.", 3.5f),
-            new(DialogueSpeaker.Mother, "Mother", "You're starting a new life. That's different.", 3.5f),
-            new(DialogueSpeaker.Bride,  "Bride",  "I'll still come home and visit you.", 3.0f),
-            new(DialogueSpeaker.Mother, "Mother", "You better. I don't want you forgetting your mother.", 3.5f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Never.", 2.0f),
-            new(DialogueSpeaker.Mother, "Mother", "Look at you. My little girl is growing up.", 3.5f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Mom, don't cry.", 2.5f),
-            new(DialogueSpeaker.Mother, "Mother", "I'm not crying.", 2.0f),
-            new(DialogueSpeaker.Bride,  "Bride",  "You are!", 2.0f),
-            new(DialogueSpeaker.Mother, "Mother", "I'm just happy, sweetheart.", 3.0f),
-            new(DialogueSpeaker.Bride,  "Bride",  "I love you, Mom.", 2.5f),
-            new(DialogueSpeaker.Mother, "Mother", "I love you too.", 2.5f),
+            new(DialogueSpeaker.Mother, "Mother", "Look at you, my daughter... You look so beautiful today.", 3.6f),
+            new(DialogueSpeaker.Mother, "Mother", "Today is your happiest day, Bopha. Everything we dreamed of for you is finally here.", 4.2f),
+            new(DialogueSpeaker.Bride,  "Bride",  "Thank you, Mom... Wait—your eyes are glistening. Are you sad?", 3.4f),
+            new(DialogueSpeaker.Mother, "Mother", "Oh, sweetheart... It just feels like yesterday you were a little girl running around this house.", 4.3f),
+            new(DialogueSpeaker.Mother, "Mother", "After today, you're starting a new life with your own family... This house is going to feel so quiet without you.", 4.6f),
+            new(DialogueSpeaker.Bride,  "Bride",  "Mom, please don't be sad... I will always be your little girl.", 3.4f),
+            new(DialogueSpeaker.Bride,  "Bride",  "I'm not leaving you behind. I promise I'll come home and visit you every week.", 3.8f),
+            new(DialogueSpeaker.Mother, "Mother", "Hearing you say that makes my heart so warm, Bopha.", 3.4f),
+            new(DialogueSpeaker.Bride,  "Bride",  "Smile for me today, okay? It's our happiest day together.", 3.2f),
+            new(DialogueSpeaker.Mother, "Mother", "You're right, my sweet child... No more tears. Let's finish getting you ready.", 3.8f),
+            new(DialogueSpeaker.Bride,  "Bride",  "I love you so much, Mom.", 2.6f),
+            new(DialogueSpeaker.Mother, "Mother", "I love you too, my daughter.", 2.8f),
         };
 
         public static List<DialogueLine> Scene06_CeremonyLines() => new()
@@ -536,6 +559,54 @@ namespace ThatNight.ChapterOne
             new(DialogueSpeaker.Mother, "Mother", "Please answer me!", 2.5f),
             new(DialogueSpeaker.Guest,  "Guest",  "They're not here!", 2.0f),
             new(DialogueSpeaker.Mother, "Mother", "No... no, this can't be happening...", 3.5f),
+        };
+
+        // ================================================================
+        // FULL TRADITIONAL KHMER WEDDING OPENING CINEMATIC DIALOGUE
+        // ================================================================
+        public static List<DialogueLine> WeddingCinematic_MorningProcession() => new()
+        {
+            new(DialogueSpeaker.Guest,  "Achar Om Seng", "The groom's procession has arrived! Welcome to the bride's home!", 3.2f),
+            new(DialogueSpeaker.Groom,  "Groom",         "With full respect to your parents and elders, I come to ask for Bopha's hand.", 3.6f),
+        };
+
+        public static List<DialogueLine> WeddingCinematic_AncestorsAndHaircut() => new()
+        {
+            new(DialogueSpeaker.Mother, "Mother", "Ancestors, please watch over our children and bless their marriage with peace.", 3.6f),
+            new(DialogueSpeaker.Guest,  "Achar Om Seng", "May every sorrow be cut away today... begin a pure, joyful new life together.", 3.6f),
+        };
+
+        public static List<DialogueLine> WeddingCinematic_AfternoonBlessings() => new()
+        {
+            new(DialogueSpeaker.Guest,  "Venerable Monk", "Pass the sacred Popil flame around them — may prosperity and protection surround this couple.", 3.8f),
+            new(DialogueSpeaker.Mother, "Mother", "This red thread binds your wrists in love, health, and lifelong happiness.", 3.4f),
+        };
+
+        public static List<DialogueLine> WeddingCinematic_FlowerShowerAndEntrance() => new()
+        {
+            new(DialogueSpeaker.Groom,  "Groom", "You're glowing under the Pka Sla blossoms, Bopha... I've never been happier.", 3.4f),
+            new(DialogueSpeaker.Bride,  "Bride", "Everything feels like a dream come true...", 2.6f),
+        };
+
+        public static List<DialogueLine> WeddingCinematic_EveningDinnerAndRomvong() => new()
+        {
+            new(DialogueSpeaker.Guest,  "Achar Om Seng", "Raise your glasses to the bride and groom! Now let us dance Romvong together!", 3.4f),
+            new(DialogueSpeaker.Mother, "Mother", "Look at everyone smiling... enjoy your night, my daughter.", 3.0f),
+        };
+
+        public static List<DialogueLine> WeddingCinematic_GroomScreamsAndChases() => new()
+        {
+            new(DialogueSpeaker.Groom, "Groom", "BOPHA!! NO!! WHAT ARE YOU DOING?!", 2.2f),
+            new(DialogueSpeaker.Groom, "Groom", "BOPHA!! STOP!! DON'T GO INTO THE FOREST!!", 2.4f),
+            new(DialogueSpeaker.Groom, "Groom", "BOPHA!! COME BACK!! WAIT FOR ME!!", 2.4f),
+        };
+
+        public static List<DialogueLine> WeddingCinematic_VillagersForestSearch() => new()
+        {
+            new(DialogueSpeaker.Mother, "Mother",   "BOPHA!! MY DAUGHTER!! WHERE DID THEY GO?!", 2.8f),
+            new(DialogueSpeaker.Guest,  "Villager", "She jumped from the house and ran straight into the woods — he went after her!", 3.4f),
+            new(DialogueSpeaker.Guest,  "Villager", "Bring the flashlights!! Spread out into the forest — find them before midnight!", 3.6f),
+            new(DialogueSpeaker.Mother, "Mother",   "Bopha... please answer me...!", 3.0f),
         };
     }
 }

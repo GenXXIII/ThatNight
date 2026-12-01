@@ -6,7 +6,6 @@ namespace ThatNight.ChapterOne.Editor
 {
     public static class ChapterOneSceneRepair
     {
-        [MenuItem("THAT NIGHT/Chapter 1/Repair story interaction wiring")]
         public static void Apply()
         {
             if (EditorApplication.isPlaying) throw new System.InvalidOperationException("Stop Play first.");

@@ -6,9 +6,15 @@ namespace ThatNight.ChapterOne
     [RequireComponent(typeof(Camera), typeof(EnvironmentCamera))]
     public sealed class ForestExploration : MonoBehaviour
     {
+        public const float StandingEyeHeight = 1.60f;
+        public const float SeatedEyeHeight = 1.00f;
+        const float BodyHeight = 1.68f;
+
         public Transform[] viewpoints;
         public Light flashlight;
-        public AudioClip wind, insects;
+        public AudioClip wind, clearWind;
+        public float ClearingBlend { get; set; } // 0 = inside forest (wind + leaves only), 1 = open clear spot (pure wind only)
+        public bool MuteForestWind { get; set; }
         public bool Walking { get; private set; }
         public bool ControlsLocked { get; set; }
         public bool MovementLocked { get; set; }
@@ -20,6 +26,7 @@ namespace ThatNight.ChapterOne
         public float WalkSpeedMultiplier { get; set; } = 1.0f;
         public bool FlashlightUnlocked { get; set; } = false;
         public bool CinematicOverride { get; set; }
+        public bool FreezeRigPosition { get; set; }
         public CharacterController Body => body;
         public bool IsSeated { get; set; }
         public string Location { get; private set; } = "Forest edge";
@@ -35,7 +42,8 @@ namespace ThatNight.ChapterOne
         CharacterController body;
         Transform rig;
         EnvironmentCamera inspection;
-        AudioSource windSource, insectSource;
+        AudioSource windSource, clearWindSource;
+        float smoothedClearingBlend;
         float yaw, pitch, vertical, nextCull;
         float targetYaw, targetPitch;
         Vector3 smoothedMove;
@@ -48,8 +56,9 @@ namespace ThatNight.ChapterOne
             if (!Application.isPlaying) return;
             inspection = GetComponent<EnvironmentCamera>();
             cells = FindObjectsByType<ForestDetailCell>(FindObjectsSortMode.None);
-            windSource = MakeAudio(wind, .12f);
-            insectSource = MakeAudio(insects, .075f);
+            if (!clearWind) clearWind = Resources.Load<AudioClip>("ClearWindOnly");
+            windSource = MakeAudio(wind, 0f);
+            clearWindSource = MakeAudio(clearWind, 0f);
             if (flashlight) flashlight.enabled = false;
         }
 
@@ -120,86 +129,95 @@ namespace ThatNight.ChapterOne
 
                 rig.rotation = Quaternion.Euler(0, yaw, 0);
 
-                var targetMove = Vector3.zero;
-                bool dialoguePlaying = (ChapterOneNarrative.Instance != null && ChapterOneNarrative.Instance.IsPlaying);
-                bool sequenceBusy = (ChapterOneDirector.Instance != null && ChapterOneDirector.Instance.SequenceBusy);
-                bool phoneHeld = (ChapterOneDirector.Instance != null && ChapterOneDirector.Instance.nokia != null && ChapterOneDirector.Instance.nokia.isHeld);
-                if (!ControlsLocked && !MovementLocked && !dialoguePlaying && !sequenceBusy && !phoneHeld)
+                if (FreezeRigPosition)
                 {
-                    targetMove = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
-                    targetMove = rig.TransformDirection(Vector3.ClampMagnitude(targetMove, 1));
+                    smoothedMove = Vector3.zero;
+                    vertical = 0f;
+                    transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
                 }
-                // Smooth walk acceleration & deceleration (responsive & smooth without feeling sluggish)
-                float moveSmooth = 1f - Mathf.Exp(-(targetMove.sqrMagnitude > 0.001f ? 12f : 14f) * dt);
-                smoothedMove = Vector3.Lerp(smoothedMove, targetMove, moveSmooth);
-                if (smoothedMove.sqrMagnitude < 0.0001f) smoothedMove = Vector3.zero;
-
-                if (body.isGrounded && vertical < 0) vertical = -2;
-                vertical = Mathf.Max(-30, vertical - 22 * dt);
-                // Steady walk speed + optional Left Shift brisk jog in open forest
-                bool sprint = !RestrictToCompound && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
-                float moveSpeed = 1.65f * Mathf.Max(0.5f, WalkSpeedMultiplier) * (sprint ? 1.45f : 1.0f);
-                body.Move((smoothedMove * moveSpeed + Vector3.up * vertical) * dt);
-
-                if (RestrictToCompound)
+                else
                 {
-                    // Restrict player to Wedding & House compound only in Chapter One morning/wedding phases
-                    const float CompoundMinX = -23.0f;
-                    const float CompoundMaxX = 23.0f;
-                    const float CompoundMinZ = -19.0f;
-                    const float CompoundMaxZ = 45.0f;
-                    Vector3 clampedPos = rig.position;
-                    clampedPos.x = Mathf.Clamp(clampedPos.x, CompoundMinX, CompoundMaxX);
-                    clampedPos.z = Mathf.Clamp(clampedPos.z, CompoundMinZ, CompoundMaxZ);
-                    rig.position = clampedPos;
-                }
-                else if (openDreamZoneActive)
-                {
-                    // Open forest exploration in the dream: free to roam left, right, forward to the hills & Big Tree,
-                    // while enforcing a fixed invisible wall behind the wake-up spot so the player can NEVER walk back to the house.
-                    Vector2 pos2 = new(rig.position.x, rig.position.z);
-                    float alongFwd = Vector2.Dot(pos2 - dreamBackOrigin, dreamForwardDir);
-                    if (alongFwd < -dreamBackAllowance)
+                    var targetMove = Vector3.zero;
+                    bool dialoguePlaying = (ChapterOneNarrative.Instance != null && ChapterOneNarrative.Instance.IsPlaying);
+                    bool sequenceBusy = (ChapterOneDirector.Instance != null && ChapterOneDirector.Instance.SequenceBusy);
+                    bool phoneHeld = (ChapterOneDirector.Instance != null && ChapterOneDirector.Instance.nokia != null && ChapterOneDirector.Instance.nokia.isHeld);
+                    if (!ControlsLocked && !MovementLocked && !dialoguePlaying && !sequenceBusy && !phoneHeld)
                     {
-                        pos2 += dreamForwardDir * (-dreamBackAllowance - alongFwd);
+                        targetMove = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
+                        targetMove = rig.TransformDirection(Vector3.ClampMagnitude(targetMove, 1));
                     }
-                    pos2.x = Mathf.Clamp(pos2.x, dreamMinX, dreamMaxX);
-                    pos2.y = Mathf.Clamp(pos2.y, dreamMinZ, dreamMaxZ);
-                    if ((pos2 - new Vector2(rig.position.x, rig.position.z)).sqrMagnitude > 0.0001f)
-                    {
-                        Vector3 p = rig.position;
-                        p.x = pos2.x;
-                        p.z = pos2.y;
-                        rig.position = p;
-                    }
-                }
-                else if (trailWaypoints != null && trailWaypoints.Length >= 2)
-                {
-                    // Keep the Bride strictly inside the winding left-right forest trail corridor
-                    // so she follows the crying voice to the Big Tree and can NEVER return to the wedding house.
-                    Vector2 pos2 = new(rig.position.x, rig.position.z);
-                    Vector2 clamped2 = ClampToTrailCorridor(pos2, out _);
-                    if ((clamped2 - pos2).sqrMagnitude > 0.0001f)
-                    {
-                        Vector3 p = rig.position;
-                        p.x = clamped2.x;
-                        p.z = clamped2.y;
-                        rig.position = p;
-                    }
-                }
+                    // Smooth walk acceleration & deceleration (responsive & smooth without feeling sluggish)
+                    float moveSmooth = 1f - Mathf.Exp(-(targetMove.sqrMagnitude > 0.001f ? 12f : 14f) * dt);
+                    smoothedMove = Vector3.Lerp(smoothedMove, targetMove, moveSmooth);
+                    if (smoothedMove.sqrMagnitude < 0.0001f) smoothedMove = Vector3.zero;
 
-                // Organic head bobbing tied smoothly to actual smoothed movement
-                float walkMag = Mathf.Clamp01(smoothedMove.magnitude);
-                bobCycle += walkMag * moveSpeed * dt * 3.4f;
-                float targetBob = Mathf.Sin(bobCycle * 2f) * 0.012f * walkMag;
-                float targetSway = Mathf.Cos(bobCycle) * 0.007f * walkMag;
-                float bobSmooth = 1f - Mathf.Exp(-9f * dt);
-                currentBobY = Mathf.Lerp(currentBobY, targetBob, bobSmooth);
-                currentSwayX = Mathf.Lerp(currentSwayX, targetSway, bobSmooth);
+                    if (body.isGrounded && vertical < 0) vertical = -2;
+                    vertical = Mathf.Max(-30, vertical - 22 * dt);
+                    // Steady walk speed + optional Left Shift brisk jog in open forest
+                    bool sprint = !RestrictToCompound && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+                    float moveSpeed = 1.65f * Mathf.Max(0.5f, WalkSpeedMultiplier) * (sprint ? 1.45f : 1.0f);
+                    body.Move((smoothedMove * moveSpeed + Vector3.up * vertical) * dt);
 
-                transform.rotation = Quaternion.Euler(pitch, yaw, currentSwayX * -18f);
-                float eyeHeight = IsSeated ? 0.95f : 1.54f;
-                transform.position = rig.position + Vector3.up * (eyeHeight + currentBobY) + rig.right * currentSwayX;
+                    if (RestrictToCompound)
+                    {
+                        // Restrict player to Wedding & House compound only in Chapter One morning/wedding phases
+                        const float CompoundMinX = -23.0f;
+                        const float CompoundMaxX = 23.0f;
+                        const float CompoundMinZ = -19.0f;
+                        const float CompoundMaxZ = 45.0f;
+                        Vector3 clampedPos = rig.position;
+                        clampedPos.x = Mathf.Clamp(clampedPos.x, CompoundMinX, CompoundMaxX);
+                        clampedPos.z = Mathf.Clamp(clampedPos.z, CompoundMinZ, CompoundMaxZ);
+                        rig.position = clampedPos;
+                    }
+                    else if (openDreamZoneActive)
+                    {
+                        // Open forest exploration in the dream: free to roam left, right, forward to the hills & Big Tree,
+                        // while enforcing a fixed invisible wall behind the wake-up spot so the player can NEVER walk back to the house.
+                        Vector2 pos2 = new(rig.position.x, rig.position.z);
+                        float alongFwd = Vector2.Dot(pos2 - dreamBackOrigin, dreamForwardDir);
+                        if (alongFwd < -dreamBackAllowance)
+                        {
+                            pos2 += dreamForwardDir * (-dreamBackAllowance - alongFwd);
+                        }
+                        pos2.x = Mathf.Clamp(pos2.x, dreamMinX, dreamMaxX);
+                        pos2.y = Mathf.Clamp(pos2.y, dreamMinZ, dreamMaxZ);
+                        if ((pos2 - new Vector2(rig.position.x, rig.position.z)).sqrMagnitude > 0.0001f)
+                        {
+                            Vector3 p = rig.position;
+                            p.x = pos2.x;
+                            p.z = pos2.y;
+                            rig.position = p;
+                        }
+                    }
+                    else if (trailWaypoints != null && trailWaypoints.Length >= 2)
+                    {
+                        // Keep the Bride strictly inside the winding left-right forest trail corridor
+                        // so she follows the crying voice to the Big Tree and can NEVER return to the wedding house.
+                        Vector2 pos2 = new(rig.position.x, rig.position.z);
+                        Vector2 clamped2 = ClampToTrailCorridor(pos2, out _);
+                        if ((clamped2 - pos2).sqrMagnitude > 0.0001f)
+                        {
+                            Vector3 p = rig.position;
+                            p.x = clamped2.x;
+                            p.z = clamped2.y;
+                            rig.position = p;
+                        }
+                    }
+
+                    // Organic head bobbing tied smoothly to actual smoothed movement
+                    float walkMag = Mathf.Clamp01(smoothedMove.magnitude);
+                    bobCycle += walkMag * moveSpeed * dt * 3.4f;
+                    float targetBob = Mathf.Sin(bobCycle * 2f) * 0.012f * walkMag;
+                    float targetSway = Mathf.Cos(bobCycle) * 0.007f * walkMag;
+                    float bobSmooth = 1f - Mathf.Exp(-9f * dt);
+                    currentBobY = Mathf.Lerp(currentBobY, targetBob, bobSmooth);
+                    currentSwayX = Mathf.Lerp(currentSwayX, targetSway, bobSmooth);
+
+                    transform.rotation = Quaternion.Euler(pitch, yaw, currentSwayX * -18f);
+                    float eyeHeight = IsSeated ? SeatedEyeHeight : StandingEyeHeight;
+                    transform.position = rig.position + Vector3.up * (eyeHeight + currentBobY) + rig.right * currentSwayX;
+                }
             }
             if (Time.unscaledTime >= nextCull)
             {
@@ -207,9 +225,18 @@ namespace ThatNight.ChapterOne
                 foreach (var cell in cells) if (cell) cell.SetVisible(transform.position);
             }
             float forest = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(35, 90, new Vector2(transform.position.x, transform.position.z - 15).magnitude));
-            bool night = inspection.lighting && inspection.lighting.currentStage == AtmosphereStage.NightHorror;
-            windSource.volume = Mathf.Lerp(.035f, .13f, forest);
-            insectSource.volume = forest * (night ? .10f : .035f);
+            smoothedClearingBlend = Mathf.MoveTowards(smoothedClearingBlend, Mathf.Clamp01(ClearingBlend), Time.deltaTime * 0.65f);
+            // Play forest wind ONLY during dark forest scenes (never in Intro menu, Bed scene, or House/Day scenes!)
+            bool inForestNight = ChapterOneDirector.Instance == null ||
+                (!ChapterOneDirector.Instance.showIntroMenu &&
+                 (ChapterOneDirector.Instance.currentScene == GameScene.Scene00_ForestNightmare ||
+                  ChapterOneDirector.Instance.currentScene == GameScene.Scene08_Disappearance));
+            // Inside forest (smoothedClearingBlend = 0): Real Forest Wind+Leaves lowered another 20% (0.098)
+            // Outside forest in open clearing (smoothedClearingBlend = 1): Pure Clear Wind ONLY lowered 20% (0.123)
+            float windGain = (inForestNight && !MuteForestWind) ? 1f : 0f;
+            float inTrees = 1f - smoothedClearingBlend;
+            if (windSource) windSource.volume = Mathf.Lerp(0f, 0.098f, forest) * inTrees * windGain;
+            if (clearWindSource) clearWindSource.volume = Mathf.Lerp(0f, 0.123f, forest) * smoothedClearingBlend * windGain;
         }
 
         public bool SetWalking(bool enabled)
@@ -227,9 +254,9 @@ namespace ThatNight.ChapterOne
                 targetYaw = yaw; targetPitch = pitch;
                 rig.rotation = Quaternion.Euler(0, yaw, 0);
                 body = rig.gameObject.AddComponent<CharacterController>();
-                body.height = 1.62f; body.radius = .28f; body.center = Vector3.up * .81f;
+                body.height = BodyHeight; body.radius = .28f; body.center = Vector3.up * (BodyHeight * 0.5f);
                 body.stepOffset = .3f; body.slopeLimit = 46; body.skinWidth = .035f;
-                transform.position=rig.position+Vector3.up*1.54f;
+                transform.position=rig.position+Vector3.up*StandingEyeHeight;
                 transform.rotation = Quaternion.Euler(pitch, yaw, 0);
                 vertical = -2; smoothedMove = Vector3.zero; Walking = true; IsSeated = false;
                 Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
@@ -243,7 +270,7 @@ namespace ThatNight.ChapterOne
             return true;
         }
 
-        public Vector3 FeetPosition => rig ? rig.position : (transform.position - Vector3.up * 1.54f);
+        public Vector3 FeetPosition => rig ? rig.position : (transform.position - Vector3.up * StandingEyeHeight);
         public float CurrentYaw => yaw;
         public float CurrentPitch => pitch;
         public float TrailTotalLength => trailTotalLength;
@@ -376,18 +403,26 @@ namespace ThatNight.ChapterOne
                 rig.position = feetPos;
                 if (body) body.enabled = true;
             }
-            float eyeH = IsSeated ? 0.95f : 1.54f;
+            float eyeH = IsSeated ? SeatedEyeHeight : StandingEyeHeight;
             transform.position = feetPos + Vector3.up * eyeH;
         }
 
         public void MoveRigAndCamera(Vector3 cameraPos, Quaternion cameraRot, bool seated = false)
         {
             IsSeated = seated;
-            float eyeH = seated ? 0.95f : 1.54f;
+            vertical = 0f;
+            smoothedMove = Vector3.zero;
+            float eyeH = seated ? SeatedEyeHeight : StandingEyeHeight;
             if (rig)
             {
                 if (body) body.enabled = false;
-                rig.position = cameraPos - Vector3.up * eyeH;
+                Vector3 rigPos = cameraPos - Vector3.up * eyeH;
+                if (!FreezeRigPosition && Physics.Raycast(cameraPos, Vector3.down, out var floorHit, eyeH + 0.45f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (rigPos.y < floorHit.point.y + 0.03f)
+                        rigPos.y = floorHit.point.y + 0.03f;
+                }
+                rig.position = rigPos;
                 rig.rotation = Quaternion.Euler(0, cameraRot.eulerAngles.y, 0);
                 if (body) body.enabled = true;
             }
@@ -419,7 +454,7 @@ namespace ThatNight.ChapterOne
             Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
             if (cells != null) foreach (var cell in cells) if (cell) cell.ShowAll();
             if (windSource) windSource.Stop();
-            if (insectSource) insectSource.Stop();
+            if (clearWindSource) clearWindSource.Stop();
         }
     }
 }
