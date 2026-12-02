@@ -21,8 +21,8 @@ namespace ThatNight.ChapterOne
                         var line = new DialogueLine
                         {
                             speaker = DialogueSpeaker.Bride,
-                            speakerName = "Sophea (Thought)",
-                            text = "Mother placed the heirloom gold wedding necklace here for tonight.",
+                            speakerName = "Bopha (Thought)",
+                            text = "The antique gold necklace I found earlier... Mother placed it here with my wedding jewelry.",
                             duration = 3.5f
                         };
                         narrative.PlaySequence(new List<DialogueLine> { line });

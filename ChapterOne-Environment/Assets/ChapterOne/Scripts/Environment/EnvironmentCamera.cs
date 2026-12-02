@@ -57,6 +57,16 @@ namespace ThatNight.ChapterOne
         float smoothedFogDensity = 0.0042f;
         float smoothedMistStrength = 0.13f;
 
+        // Cinematic post-processing overrides (driven cleanly by CinematicCameraRig; zero effect when inactive)
+        [HideInInspector] public bool cinematicGradeOverride;
+        [HideInInspector] public float cinematicHorrorBlend;
+        [HideInInspector] public float cinematicFocusDist = 6f;
+        [HideInInspector] public float cinematicFocusRange = 4f;
+        [HideInInspector] public float cinematicBokehStrength = 0f;
+        [HideInInspector] public float cinematicWarmthShift = 0f;
+        [HideInInspector] public float cinematicExposure = 1f;
+        [HideInInspector] public float cinematicFlashBoost = 0f;
+
         void Start()
         {
             QualitySettings.vSyncCount=0;
@@ -182,8 +192,15 @@ namespace ThatNight.ChapterOne
             {
                 bool isNight = lighting && lighting.currentStage == AtmosphereStage.NightHorror;
                 bool isDawn = lighting && lighting.currentStage == AtmosphereStage.Dawn4AM;
-                grade.SetFloat("_Horror", isNight ? 1f : (isDawn ? 0.45f : 0f));
+                float horrorVal = cinematicGradeOverride ? cinematicHorrorBlend : (isNight ? 1f : (isDawn ? 0.45f : 0f));
+                grade.SetFloat("_Horror", horrorVal);
                 grade.SetFloat("_MistStrength", smoothedMistStrength);
+                grade.SetFloat("_FocusDist", cinematicGradeOverride ? cinematicFocusDist : 12f);
+                grade.SetFloat("_FocusRange", cinematicGradeOverride ? cinematicFocusRange : 8f);
+                grade.SetFloat("_BokehStrength", cinematicGradeOverride ? cinematicBokehStrength : 0f);
+                grade.SetFloat("_WarmthShift", cinematicGradeOverride ? cinematicWarmthShift : 0f);
+                grade.SetFloat("_CinematicExposure", cinematicGradeOverride ? cinematicExposure : 1f);
+                grade.SetFloat("_FlashBoost", cinematicGradeOverride ? cinematicFlashBoost : 0f);
 
                 Color mistBase = isNight
                     ? new Color(0.085f, 0.165f, 0.205f, 1f)

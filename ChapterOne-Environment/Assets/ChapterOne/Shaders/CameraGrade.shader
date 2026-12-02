@@ -6,6 +6,12 @@ Shader "ThatNight/CameraGrade" {
   _MistColor("Mist Base Color", Color) = (0.09, 0.17, 0.21, 1)
   _MoonGlowColor("Moon Scatter Color", Color) = (0.36, 0.62, 0.72, 1)
   _MoonScreenPos("Moon Screen UV + Alignment", Vector) = (0.5, 0.68, 0.0, 0.0)
+  _FocusDist("DoF Focus Distance", Float) = 6.0
+  _FocusRange("DoF Sharp Range", Float) = 4.0
+  _BokehStrength("DoF Bokeh Strength", Range(0, 1)) = 0.0
+  _WarmthShift("Cinematic Warmth Shift", Range(-1, 1)) = 0.0
+  _CinematicExposure("Cinematic Exposure", Range(0.4, 2.0)) = 1.0
+  _FlashBoost("Camera Flash Boost", Range(0, 1)) = 0.0
  }
  SubShader {
   Cull Off ZWrite Off ZTest Always
@@ -23,6 +29,12 @@ Shader "ThatNight/CameraGrade" {
    float4 _MistColor;
    float4 _MoonGlowColor;
    float4 _MoonScreenPos; // xy = moon screen UV, z = moon forward alignment [0..1]
+   float _FocusDist;
+   float _FocusRange;
+   float _BokehStrength;
+   float _WarmthShift;
+   float _CinematicExposure;
+   float _FlashBoost;
 
    // Fast ACES Filmic curve (Narkowicz) — cinema-like highlight rolloff at near-zero GPU cost.
    float3 ACESFilm(float3 x) {
@@ -38,17 +50,37 @@ Shader "ThatNight/CameraGrade" {
    fixed4 frag(v2f_img i) : SV_Target {
     float3 c = tex2D(_MainTex, i.uv).rgb;
 
+    float2 depthUV = i.uv;
+    #if UNITY_UV_STARTS_AT_TOP
+    if (_MainTex_TexelSize.y < 0) depthUV.y = 1.0 - depthUV.y;
+    #endif
+    float rawDepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, depthUV);
+    float eyeDist = LinearEyeDepth(rawDepth);
+    float depth01 = Linear01Depth(rawDepth);
+
+    // Cinema Depth-of-Field / Rack Focus (8-tap Golden-Angle Bokeh Disk — zero cost when _BokehStrength == 0)
+    if (_BokehStrength > 0.01) {
+     float coc = saturate((abs(eyeDist - _FocusDist) - _FocusRange * 0.35) / max(0.35, _FocusRange));
+     coc *= _BokehStrength;
+     if (coc > 0.02) {
+      float rad = coc * 4.2;
+      float2 px = _MainTex_TexelSize.xy * rad;
+      float3 acc = c;
+      acc += tex2D(_MainTex, i.uv + float2( 1.00,  0.00) * px).rgb;
+      acc += tex2D(_MainTex, i.uv + float2(-1.00,  0.00) * px).rgb;
+      acc += tex2D(_MainTex, i.uv + float2( 0.00,  1.00) * px).rgb;
+      acc += tex2D(_MainTex, i.uv + float2( 0.00, -1.00) * px).rgb;
+      acc += tex2D(_MainTex, i.uv + float2( 0.71,  0.71) * px).rgb;
+      acc += tex2D(_MainTex, i.uv + float2(-0.71,  0.71) * px).rgb;
+      acc += tex2D(_MainTex, i.uv + float2( 0.71, -0.71) * px).rgb;
+      acc += tex2D(_MainTex, i.uv + float2(-0.71, -0.71) * px).rgb;
+      c = lerp(c, acc / 9.0, saturate(coc * 1.15));
+     }
+    }
+
     // Depth-based moonlit atmospheric volumetric scattering veil (Alan Wake 2 forest mist look!):
     // Keeps foreground (0-8m) dark & high-contrast while mid-to-far trees glow softly against teal mist.
     if (_MistStrength > 0.005) {
-     float2 depthUV = i.uv;
-     #if UNITY_UV_STARTS_AT_TOP
-     if (_MainTex_TexelSize.y < 0) depthUV.y = 1.0 - depthUV.y;
-     #endif
-     float rawDepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, depthUV);
-     float eyeDist = LinearEyeDepth(rawDepth);
-     float depth01 = Linear01Depth(rawDepth);
-
      // Smooth atmospheric depth curve: zero right near camera, lush misty separation from 10m -> 95m
      float mistDepth = smoothstep(7.5, 52.0, eyeDist) * (1.0 - 0.18 * step(0.999, depth01));
 
@@ -80,8 +112,17 @@ Shader "ThatNight/CameraGrade" {
     bloom += max(0, tex2D(_MainTex, i.uv + float2( texel.x,  texel.y)).rgb - 0.68);
     c += bloom * lerp(0.070, 0.110, _Horror);
 
-    // Subtle exposure lift before filmic tonemapping so shadows stay readable without washing out.
-    c = ACESFilm(c * lerp(1.06, 1.12, _Horror));
+    // Subtle exposure lift + cinematic exposure/warmth/flash before filmic tonemapping.
+    float expMult = (_CinematicExposure > 0.05 ? _CinematicExposure : 1.0);
+    c *= lerp(1.06, 1.12, _Horror) * expMult;
+    if (abs(_WarmthShift) > 0.005) {
+     float3 warmTint = float3(1.0 + _WarmthShift * 0.14, 1.0 + _WarmthShift * 0.04, 1.0 - _WarmthShift * 0.13);
+     c *= warmTint;
+    }
+    c = ACESFilm(c);
+    if (_FlashBoost > 0.005) {
+     c = lerp(c, float3(1.0, 0.98, 0.94), _FlashBoost * 0.72);
+    }
 
     // Horror night grade: cold slate-teal desaturated shadows, preserved warm lantern highlights.
     float luminance = dot(c, float3(.2126, .7152, .0722));
