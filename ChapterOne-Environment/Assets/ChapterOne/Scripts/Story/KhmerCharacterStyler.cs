@@ -159,17 +159,19 @@ namespace ThatNight.ChapterOne
         public static void ClearMaterialCache()
         {
             SharedMatCache.Clear();
+            KhmerRoyalGarmentBuilder.ClearCachedMeshes();
         }
 
         public static void ApplyStyle(GameObject characterRoot, KhmerCharacterStyle style, List<Material> tempMats = null, int uniqueVariantId = -1)
         {
             if (!characterRoot) return;
 
-            // Remove any prior style accessories cleanly (zero duplicates!)
+            // Remove any prior style accessories & skinned royal garments cleanly (zero duplicates or leaked coats on clones!)
             var oldAccessories = new List<GameObject>();
             foreach (var tr in characterRoot.GetComponentsInChildren<Transform>(true))
                 if (tr && tr.name == AccessoriesGroupName) oldAccessories.Add(tr.gameObject);
             foreach (var go in oldAccessories) Object.Destroy(go);
+            KhmerRoyalGarmentBuilder.RemoveExistingGarments(characterRoot.transform);
 
             string texKey = GetTextureKey(style);
             bool isFemale = IsFemaleStyle(style);
@@ -212,11 +214,13 @@ namespace ThatNight.ChapterOne
             Texture2D bodyTex = Resources.Load<Texture2D>($"Characters/{texKey}_Body");
             Texture2D headTex = Resources.Load<Texture2D>($"Characters/{texKey}_Head");
             Texture2D sampotTex = isFemale ? Resources.Load<Texture2D>($"Characters/{texKey}_Sampot") : null;
+            SkinnedMeshRenderer mainBodySmr = null;
 
             foreach (var smr in characterRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (!smr) continue;
                 string objLow = smr.gameObject.name.ToLowerInvariant();
+                if (smr.gameObject.name.StartsWith(KhmerRoyalGarmentBuilder.GarmentTagPrefix)) continue;
 
                 // Hide Mother's old low silver hair bun on Bride & all female guests so each gets her own 3D hairstyle!
                 if (objLow.Contains("hair bun") || objLow.Contains("mother hair"))
@@ -250,40 +254,55 @@ namespace ThatNight.ChapterOne
                     var mats = smr.sharedMaterials;
                     if (mats != null && mats.Length >= 2)
                     {
+                        mainBodySmr = smr;
                         var newMats = (Material[])mats.Clone();
                         Texture origBodyBump = mats[0] && mats[0].HasProperty("_BumpMap") ? mats[0].GetTexture("_BumpMap") : null;
                         Texture origHeadBump = mats[1] && mats[1].HasProperty("_BumpMap") ? mats[1].GetTexture("_BumpMap") : null;
                         bool isHeroCouple = style == KhmerCharacterStyle.YoungBride || style == KhmerCharacterStyle.RoyalGroom;
+                        // CRITICAL YOUTH FIX: NEVER copy MotherNPC's 55-year-old forehead/eye/mouth wrinkle normal map onto
+                        // the ~21yo YoungBride, SubBrides, or young female guests!
+                        bool isElderFemale = style == KhmerCharacterStyle.GuestFemale4_MarigoldAuntKrama
+                                          || style == KhmerCharacterStyle.GuestFemale5_PurpleElderAunt
+                                          || (useCustomVariant && uniqueVariantId % 7 == 5);
+                        bool stripWrinkleBump = isFemale && !isElderFemale;
 
                         if (bodyTex)
                         {
-                            float bodyGloss = isHeroCouple ? 0.36f : 0.26f;
-                            float bodyMetal = isHeroCouple ? 0.08f : 0.04f;
-                            float silkSheen = isHeroCouple ? 0.36f : 0.26f;
+                            // Strip Mother's shirt-pocket/collar normal map on YoungBride so her bare shoulders & collarbone are smooth!
+                            Texture useBodyBump = style == KhmerCharacterStyle.YoungBride ? null : origBodyBump;
+                            float useBodyBumpScale = style == KhmerCharacterStyle.YoungBride ? 0.0f : 0.65f;
+                            float bodyGloss = isHeroCouple ? 0.34f : 0.26f;
+                            float bodyMetal = style == KhmerCharacterStyle.YoungBride ? 0.02f : (style == KhmerCharacterStyle.RoyalGroom ? 0.08f : 0.04f);
+                            float silkSheen = style == KhmerCharacterStyle.YoungBride ? 0.14f : (isHeroCouple ? 0.36f : 0.26f);
                             newMats[0] = useCustomVariant
-                                ? MakeKhmerMat(bodyTex, origBodyBump, clothMode: isFemale ? 0 : 1, clothBlend: 0.94f, topCol, botCol, skinWarmth, bodyGloss, bodyMetal, silkSheen, bumpScale: 0.85f, tempMats)
-                                : MakeKhmerMat(bodyTex, origBodyBump, clothMode: isFemale ? 0 : 1, clothBlend: 0f, Color.white, Color.white, Color.white, bodyGloss, bodyMetal, silkSheen, bumpScale: 0.85f, tempMats);
+                                ? MakeKhmerMat(bodyTex, useBodyBump, clothMode: isFemale ? 0 : 1, clothBlend: 0.94f, topCol, botCol, skinWarmth, bodyGloss, bodyMetal, silkSheen, bumpScale: useBodyBumpScale, tempMats)
+                                : MakeKhmerMat(bodyTex, useBodyBump, clothMode: isFemale ? 0 : 1, clothBlend: 0f, Color.white, Color.white, Color.white, bodyGloss, bodyMetal, silkSheen, bumpScale: useBodyBumpScale, tempMats);
                         }
                         if (headTex)
                         {
                             newMats[1] = MakeKhmerMat(
                                 headTex,
-                                origHeadBump,
+                                stripWrinkleBump ? null : origHeadBump,
                                 clothMode: 3,
                                 clothBlend: 0f,
                                 Color.white,
                                 Color.white,
                                 useCustomVariant ? skinWarmth : Color.white,
-                                smoothness: 0.22f,
+                                smoothness: stripWrinkleBump ? 0.26f : 0.20f,
                                 metallic: 0.0f,
                                 silkSheen: 0.0f,
-                                bumpScale: 0.82f,
+                                bumpScale: stripWrinkleBump ? 0.0f : 0.72f,
                                 tempMats);
                         }
                         smr.sharedMaterials = newMats;
                     }
                 }
             }
+
+            // 2B. Attach real 3D SKINNED Cambodian wedding garments (Bride's one-shoulder golden lace Sbai,
+            //     shoulder cape, waist belt & hip pleat fan; Groom's open-front Av Krov robe & full-length Chong Kben!)
+            if (mainBodySmr)
+                KhmerRoyalGarmentBuilder.BuildAndAttach(characterRoot, mainBodySmr, style, tempMats);
 
             // 3. Build character-specific 3D hairstyles, crowns, jewelry, glasses, Sbai sashes & Cambodian Krama scarves!
             Transform headBone = FindDeep(characterRoot.transform, "Bip01 Head");
@@ -491,14 +510,18 @@ namespace ThatNight.ChapterOne
             switch (style)
             {
                 case KhmerCharacterStyle.YoungBride:
-                    // Royal All-Gold Bridal accessories matching Reference Photos 1 & 2:
-                    // 1. Sculpted accordion-pleated golden silk Sbai cascading gracefully down her LEFT shoulder/side!
-                    AddMeshPart(group.transform, "BridalPleatedSbaiDrape", Vector3.zero, Vector3.one, goldSbaiMat, KhmerMeshLibrary.SculptedPleatedSbaiDrape());
-                    // 2. Ornate royal golden Khmer bridal necklace & central lotus filigree pendant!
+                    // Royal All-Gold Bridal jewelry matching Reference Image 3:
+                    // Golden lotus pendant necklace + Diagonal beaded Sangvar chain from LEFT shoulder crest to RIGHT waist + belt buckle + bangles!
                     AddRoyalNecklace(group.transform, goldMat, isGroom: false);
-                    // 3. Delicate sculpted gold waist medallion clasp
-                    AddPart(group.transform, "BridalBeltBuckle", new Vector3(0f, -0.228f, 0.104f), new Vector3(0.050f, 0.036f, 0.014f), goldMat, PrimitiveType.Sphere);
-                    // 4. Stacked golden royal Khmer wrist bangles (Photo 1!)
+                    for (int b = 0; b < 11; b++)
+                    {
+                        float bt = b / 10f;
+                        float bx = Mathf.Lerp(-0.095f, 0.072f, bt);
+                        float by = Mathf.Lerp(0.205f, -0.185f, bt);
+                        float bz = 0.088f + Mathf.Sin(bt * Mathf.PI) * 0.058f;
+                        AddPart(group.transform, $"SangvarBead_{b}", new Vector3(bx, by, bz), Vector3.one * (b % 2 == 0 ? 0.014f : 0.010f), goldMat, PrimitiveType.Sphere);
+                    }
+                    AddPart(group.transform, "BridalBeltBuckle", new Vector3(0f, -0.228f, 0.132f), new Vector3(0.056f, 0.040f, 0.014f), goldMat, PrimitiveType.Sphere);
                     AddWristBangle(lFore, goldMat, stackedCount: 3);
                     AddWristBangle(rFore, goldMat, stackedCount: 3);
                     break;

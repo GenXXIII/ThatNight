@@ -179,7 +179,8 @@ namespace ThatNight.ChapterOne.Cinematic
 
                     float lat = (i % 2 == 0 ? -0.56f : 0.56f) + Mathf.Sin(i * 2.1f) * 0.10f;
                     float arcS = Mathf.Max(2.0f, startArc - (i / 2) * 3.05f - (i % 2) * 1.15f);
-                    float speed = 1.00f + (i % 3) * 0.08f;
+                    // Calm dignified evening arrival walk pace!
+                    float speed = 0.62f + (i % 3) * 0.04f;
 
                     Vector3 center = CinematicCameraRig.SampleSplineAtDistance(guestRoadSpline, arcS, out Vector3 fwd);
                     Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
@@ -237,40 +238,40 @@ namespace ThatNight.ChapterOne.Cinematic
             // =====================================================================
             ctx.SetBanner("EVENING RECEPTION  ·  THE ENTRANCE", "WELCOMING THE VILLAGE",
                 "Inside the illuminated entrance archway, Groom with three groomsmen on the left and Bride with three bridesmaids on the right welcome evening guests climbing the road.");
-            Vector3 dP0 = new(-0.85f, SiteLayout.HillElevation + 1.84f, -18.80f);
+            Vector3 dP0 = new(-0.55f, SiteLayout.HillElevation + 1.78f, -17.90f);
             Vector3 dP1 = new( 0.00f, SiteLayout.HillElevation + 1.70f, -16.40f);
-            Vector3 dP2 = new( 0.35f, SiteLayout.HillElevation + 1.62f, -14.55f);
+            Vector3 dP2 = new( 0.25f, SiteLayout.HillElevation + 1.65f, -15.10f);
             Vector3 dLookA = new(0.00f, SiteLayout.HillElevation + 1.38f, -11.60f);
-            Vector3 dLookB = new(0.00f, SiteLayout.HillElevation + 1.35f, -10.80f);
+            Vector3 dLookB = new(0.00f, SiteLayout.HillElevation + 1.36f, -11.00f);
 
-            yield return ctx.RunShot("S22_EntranceDisplay_CenterDolly", 5.2f, (u, dt) =>
-            {
-                TickEntranceGuests(dt);
-                float e = CinematicCameraRig.CinemaEase(u, 0.16f);
-                Vector3 eye = CinematicCameraRig.EvaluateBezier(dP0, dP1, dP2, e);
-                Vector3 look = Vector3.Lerp(dLookA, dLookB, e);
-                cam.SetLensTrack(Mathf.Lerp(30f, 34f, e), eye, look, focusRange: 7.5f, bokehStrength: 0.14f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.008f, rollAmp: 0.16f);
-            }, fadeInDur: 0.72f, fadeOutDur: 0f);
-
-            // =====================================================================
-            // SHOT 23 — EVENING ELEVATED CRANE INSIDE MARQUEE LOOKING PAST BOTH ROWS OUT TO HILLROAD GUESTS
-            // =====================================================================
-            Vector3 cP0 = new( 1.55f, SiteLayout.HillElevation + 2.05f, -7.20f);
-            Vector3 cP1 = new( 0.00f, SiteLayout.HillElevation + 2.80f, -6.55f);
-            Vector3 cP2 = new(-1.60f, SiteLayout.HillElevation + 3.45f, -5.95f);
-            Vector3 cLookA = new(0.00f, SiteLayout.HillElevation + 1.28f, -11.60f);
-            Vector3 cLookB = new(1.10f, SiteLayout.HillElevation + 1.15f, -15.40f);
-
-            yield return ctx.RunShot("S23_EntranceDisplay_CraneReveal", 4.8f, (u, dt) =>
+            yield return ctx.RunShot("S22_EntranceDisplay_CenterDolly", 6.4f, (u, dt) =>
             {
                 TickEntranceGuests(dt);
                 float e = CinematicCameraRig.CinemaEase(u, 0.18f);
+                Vector3 eye = CinematicCameraRig.EvaluateBezier(dP0, dP1, dP2, e);
+                Vector3 look = Vector3.Lerp(dLookA, dLookB, e);
+                cam.SetLensTrack(Mathf.Lerp(30f, 33f, e), eye, look, focusRange: 7.5f, bokehStrength: 0.14f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
+            }, fadeInDur: 0.20f, fadeOutDur: 0f);
+
+            // =====================================================================
+            // SHOT 23 — EVENING ELEVATED CRANE INSIDE MARQUEE (SLOW CALM GLIDE!)
+            // =====================================================================
+            Vector3 cP0 = new( 1.05f, SiteLayout.HillElevation + 2.25f, -7.05f);
+            Vector3 cP1 = new( 0.00f, SiteLayout.HillElevation + 2.75f, -6.65f);
+            Vector3 cP2 = new(-1.05f, SiteLayout.HillElevation + 3.20f, -6.25f);
+            Vector3 cLookA = new(0.00f, SiteLayout.HillElevation + 1.28f, -11.80f);
+            Vector3 cLookB = new(0.75f, SiteLayout.HillElevation + 1.18f, -14.60f);
+
+            yield return ctx.RunShot("S23_EntranceDisplay_CraneReveal", 6.0f, (u, dt) =>
+            {
+                TickEntranceGuests(dt);
+                float e = CinematicCameraRig.CinemaEase(u, 0.20f);
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(cP0, cP1, cP2, e);
                 Vector3 look = Vector3.Lerp(cLookA, cLookB, e);
                 cam.SetLensTrack(29f, eye, look, focusRange: 10.5f, bokehStrength: 0.10f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.008f, rollAmp: 0.16f);
-            }, fadeInDur: 0f, fadeOutDur: 1.15f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
+            }, fadeInDur: 0f, fadeOutDur: 0.42f);
 
             foreach (var lt in eveningLanternLights)
                 if (lt) lt.SetActive(false);

@@ -22,6 +22,9 @@ namespace ThatNight.ChapterOne
         TeaPourOffer,
         PopilPass,
         WristTieBless,
+        ChongDaiReceive,
+        BlessingReachSeated,
+        ClapCheerSeated,
         RingCakeExchange,
         McSpeech,
         NecklaceTouch,
@@ -125,6 +128,7 @@ namespace ThatNight.ChapterOne
         Vector3 prevWorldPos;
         Vector3 prevForward;
         float smoothedSpeed;
+        float lastStepDist3D;
         float smoothedTurnRate;
         float smoothedSlopePitch;
         float smoothedFootDeltaL;
@@ -415,17 +419,23 @@ namespace ThatNight.ChapterOne
                 prevForward = transform.forward;
                 hasPrevTransform = true;
             }
-            Vector3 delta = transform.position - prevWorldPos;
-            delta.y = 0f;
+            Vector3 delta3D = transform.position - prevWorldPos;
+            float dist3D = delta3D.magnitude;
+            Vector3 delta = new Vector3(delta3D.x, 0f, delta3D.z);
             float rawSpeed = delta.magnitude / dt;
             // Ignore huge shot-cut teleports (> 14 m/s), while keeping natural walk speeds cleanly locked even under fast review capture!
             float maxPlausible = (mode == KhmerAnimMode.SprintRun || mode == KhmerAnimMode.RunStairsDown) ? 18f : 12f;
-            if (rawSpeed > maxPlausible) rawSpeed = smoothedSpeed;
-            // Keep walking cadence within natural human range even during accelerated preview capture
+            if (rawSpeed > maxPlausible)
+            {
+                rawSpeed = smoothedSpeed;
+                dist3D = 0f;
+            }
+            lastStepDist3D = Mathf.Min(dist3D, 0.25f);
+            // Keep walking cadence within calm natural human range
             if (mode == KhmerAnimMode.WalkNatural || mode == KhmerAnimMode.CarryTrayWalk || mode == KhmerAnimMode.HoldPkaWalk)
-                rawSpeed = Mathf.Min(rawSpeed, 1.85f);
+                rawSpeed = Mathf.Min(rawSpeed, 1.45f);
             else if (mode == KhmerAnimMode.WalkStairsDown)
-                rawSpeed = Mathf.Min(rawSpeed, 0.95f);
+                rawSpeed = Mathf.Min(rawSpeed, 0.80f);
 
             float yawDelta = Vector3.SignedAngle(prevForward, transform.forward, Vector3.up);
             float rawTurn = Mathf.Clamp(yawDelta / dt, -220f, 220f);
@@ -510,6 +520,15 @@ namespace ThatNight.ChapterOne
                 case KhmerAnimMode.WristTieBless:
                     ApplyWristTieBless(t, damp);
                     break;
+                case KhmerAnimMode.ChongDaiReceive:
+                    ApplyChongDaiReceive(t, damp);
+                    break;
+                case KhmerAnimMode.BlessingReachSeated:
+                    ApplyBlessingReachSeated(t, damp);
+                    break;
+                case KhmerAnimMode.ClapCheerSeated:
+                    ApplyClapCheerSeated(t, damp);
+                    break;
                 case KhmerAnimMode.RingCakeExchange:
                     ApplyRingCakeExchange(t, damp);
                     break;
@@ -557,22 +576,26 @@ namespace ThatNight.ChapterOne
                 Vector3 up    = transform.up;
                 Vector3 right = transform.right;
                 bool isTray = mode == KhmerAnimMode.CarryTrayWalk;
+                // Crisp full IK convergence so arms NEVER lag or drift upward onto top cones/gift boxes!
+                float ikDamp = isTray ? Mathf.Max(damp, 0.88f) : Mathf.Max(damp, 0.82f);
 
                 if (lUpperArm && lForearm && lHand)
                 {
-                    Vector3 lElbow = lUpperArm.position - up * 0.25f - right * 0.16f - fwd * 0.07f;
-                    Vector3 lPalm  = isTray ? (up * 0.72f + right * 0.69f).normalized : right;
-                    Vector3 lFing  = isTray ? (fwd * 0.82f + right * 0.56f).normalized : (fwd * 0.88f + right * 0.45f).normalized;
-                    SolveTwoBoneArmIK(lUpperArm, lForearm, lHand, propLeftGrip.position, lElbow, lPalm, lFing, damp);
-                    BlendHandFingers(isLeft: true, curlDeg: isTray ? 40f : 56f, damp: damp);
+                    // Authentic Cambodian Jerng Pean / tray carrying: elbows tucked comfortably beside ribs (~95 deg),
+                    // open palms facing STRAIGHT UP flat underneath the golden pedestal bowl / platter rim!
+                    Vector3 lElbow = lUpperArm.position - up * 0.30f - right * 0.08f - fwd * 0.09f;
+                    Vector3 lPalm  = isTray ? (up * 0.96f + right * 0.28f).normalized : right;
+                    Vector3 lFing  = isTray ? (fwd * 0.90f + right * 0.40f + up * 0.16f).normalized : (fwd * 0.88f + right * 0.45f).normalized;
+                    SolveTwoBoneArmIK(lUpperArm, lForearm, lHand, propLeftGrip.position, lElbow, lPalm, lFing, ikDamp);
+                    BlendHandFingers(isLeft: true, curlDeg: isTray ? 10f : 52f, damp: ikDamp);
                 }
                 if (rUpperArm && rForearm && rHand)
                 {
-                    Vector3 rElbow = rUpperArm.position - up * 0.25f + right * 0.16f - fwd * 0.07f;
-                    Vector3 rPalm  = isTray ? (up * 0.72f - right * 0.69f).normalized : -right;
-                    Vector3 rFing  = isTray ? (fwd * 0.82f - right * 0.56f).normalized : (fwd * 0.88f - right * 0.45f).normalized;
-                    SolveTwoBoneArmIK(rUpperArm, rForearm, rHand, propRightGrip.position, rElbow, rPalm, rFing, damp);
-                    BlendHandFingers(isLeft: false, curlDeg: isTray ? 40f : 56f, damp: damp);
+                    Vector3 rElbow = rUpperArm.position - up * 0.30f + right * 0.08f - fwd * 0.09f;
+                    Vector3 rPalm  = isTray ? (up * 0.96f - right * 0.28f).normalized : -right;
+                    Vector3 rFing  = isTray ? (fwd * 0.90f - right * 0.40f + up * 0.16f).normalized : (fwd * 0.88f - right * 0.45f).normalized;
+                    SolveTwoBoneArmIK(rUpperArm, rForearm, rHand, propRightGrip.position, rElbow, rPalm, rFing, ikDamp);
+                    BlendHandFingers(isLeft: false, curlDeg: isTray ? 10f : 52f, damp: ikDamp);
                 }
             }
 
@@ -746,29 +769,36 @@ namespace ThatNight.ChapterOne
 
             if (carryingTray)
             {
-                float trayBob = midStanceVault * 1.8f * amp;
-                BlendBone(lClavicle, lClavRest, -4f, 4f, -2f, damp);
-                BlendBone(rClavicle, rClavRest, -4f, -4f, 2f, damp);
-                BlendBone(lUpperArm, lUpperRest, -30f + trayBob, 14f, -8f, damp);
-                BlendBone(rUpperArm, rUpperRest, -30f + trayBob, -14f, 8f, damp);
-                BlendBone(lForearm, lForeRest, -66f - trayBob * 0.6f, 16f, 0f, damp);
-                BlendBone(rForearm, rForeRest, -66f - trayBob * 0.6f, -16f, 0f, damp);
-                BlendBone(lHand, lHandRest, 8f, 0f, -12f, damp);
-                BlendBone(rHand, rHandRest, 8f, 0f,  12f, damp);
-                BlendFingers(curlDeg: 28f, damp: damp);
+                BlendBone(lClavicle, lClavRest, -2f,  3f, -2f, damp);
+                BlendBone(rClavicle, rClavRest, -2f, -3f,  2f, damp);
+                // When exact 2-bone Arm IK prop grips are bound, DO NOT fight IK with hardcoded high arm poses!
+                if (!propLeftGrip || !propRightGrip)
+                {
+                    float trayBob = midStanceVault * 1.4f * amp;
+                    BlendBone(lUpperArm, lUpperRest, -18f + trayBob, 10f, -6f, damp);
+                    BlendBone(rUpperArm, rUpperRest, -18f + trayBob, -10f, 6f, damp);
+                    BlendBone(lForearm, lForeRest, -74f - trayBob * 0.5f, 12f, 0f, damp);
+                    BlendBone(rForearm, rForeRest, -74f - trayBob * 0.5f, -12f, 0f, damp);
+                    BlendBone(lHand, lHandRest, 6f, 0f, -10f, damp);
+                    BlendBone(rHand, rHandRest, 6f, 0f,  10f, damp);
+                    BlendFingers(curlDeg: 10f, damp: damp);
+                }
             }
             else if (holdingPka)
             {
-                float pkaBob = midStanceVault * 1.6f * amp;
-                BlendBone(lClavicle, lClavRest, -4f, 5f, -2f, damp);
-                BlendBone(rClavicle, rClavRest, -4f, -5f, 2f, damp);
-                BlendBone(lUpperArm, lUpperRest, -38f + pkaBob, 18f, -6f, damp);
-                BlendBone(rUpperArm, rUpperRest, -42f + pkaBob, -18f, 6f, damp);
-                BlendBone(lForearm, lForeRest, -78f - pkaBob * 0.5f, 22f, 0f, damp);
-                BlendBone(rForearm, rForeRest, -82f - pkaBob * 0.5f, -22f, 0f, damp);
-                BlendBone(lHand, lHandRest, 4f, 0f, -8f, damp);
-                BlendBone(rHand, rHandRest, 4f, 0f,  8f, damp);
-                BlendFingers(curlDeg: 46f, damp: damp);
+                BlendBone(lClavicle, lClavRest, -3f,  4f, -2f, damp);
+                BlendBone(rClavicle, rClavRest, -3f, -4f,  2f, damp);
+                if (!propLeftGrip || !propRightGrip)
+                {
+                    float pkaBob = midStanceVault * 1.4f * amp;
+                    BlendBone(lUpperArm, lUpperRest, -34f + pkaBob, 16f, -6f, damp);
+                    BlendBone(rUpperArm, rUpperRest, -38f + pkaBob, -16f, 6f, damp);
+                    BlendBone(lForearm, lForeRest, -76f - pkaBob * 0.4f, 20f, 0f, damp);
+                    BlendBone(rForearm, rForeRest, -80f - pkaBob * 0.4f, -20f, 0f, damp);
+                    BlendBone(lHand, lHandRest, 4f, 0f, -8f, damp);
+                    BlendBone(rHand, rHandRest, 4f, 0f,  8f, damp);
+                    BlendFingers(curlDeg: 46f, damp: damp);
+                }
             }
             else
             {
@@ -914,12 +944,21 @@ namespace ThatNight.ChapterOne
 
         void ApplyStairDescent(float t, float dt, float damp, bool urgentRun)
         {
-            float effSpeed = smoothedSpeed > 0.04f ? smoothedSpeed : (urgentRun ? 2.2f : 0.62f);
-            // Slow, regal bridal stair cadence (~1.05 - 1.25 gentle footsteps/sec, NEVER frantic running!)
-            float stepRate = urgentRun
-                ? Mathf.Clamp(effSpeed / 0.90f, 1.30f, 2.20f) * personalCadence
-                : Mathf.Clamp(effSpeed / 1.18f, 0.48f, 0.68f) * personalCadence;
-            gaitPhase += dt * stepRate * Mathf.PI * 2f;
+            if (urgentRun)
+            {
+                float effSpeed = smoothedSpeed > 0.04f ? smoothedSpeed : 2.2f;
+                float stepRate = Mathf.Clamp(effSpeed / 0.90f, 1.30f, 2.20f) * personalCadence;
+                gaitPhase += dt * stepRate * Mathf.PI * 2f;
+            }
+            else
+            {
+                // EXACT 1:1 STEP-DISTANCE SYNC: each stair tread diagonal is ~0.38m -> advance gaitPhase by PI (1 step)
+                // directly locked to actual 3D body descent so legs & body NEVER go out of sync on the stairs!
+                if (lastStepDist3D > 0.0002f)
+                    gaitPhase += (lastStepDist3D / 0.38f) * Mathf.PI;
+                else if (smoothedSpeed > 0.04f)
+                    gaitPhase += dt * Mathf.Clamp(smoothedSpeed / 0.88f, 0.35f, 0.56f) * Mathf.PI * 2f;
+            }
 
             float pL = Mathf.Repeat(gaitPhase, Mathf.PI * 2f);
             float pR = Mathf.Repeat(gaitPhase + Mathf.PI, Mathf.PI * 2f);
@@ -930,7 +969,8 @@ namespace ThatNight.ChapterOne
             // Derive opposite-arm swing & torso counter-twist DIRECTLY from the real legs (ZERO 90-deg phase mismatch!)
             float stairSwingNorm = Mathf.Clamp((lThighP - rThighP) / 24f, -1.1f, 1.1f);
             float latShift = Mathf.Sin(gaitPhase); // Shifts subtly onto supporting stance leg
-            float stepCushion = -Mathf.Abs(Mathf.Sin(gaitPhase)) * (urgentRun ? 0.045f : 0.014f);
+            // Smooth controlled stance lowering synchronized 1:1 with the bending stance knee
+            float stepCushion = -Mathf.Abs(Mathf.Sin(gaitPhase)) * (urgentRun ? 0.045f : 0.012f);
 
             float leanFwd = urgentRun ? 11f : 3.2f;
             // Weight shifts OVER the supporting stance leg on each stair tread (-X on left stance, +X on right stance!)
@@ -1408,10 +1448,9 @@ namespace ThatNight.ChapterOne
 
         void ApplyKneelSampeah(float t, float damp)
         {
-            // Authentic upright kneeling Khmer Sompeah (pelvis, lower spine & belly stay straight upright;
-            // only gentle graceful head & neck inclination with palms pressed neatly at chest/chin level!)
-            float bow = 0.5f + 0.5f * Mathf.Sin(t * 1.10f);
-            float breath = Mathf.Sin(t * 1.55f * personalCadence);
+            // Authentic upright kneeling Khmer Sompeah (calm slow ceremonial breathing & gentle nod)
+            float bow = 0.5f + 0.5f * Mathf.Sin(t * 0.68f);
+            float breath = Mathf.Sin(t * 1.10f * personalCadence);
             BlendPelvis(new Vector3(0f, -0.44f + breath * 0.003f, 0f), 0f, 0f, 0f, damp);
             BlendBone(spine,  spineRest,  0f, 0f, 0f, damp);
             BlendBone(spine1, spine1Rest, 0.5f + breath * 0.4f, 0f, 0f, damp);
@@ -1496,38 +1535,38 @@ namespace ThatNight.ChapterOne
 
         void ApplyGaatSahCut(float t, float damp)
         {
-            float snip = Mathf.Sin(t * 3.4f);
-            // Keep pelvis & legs firmly upright so both feet stay 100% planted flat on the stage floor;
-            // bend gently at the waist/upper spine toward the seated couple!
-            BlendPelvis(new Vector3(0f, -0.015f, 0f), 1.5f, 5f, 0f, damp);
-            BlendBone(spine,  spineRest,  7f, 4f, 0f, damp);
-            BlendBone(spine1, spine1Rest, 6f, 2f, 0f, damp);
-            BlendBone(spine2, spine2Rest, 5f, 0f, 0f, damp);
-            BlendBone(neck,   neckRest,   9f, 4f, 0f, damp);
-            ApplyHeadLook(12f, 4f, damp);
+            // Dignified upright Cambodian hair-cutting blessing beside the seated Bride & Groom (calm slow snipping!):
+            float snip = Mathf.Sin(t * 1.55f);
+            float breath = Mathf.Sin(t * 1.15f * personalCadence);
+            BlendPelvis(new Vector3(0f, breath * 0.003f, 0f), 0f, 3f, 0f, damp);
+            BlendBone(spine,  spineRest,  2.5f, 2f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 2.5f, 2f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 2.0f, 1f, 0f, damp);
+            BlendBone(neck,   neckRest,   4.5f, 2f, 0f, damp);
+            ApplyHeadLook(6.5f, 2f, damp);
 
-            BlendBone(lClavicle, lClavRest, -4f,  6f, -3f, damp);
-            BlendBone(rClavicle, rClavRest, -6f, -8f,  4f, damp);
-            // Left hand gently guides hair lock, right hand lifts symbolic ceremonial scissors
-            BlendBone(lUpperArm, lUpperRest, -48f,  18f, -8f, damp);
-            BlendBone(rUpperArm, rUpperRest, -62f + snip * 6f, -18f, 10f, damp);
-            BlendBone(lForearm,  lForeRest,  -46f,  12f, 0f, damp);
-            BlendBone(rForearm,  rForeRest,  -58f - snip * 8f, -12f, 0f, damp);
-            BlendBone(lHand, lHandRest, -4f, 0f, 0f, damp);
-            BlendBone(rHand, rHandRest, -10f + snip * 10f, 0f, 0f, damp);
-            BlendFingers(curlDeg: 32f, damp: damp);
+            BlendBone(lClavicle, lClavRest, -2f,  4f, -2f, damp);
+            BlendBone(rClavicle, rClavRest, -3f, -5f,  2f, damp);
+            // Elbows stay comfortably tucked near ribcage; forearms lift cleanly to crown height holding comb & scissors!
+            BlendBone(lUpperArm, lUpperRest, -22f + breath * 1.5f,  12f, -10f, damp);
+            BlendBone(rUpperArm, rUpperRest, -30f + snip * 4.5f,   -14f,  10f, damp);
+            BlendBone(lForearm,  lForeRest,  -78f,                  14f,   0f, damp);
+            BlendBone(rForearm,  rForeRest,  -84f - snip * 7.0f,   -14f,   0f, damp);
+            BlendBone(lHand, lHandRest,  4f, 0f, -6f, damp);
+            BlendBone(rHand, rHandRest, -6f + snip * 9f, 0f, 6f, damp);
+            BlendFingers(curlDeg: 44f, damp: damp);
 
-            BlendBone(lThigh, lThighRest, -2f, -2f, 0f, damp);
-            BlendBone(rThigh, rThighRest, -2f,  2f, 0f, damp);
-            BlendBone(lCalf,  lCalfRest,   4f,  0f, 0f, damp);
-            BlendBone(rCalf,  rCalfRest,   4f,  0f, 0f, damp);
-            BlendBone(lFoot,  lFootRest,   0f,  0f, 0f, damp);
-            BlendBone(rFoot,  rFootRest,   0f,  0f, 0f, damp);
+            BlendBone(lThigh, lThighRest, -1.5f, -2f, 0f, damp);
+            BlendBone(rThigh, rThighRest, -1.5f,  2f, 0f, damp);
+            BlendBone(lCalf,  lCalfRest,   3.0f,  0f, 0f, damp);
+            BlendBone(rCalf,  rCalfRest,   3.0f,  0f, 0f, damp);
+            BlendBone(lFoot,  lFootRest,   0f,    0f, 0f, damp);
+            BlendBone(rFoot,  rFootRest,   0f,    0f, 0f, damp);
         }
 
         void ApplyTeaPourOffer(float t, float damp)
         {
-            float offer = 0.5f + 0.5f * Mathf.Sin(t * 1.4f);
+            float offer = 0.5f + 0.5f * Mathf.Sin(t * 0.85f);
             BlendPelvis(new Vector3(0f, -0.44f, 0f), 10f + offer * 6f, 0f, 0f, damp);
             BlendBone(spine,  spineRest,  8f + offer * 6f, 0f, 0f, damp);
             BlendBone(spine1, spine1Rest, 5f, 0f, 0f, damp);
@@ -1549,8 +1588,8 @@ namespace ThatNight.ChapterOne
 
         void ApplyPopilPass(float t, float damp)
         {
-            // Seated elders passing the sacred Popil leaf-candle clockwise & wafting warm smoke inward
-            float waft = Mathf.Sin(t * 2.3f);
+            // Seated elders calmly passing the sacred Popil leaf-candle clockwise & wafting warm smoke inward
+            float waft = Mathf.Sin(t * 1.25f);
             BlendPelvis(new Vector3(0f, -0.44f, 0f), 6f, waft * 8f, 0f, damp);
             BlendBone(spine,  spineRest,  6f, waft * 6f, 0f, damp);
             BlendBone(spine1, spine1Rest, 4f, 0f, 0f, damp);
@@ -1572,23 +1611,101 @@ namespace ThatNight.ChapterOne
 
         void ApplyWristTieBless(float t, float damp)
         {
-            float tie = Mathf.Sin(t * 2.8f);
-            BlendPelvis(new Vector3(0f, -0.44f, 0f), 14f, 0f, 0f, damp);
-            BlendBone(spine,  spineRest,  10f, 0f, 0f, damp);
-            BlendBone(spine1, spine1Rest,  7f, 0f, 0f, damp);
-            BlendBone(spine2, spine2Rest,  5f, 0f, 0f, damp);
-            BlendBone(neck,   neckRest,   12f, 0f, 0f, damp);
-            ApplyHeadLook(14f, tie * 4f, damp);
+            // Kneeling attentively right beside Bride or Groom, calmly tying the crimson blessing thread around their wrist!
+            float tie = Mathf.Sin(t * 1.45f);
+            BlendPelvis(new Vector3(0f, -0.44f, 0f), 8f, 0f, 0f, damp);
+            BlendBone(spine,  spineRest,  7f, 0f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 5f, 0f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 4f, 0f, 0f, damp);
+            BlendBone(neck,   neckRest,   9f, 0f, 0f, damp);
+            ApplyHeadLook(12f, tie * 3f, damp);
 
-            BlendBone(lClavicle, lClavRest, -6f,  8f, -3f, damp);
-            BlendBone(rClavicle, rClavRest, -6f, -8f,  3f, damp);
-            BlendBone(lUpperArm, lUpperRest, -52f,  22f, -6f, damp);
-            BlendBone(rUpperArm, rUpperRest, -52f + tie * 5f, -22f, 6f, damp);
-            BlendBone(lForearm,  lForeRest,  -56f,  18f, 0f, damp);
-            BlendBone(rForearm,  rForeRest,  -58f - tie * 8f, -18f, 0f, damp);
-            BlendBone(lHand, lHandRest, 6f, 0f,  10f, damp);
-            BlendBone(rHand, rHandRest, 6f, 0f, -10f, damp);
-            BlendFingers(curlDeg: 34f, damp: damp);
+            BlendBone(lClavicle, lClavRest, -4f,  6f, -2f, damp);
+            BlendBone(rClavicle, rClavRest, -4f, -6f,  2f, damp);
+            // Both hands reach forward-downward right onto the couple's wrists resting over the bolster pillow (y ~ 0.44m)
+            BlendBone(lUpperArm, lUpperRest, -30f,             16f, -6f, damp);
+            BlendBone(rUpperArm, rUpperRest, -30f + tie * 5f, -16f,  6f, damp);
+            BlendBone(lForearm,  lForeRest,  -38f,             16f,  0f, damp);
+            BlendBone(rForearm,  rForeRest,  -40f - tie * 9f, -16f,  0f, damp);
+            BlendBone(lHand, lHandRest,  10f, 0f,  8f, damp);
+            BlendBone(rHand, rHandRest,  10f + tie * 7f, 0f, -8f, damp);
+            BlendFingers(curlDeg: 40f, damp: damp);
+            ApplyKneelingLegs(damp);
+        }
+
+        /// <summary>
+        /// Authentic Chong Dai receiving posture for Bride &amp; Groom seated on the ceremonial floor mat:
+        /// upright graceful torso with BOTH wrists gently extended forward resting over the gold wrist-tying pillow!
+        /// </summary>
+        void ApplyChongDaiReceive(float t, float damp)
+        {
+            float breath = Mathf.Sin(t * 1.5f * personalCadence);
+            BlendPelvis(new Vector3(0f, -0.44f + breath * 0.003f, 0f), 2f, 0f, 0f, damp);
+            BlendBone(spine,  spineRest,  2f + breath * 0.5f, 0f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 1.5f, 0f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 1.5f, 0f, 0f, damp);
+            BlendBone(neck,   neckRest,   5f, 0f, 0f, damp);
+            ApplyHeadLook(7f, 0f, damp);
+
+            BlendBone(lClavicle, lClavRest, -3f,  5f, -2f, damp);
+            BlendBone(rClavicle, rClavRest, -3f, -5f,  2f, damp);
+            // Forearms extend gracefully forward with palms open & wrists resting right on top of the bolster cushion!
+            BlendBone(lUpperArm, lUpperRest, -28f + breath * 1.0f,  10f, -6f, damp);
+            BlendBone(rUpperArm, rUpperRest, -28f + breath * 1.0f, -10f,  6f, damp);
+            BlendBone(lForearm,  lForeRest,  -30f,                  12f,  0f, damp);
+            BlendBone(rForearm,  rForeRest,  -30f,                 -12f,  0f, damp);
+            BlendBone(lHand, lHandRest,  10f, 0f, -8f, damp);
+            BlendBone(rHand, rHandRest,  10f, 0f,  8f, damp);
+            BlendFingers(curlDeg: 8f, damp: damp);
+            ApplyKneelingLegs(damp);
+        }
+
+        /// <summary>
+        /// Seated/kneeling family circle tossing Pka Sla blossoms gracefully toward Bride &amp; Groom in the center!
+        /// </summary>
+        void ApplyBlessingReachSeated(float t, float damp)
+        {
+            float toss = Mathf.Sin(t * 1.25f);
+            BlendPelvis(new Vector3(0f, -0.44f, 0f), 3f, toss * 4f, 0f, damp);
+            BlendBone(spine,  spineRest,  3f, toss * 3f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 2f, 0f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 2f, 0f, 0f, damp);
+            BlendBone(neck,   neckRest,   2f, toss * 4f, 0f, damp);
+            ApplyHeadLook(2f, toss * 5f, damp);
+
+            BlendBone(lClavicle, lClavRest, -3f,  5f, -3f, damp);
+            BlendBone(rClavicle, rClavRest, -4f, -5f,  3f, damp);
+            BlendBone(lUpperArm, lUpperRest, -32f + toss * 8f,   14f, -8f, damp);
+            BlendBone(rUpperArm, rUpperRest, -52f - toss * 14f, -14f,  8f, damp);
+            BlendBone(lForearm,  lForeRest,  -48f + toss * 8f,   10f,  0f, damp);
+            BlendBone(rForearm,  rForeRest,  -44f - toss * 16f, -10f,  0f, damp);
+            BlendBone(lHand, lHandRest,  2f, 0f, 0f, damp);
+            BlendBone(rHand, rHandRest, -10f - toss * 10f, 0f, 0f, damp);
+            BlendFingers(curlDeg: 6f, damp: damp);
+            ApplyKneelingLegs(damp);
+        }
+
+        /// <summary>Seated/kneeling family circle warmly clapping &amp; cheering during Tong Sbai.</summary>
+        void ApplyClapCheerSeated(float t, float damp)
+        {
+            float clap = Mathf.Sin(t * 4.2f);
+            float meet = Mathf.Clamp01(clap);
+            BlendPelvis(new Vector3(0f, -0.44f, 0f), 2f, Mathf.Sin(t * 1.4f) * 3f, 0f, damp);
+            BlendBone(spine,  spineRest,  2f, 0f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 1.5f, 0f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 1f, 0f, 0f, damp);
+            BlendBone(neck,   neckRest,  -2f, 0f, 0f, damp);
+            ApplyHeadLook(-2f, Mathf.Sin(t * 1.2f) * 6f, damp);
+
+            BlendBone(lClavicle, lClavRest, -3f,  5f, -3f, damp);
+            BlendBone(rClavicle, rClavRest, -3f, -5f,  3f, damp);
+            BlendBone(lUpperArm, lUpperRest, -36f,  20f + meet * 10f, -8f, damp);
+            BlendBone(rUpperArm, rUpperRest, -36f, -20f - meet * 10f,  8f, damp);
+            BlendBone(lForearm,  lForeRest,  -68f,  26f + meet * 10f,  0f, damp);
+            BlendBone(rForearm,  rForeRest,  -68f, -26f - meet * 10f,  0f, damp);
+            BlendBone(lHand, lHandRest,  0f, 0f, -8f, damp);
+            BlendBone(rHand, rHandRest,  0f, 0f,  8f, damp);
+            BlendFingers(curlDeg: 4f, damp: damp);
             ApplyKneelingLegs(damp);
         }
 
@@ -1854,7 +1971,9 @@ namespace ThatNight.ChapterOne
             bool isSeatedOrKneel = mode == KhmerAnimMode.SeatedChairCalm || mode == KhmerAnimMode.SeatedDining
                                 || mode == KhmerAnimMode.KneelSampeah || mode == KhmerAnimMode.TeaPourOffer
                                 || mode == KhmerAnimMode.PopilPass || mode == KhmerAnimMode.WristTieBless
-                                || mode == KhmerAnimMode.JumpLeap || mode == KhmerAnimMode.SprintRun;
+                                || mode == KhmerAnimMode.ChongDaiReceive || mode == KhmerAnimMode.BlessingReachSeated
+                                || mode == KhmerAnimMode.ClapCheerSeated || mode == KhmerAnimMode.JumpLeap
+                                || mode == KhmerAnimMode.SprintRun;
             if (isSeatedOrKneel) return;
 
             bool isWalkMode = mode == KhmerAnimMode.WalkNatural || mode == KhmerAnimMode.CarryTrayWalk

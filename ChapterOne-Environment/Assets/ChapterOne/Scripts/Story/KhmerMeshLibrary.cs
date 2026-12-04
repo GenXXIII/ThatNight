@@ -211,51 +211,6 @@ namespace ThatNight.ChapterOne
             return mesh;
         });
 
-        /// <summary>Accordion-pleated royal golden silk Sbai drape hanging gracefully down Bride's left side/back (matches Photos 1 & 2!).</summary>
-        public static Mesh SculptedPleatedSbaiDrape() => GetOrBuild("Khmer_PleatedSbaiDrape", () =>
-        {
-            var mesh = new Mesh();
-            const int pleats = 24;
-            const float halfW = 0.092f;
-            const float thick = 0.003f;
-            var verts = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            var tris = new List<int>();
-
-            for (int side = 0; side < 2; side++)
-            {
-                int baseIdx = verts.Count;
-                float nSign = side == 0 ? 1f : -1f;
-                for (int i = 0; i <= pleats; i++)
-                {
-                    float t = i / (float)pleats;
-                    // Smooth drape from left shoulder (-0.125, +0.195, -0.015) cascading gracefully down left side/back (-0.195, -0.68, -0.145)
-                    float pleatZig = (i % 2 == 0 ? 1f : -1f) * 0.011f * Mathf.Sin(t * Mathf.PI * 0.9f + 0.2f);
-                    float x = Mathf.Lerp(-0.125f, -0.195f, t) - Mathf.Sin(t * Mathf.PI) * 0.016f;
-                    float y = Mathf.Lerp( 0.195f, -0.680f, t);
-                    float z = Mathf.Lerp(-0.015f, -0.145f, t) + pleatZig;
-                    float w = halfW * Mathf.Lerp(0.76f, 1.18f, t);
-
-                    Vector3 leftEdge  = new(x - 0.025f, y, z - w * 0.55f + nSign * thick);
-                    Vector3 rightEdge = new(x + 0.025f, y, z + w * 0.55f + nSign * thick);
-                    verts.Add(leftEdge);
-                    verts.Add(rightEdge);
-                    uvs.Add(new Vector2(0f, t));
-                    uvs.Add(new Vector2(1f, t));
-                }
-                for (int i = 0; i < pleats; i++)
-                {
-                    int a = baseIdx + i * 2, b = a + 1, c = a + 2, d = a + 3;
-                    if (side == 0) { tris.Add(a); tris.Add(b); tris.Add(c); tris.Add(b); tris.Add(d); tris.Add(c); }
-                    else           { tris.Add(a); tris.Add(c); tris.Add(b); tris.Add(b); tris.Add(c); tris.Add(d); }
-                }
-            }
-            mesh.SetVertices(verts);
-            mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(tris, 0);
-            return mesh;
-        });
-
         /// <summary>Ornate sculpted curved Golden Ceremonial Khmer Sword (Dav / Preah Khan) in filigree scabbard (matches Photo 1!).</summary>
         public static Mesh SculptedKhmerDavScabbard() => GetOrBuild("Khmer_DavScabbard", () =>
         {

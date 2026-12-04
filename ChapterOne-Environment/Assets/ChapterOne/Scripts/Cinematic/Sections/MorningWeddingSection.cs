@@ -347,105 +347,97 @@ namespace ThatNight.ChapterOne.Cinematic
             cast.SnapAllPosesImmediate();
 
             // =====================================================================
-            // HAE KON KOMLOS — CAMERA 1: TOP EDGE (HIGH BEZIER CRANE SWEEP OVER CURVED HILLROAD)
+            // HAE KON KOMLOS — CAMERA 1: TOP EDGE (SLOW CALM CRANE SWEEP OVER CURVED HILLROAD)
             // =====================================================================
             ctx.SetBanner("6:15 AM  ·  MORNING CEREMONY", "HAE KON KOMLOS — Groom's Procession",
                 "Eighty relatives bearing ceremonial gifts wind up the mountain road behind the groom.");
             ctx.Audio.PlayPhlengKar(0.36f);
             ctx.Audio.PlayCrowdAmbience(0.16f);
-            if (ctx.Narrative) ctx.Narrative.PlaySequence(ChapterOneNarrative.WeddingCinematic_MorningProcession());
 
-            Vector3 topP0 = new( 5.4f, SiteLayout.HillElevation + 9.2f, SiteLayout.RoofFront - 1.0f);
-            Vector3 topP1 = new( 1.2f, SiteLayout.HillElevation + 8.0f, SiteLayout.RoofFront - 1.6f);
-            Vector3 topP2 = new(-3.2f, SiteLayout.HillElevation + 6.9f, SiteLayout.RoofFront - 1.2f);
-            Vector2 midRoad = SiteLayout.RoadCenter(0.74f);
-            Vector2 nearRoad = SiteLayout.RoadCenter(0.90f);
+            Vector3 topP0 = new( 3.2f, SiteLayout.HillElevation + 8.6f, SiteLayout.RoofFront - 1.2f);
+            Vector3 topP1 = new( 0.8f, SiteLayout.HillElevation + 8.0f, SiteLayout.RoofFront - 1.5f);
+            Vector3 topP2 = new(-1.6f, SiteLayout.HillElevation + 7.4f, SiteLayout.RoofFront - 1.3f);
+            Vector2 midRoad = SiteLayout.RoadCenter(0.76f);
+            Vector2 nearRoad = SiteLayout.RoadCenter(0.88f);
             Vector3 topLookA = new(midRoad.x, SiteLayout.HillHeight(midRoad.x, midRoad.y) + 1.0f, midRoad.y);
             Vector3 topLookB = new(nearRoad.x, SiteLayout.HillHeight(nearRoad.x, nearRoad.y) + 1.1f, nearRoad.y);
 
-            yield return ctx.RunShot("S01_HaeKonKomlos_TopEdge", 4.6f, (u, dt) =>
+            yield return ctx.RunShot("S01_HaeKonKomlos_TopEdge", 5.6f, (u, dt) =>
             {
-                float curS = groomStartS + u * 4.8f; // ~1.04 m/s natural human walking pace!
+                float curS = groomStartS + u * 3.8f; // Calm dignified ~0.68 m/s ceremonial walk!
                 UpdateProcessionOnRoad(curS);
                 float e = CinematicCameraRig.CinemaEase(u, 0.22f);
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(topP0, topP1, topP2, e);
                 Vector3 look = Vector3.Lerp(topLookA, topLookB, e);
-                cam.SetLens(Mathf.Lerp(24f, 28f, e), focusDist: 20f, focusRange: 40f, bokehStrength: 0f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.008f, rollAmp: 0.16f);
-            }, fadeInDur: 0.75f, fadeOutDur: 0f);
+                cam.SetLens(Mathf.Lerp(25f, 27f, e), focusDist: 20f, focusRange: 40f, bokehStrength: 0f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.005f, rollAmp: 0.10f);
+            }, fadeInDur: 0.20f, fadeOutDur: 0f);
 
             // =====================================================================
-            // HAE KON KOMLOS — CAMERA 2: LEFT EDGE (HIGH-CLEARANCE OPEN WEST FLANK TRACK)
+            // HAE KON KOMLOS — CAMERA 2: LEFT EDGE (SLOW CALM WEST FLANK TRACK)
             // =====================================================================
-            ctx.Audio.PlayFootsteps(0.30f);
-            yield return ctx.RunShot("S02_HaeKonKomlos_LeftEdge", 4.0f, (u, dt) =>
+            ctx.Audio.PlayFootsteps(0.24f);
+            yield return ctx.RunShot("S02_HaeKonKomlos_LeftEdge", 5.0f, (u, dt) =>
             {
-                float curS = groomStartS + 4.8f + u * 4.2f; // ~1.05 m/s natural walking pace!
+                float curS = groomStartS + 3.8f + u * 3.4f; // Calm ~0.68 m/s walk!
                 UpdateProcessionOnRoad(curS);
-                float e = CinematicCameraRig.CinemaEase(u, 0.14f);
-                Vector3 anchor = CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS - Mathf.Lerp(5.8f, 0.4f, e), out Vector3 fwd);
+                float e = CinematicCameraRig.CinemaEase(u, 0.16f);
+                Vector3 anchor = CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS - Mathf.Lerp(4.2f, 1.4f, e), out Vector3 fwd);
                 Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
-                float lat = Mathf.Lerp(5.10f, 4.15f, e);
+                float lat = Mathf.Lerp(4.70f, 4.25f, e);
                 Vector3 eye = anchor - right * lat;
                 float roadY = SiteLayout.HillHeight(anchor.x, anchor.z);
                 float eyeTerrainY = SiteLayout.HillHeight(eye.x, eye.z);
-                eye.y = Mathf.Max(roadY + Mathf.Lerp(2.45f, 1.95f, e), eyeTerrainY + 1.55f);
-                Vector3 lookAnchor = CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS - Mathf.Lerp(13.5f, 4.2f, e), out _);
-                Vector3 look = new(lookAnchor.x, SiteLayout.HillHeight(lookAnchor.x, lookAnchor.z) + 1.28f, lookAnchor.z);
-                cam.SetLensTrack(Mathf.Lerp(36f, 44f, e), eye, look, focusRange: 8.5f, bokehStrength: 0.22f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.010f, rollAmp: 0.20f);
+                eye.y = Mathf.Max(roadY + Mathf.Lerp(2.25f, 2.05f, e), eyeTerrainY + 1.55f);
+                Vector3 lookAnchor = CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS - Mathf.Lerp(10.5f, 5.5f, e), out _);
+                Vector3 look = new(lookAnchor.x, SiteLayout.HillHeight(lookAnchor.x, lookAnchor.z) + 1.24f, lookAnchor.z);
+                cam.SetLensTrack(Mathf.Lerp(38f, 42f, e), eye, look, focusRange: 8.5f, bokehStrength: 0.22f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.006f, rollAmp: 0.12f);
             });
 
             // =====================================================================
-            // HAE KON KOMLOS — CAMERA 3: FRONT (HERO RISING STEADICAM PULLBACK)
+            // HAE KON KOMLOS — CAMERA 3: FRONT (SLOW CALM HERO PULLBACK)
             // =====================================================================
-            yield return ctx.RunShot("S03_HaeKonKomlos_Front", 4.0f, (u, dt) =>
+            yield return ctx.RunShot("S03_HaeKonKomlos_Front", 5.0f, (u, dt) =>
             {
-                float curS = groomStartS + 9.0f + u * 4.2f; // ~1.05 m/s natural walking pace!
+                float curS = groomStartS + 7.2f + u * 3.4f; // Calm ~0.68 m/s walk!
                 UpdateProcessionOnRoad(curS);
-                float e = CinematicCameraRig.CinemaEase(u, 0.16f);
+                float e = CinematicCameraRig.CinemaEase(u, 0.18f);
                 Vector3 gPos = cast.Groom ? cast.Groom.transform.position : CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS, out _);
                 Vector3 gFwd = cast.Groom ? cast.Groom.transform.forward : Vector3.forward;
                 Vector3 gRight = Vector3.Cross(Vector3.up, gFwd).normalized;
-                Vector3 eye = gPos + gFwd * Mathf.Lerp(5.35f, 4.05f, e) + gRight * Mathf.Lerp(0.62f, -0.46f, e);
+                Vector3 eye = gPos + gFwd * Mathf.Lerp(4.95f, 4.35f, e) + gRight * Mathf.Lerp(0.32f, -0.22f, e);
                 float eyeGroundY = SiteLayout.HillHeight(eye.x, eye.z);
-                eye.y = Mathf.Max(gPos.y + Mathf.Lerp(1.42f, 1.88f, e), eyeGroundY + 1.38f);
-                Vector3 look = gPos + Vector3.up * Mathf.Lerp(1.30f, 1.44f, e);
-                cam.SetLensTrack(Mathf.Lerp(36f, 44f, e), eye, look, focusRange: 4.4f, bokehStrength: 0.28f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.010f, rollAmp: 0.18f);
-            }, fadeInDur: 0f, fadeOutDur: 0.36f);
+                eye.y = Mathf.Max(gPos.y + Mathf.Lerp(1.52f, 1.72f, e), eyeGroundY + 1.42f);
+                Vector3 look = gPos + Vector3.up * Mathf.Lerp(1.34f, 1.40f, e);
+                cam.SetLensTrack(Mathf.Lerp(38f, 42f, e), eye, look, focusRange: 4.4f, bokehStrength: 0.28f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.006f, rollAmp: 0.12f);
+            }, fadeInDur: 0f, fadeOutDur: 0.14f);
 
             // =====================================================================
-            // ACT II — SLOW REGAL STAIR DESCENT ON EXACT L-SHAPED STAIRCASE (ZERO CLIPPING INSIDE STAIRS!)
+            // ACT II — SLOW SYNCED STAIR DESCENT ON EXACT CONTINUOUS STAIR LINE (ZERO STEP-SNAPPING!)
             // =====================================================================
             var subBrides = new List<KhmerHumanAnimator>(3);
-            float SafeStairY(Vector3 samplePos, float splineY)
-            {
-                float hitY = CinematicCameraRig.StairOrHouseHeightAt(samplePos.x, samplePos.z, maxY: splineY + 0.55f, fallbackY: splineY);
-                // Strictly clamp to the real tread envelope [splineY - 0.10, splineY + 0.12] so NO walker can ever fall inside the stairs!
-                return Mathf.Clamp(hitY, splineY - 0.10f, splineY + 0.12f) + 0.02f;
-            }
 
             void UpdateStairWalkers(float brideU, float time)
             {
+                // Use the exact continuous diagonal spline elevation directly (ZERO discrete -0.22m raycast cliff drops!)
+                // so body descent stays 100% smoothly synced 1:1 with leg step cadence!
                 Vector3 bp = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, brideU, out Vector3 bDir);
                 Vector3 bRight = Vector3.Cross(Vector3.up, bDir).normalized;
-                // Keep Bride & Mother snugly INSIDE the 1.10m stair width (±0.18m max — ZERO clipping into wooden railings or steps!)
-                Vector3 bridePos = bp + bRight * 0.16f;
-                bridePos.y = SafeStairY(bridePos, bp.y);
+                Vector3 bridePos = new(bp.x + bRight.x * 0.16f, bp.y + 0.01f, bp.z + bRight.z * 0.16f);
 
                 float mU = Mathf.Clamp01(brideU - 0.032f);
                 Vector3 mpRaw = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, mU, out Vector3 mDir);
                 Vector3 mRight = Vector3.Cross(Vector3.up, mDir).normalized;
-                Vector3 motherPos = mpRaw - mRight * 0.20f;
-                motherPos.y = SafeStairY(motherPos, mpRaw.y);
+                Vector3 motherPos = new(mpRaw.x - mRight.x * 0.20f, mpRaw.y + 0.01f, mpRaw.z - mRight.z * 0.20f);
 
                 // Shared stable world midpoint right between Bride's left hand & Mother's right hand (palm-to-palm clasp!)
-                Vector3 handMid = 0.5f * (bridePos + motherPos) + Vector3.up * 0.85f + bDir * 0.02f + Vector3.up * Mathf.Sin(time * 1.9f) * 0.010f;
+                Vector3 handMid = 0.5f * (bridePos + motherPos) + Vector3.up * 0.85f + bDir * 0.02f + Vector3.up * Mathf.Sin(time * 1.4f) * 0.008f;
 
                 if (cast.Bride)
                 {
-                    cast.Bride.mode = brideU < 0.90f ? KhmerAnimMode.WalkStairsDown : KhmerAnimMode.WalkNatural;
+                    cast.Bride.mode = brideU < 0.91f ? KhmerAnimMode.WalkStairsDown : KhmerAnimMode.WalkNatural;
                     cast.Bride.holdLeftHandTarget = null;
                     cast.Bride.holdRightHandTarget = null;
                     cast.Bride.holdRightHandWorldPos = null;
@@ -455,7 +447,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
                 if (cast.Mother)
                 {
-                    cast.Mother.mode = mU < 0.90f ? KhmerAnimMode.WalkStairsDown : KhmerAnimMode.WalkNatural;
+                    cast.Mother.mode = mU < 0.91f ? KhmerAnimMode.WalkStairsDown : KhmerAnimMode.WalkNatural;
                     cast.Mother.holdLeftHandTarget = null;
                     cast.Mother.holdRightHandTarget = null;
                     cast.Mother.holdLeftHandWorldPos = null;
@@ -463,14 +455,14 @@ namespace ThatNight.ChapterOne.Cinematic
                     cast.Mother.transform.SetPositionAndRotation(motherPos, Quaternion.LookRotation(mDir));
                 }
 
-                // 3 Sub-Brides walk cleanly SINGLE-FILE down the exact verified staircase centerline (ZERO clipping inside stairs!)
+                // 3 Sub-Brides walk smoothly SINGLE-FILE down the exact verified continuous staircase centerline
                 float[] lagU = { 0.15f, 0.28f, 0.41f };
                 for (int k = 0; k < subBrides.Count; k++)
                 {
                     float sU = Mathf.Clamp01(brideU - lagU[k]);
                     Vector3 sp = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, sU, out Vector3 sDir);
-                    sp.y = SafeStairY(sp, sp.y);
-                    subBrides[k].mode = sU > 0.01f && sU < 0.90f ? KhmerAnimMode.WalkStairsDown : KhmerAnimMode.WalkNatural;
+                    sp.y += 0.01f;
+                    subBrides[k].mode = sU > 0.01f && sU < 0.91f ? KhmerAnimMode.WalkStairsDown : KhmerAnimMode.WalkNatural;
                     subBrides[k].transform.SetPositionAndRotation(sp, Quaternion.LookRotation(sDir));
                 }
             }
@@ -555,80 +547,81 @@ namespace ThatNight.ChapterOne.Cinematic
                 UpdateStairWalkers(0.56f, Time.time);
             });
 
-            // SHOT 04 — SLOW REGAL CLOSE-UP ON BRIDE'S LEGS WALKING DOWN STAIRS (UNOBSTRUCTED OPEN-FRONT STAIR VIEW!)
-            ctx.Audio.PlayFootsteps(0.22f);
-            yield return ctx.RunShot("S04_BrideStairs_LegsCloseUp", 3.3f, (u, dt) =>
+            // SHOT 04 — ROCK-STEADY COURTYARD TELEPHOTO CLOSE-UP ON BRIDE'S STEPPING FEET & GOLDEN SAMPOT
+            // Fixed constant courtyard camera height & smooth fixed linear look target — NEVER dips step-by-step!
+            ctx.Audio.PlayFootsteps(0.20f);
+            Vector3 s4P0 = new(-2.45f, SiteLayout.HillElevation + 0.58f, 8.35f);
+            Vector3 s4P1 = new(-2.52f, SiteLayout.HillElevation + 0.58f, 8.05f);
+            Vector3 s4LookA = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, 0.66f, out _) + Vector3.up * 0.36f;
+            Vector3 s4LookB = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, 0.82f, out _) + Vector3.up * 0.36f;
+            yield return ctx.RunShot("S04_BrideStairs_LegsCloseUp", 4.6f, (u, dt) =>
             {
-                // Slow regal stair walk down the open lower flight (0.56 -> 0.74 along real lower treads!)
-                float bU = Mathf.Lerp(0.56f, 0.74f, u);
+                // Slow stately descent along the open lower steps (0.66 -> 0.82 over 4.6s)
+                float bU = Mathf.Lerp(0.66f, 0.82f, u);
                 UpdateStairWalkers(bU, Time.time);
-                Vector3 bp = cast.Bride ? cast.Bride.transform.position : HouseStairPath[9];
-                Vector3 bDir = cast.Bride ? cast.Bride.transform.forward : Vector3.left;
-                // Positioned cleanly inside the open foot of the lower staircase looking gently up at her stepping feet & golden Sampot!
-                Vector3 eye = bp + bDir * Mathf.Lerp(1.75f, 1.50f, u) - Vector3.up * 0.14f;
-                eye.y = Mathf.Max(eye.y, SiteLayout.HillElevation + 0.34f);
-                Vector3 look = bp + Vector3.up * 0.36f;
-                cam.SetLensTrack(52f, eye, look, focusRange: 1.35f, bokehStrength: 0.40f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.005f, rollAmp: 0.14f);
-            }, fadeInDur: 0.36f, fadeOutDur: 0f);
+                float e = CinematicCameraRig.CinemaEase(u, 0.16f);
+                Vector3 eye = Vector3.Lerp(s4P0, s4P1, e);
+                Vector3 look = Vector3.Lerp(s4LookA, s4LookB, e);
+                cam.SetLensTrack(Mathf.Lerp(62f, 66f, e), eye, look, focusRange: 2.0f, bokehStrength: 0.40f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.002f, rollAmp: 0.05f);
+            }, fadeInDur: 0.14f, fadeOutDur: 0f);
 
-            // SHOT 05 — EMOTIONAL PORTRAIT CLOSE-UP ON GROOM'S FACE WATCHING HER (85mm -> 92mm)
-            yield return ctx.RunShot("S05_GroomWatching_FaceCloseUp", 2.6f, (u, dt) =>
+            // SHOT 05 — CALM EMOTIONAL PORTRAIT CLOSE-UP ON GROOM'S FACE WATCHING HER
+            yield return ctx.RunShot("S05_GroomWatching_FaceCloseUp", 3.4f, (u, dt) =>
             {
-                UpdateStairWalkers(Mathf.Lerp(0.74f, 0.80f, u), Time.time);
+                UpdateStairWalkers(Mathf.Lerp(0.82f, 0.85f, u), Time.time);
                 Vector3 gPos = cast.Groom ? cast.Groom.transform.position : new Vector3(0f, 20.90f, WaitingGroomZ);
                 Vector3 gFwd = cast.Groom ? cast.Groom.transform.forward : Vector3.forward;
                 Vector3 gRight = Vector3.Cross(Vector3.up, gFwd).normalized;
                 Vector3 gHead = (cast.Groom && cast.Groom.HeadBone) ? cast.Groom.HeadBone.position : gPos + Vector3.up * 1.56f;
-                float e = CinematicCameraRig.CinemaEase(u, 0.20f);
-                Vector3 p0 = gPos + gFwd * 1.52f + gRight * 0.40f; p0.y = gHead.y - 0.04f;
-                Vector3 p1 = gPos + gFwd * 1.34f + gRight * 0.24f; p1.y = gHead.y - 0.02f;
-                Vector3 p2 = gPos + gFwd * 1.16f + gRight * 0.14f; p2.y = gHead.y - 0.01f;
+                float e = CinematicCameraRig.CinemaEase(u, 0.22f);
+                Vector3 p0 = gPos + gFwd * 1.48f + gRight * 0.28f; p0.y = gHead.y - 0.02f;
+                Vector3 p1 = gPos + gFwd * 1.38f + gRight * 0.20f; p1.y = gHead.y - 0.01f;
+                Vector3 p2 = gPos + gFwd * 1.30f + gRight * 0.14f; p2.y = gHead.y - 0.01f;
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(p0, p1, p2, e);
-                Vector3 look = gHead + Vector3.up * 0.02f;
-                cam.SetLensTrack(Mathf.Lerp(82f, 92f, e), eye, look, focusRange: 0.85f, bokehStrength: 0.56f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.004f, rollAmp: 0.12f);
+                Vector3 look = gHead + Vector3.up * 0.01f;
+                cam.SetLensTrack(Mathf.Lerp(82f, 86f, e), eye, look, focusRange: 0.90f, bokehStrength: 0.54f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.002f, rollAmp: 0.06f);
             });
 
-            // SHOT 06 — CURVED BEZIER CRANE-DOWN REVEAL: BRIDE + MOTHER (HOLDING HAND) + 3 SUB-BRIDES ON L-STAIRCASE!
-            Vector3 stP0 = new(-2.55f, 23.80f,  9.20f);
-            Vector3 stP1 = new(-3.15f, 23.00f,  7.70f);
-            Vector3 stP2 = new(-2.30f, 22.30f,  6.20f);
-            yield return ctx.RunShot("S06_BrideWalkingDownStairs_Full", 3.9f, (u, dt) =>
+            // SHOT 06 — ROCK-STEADY LEVEL COURTYARD TRACKING SHOT (NEVER DIPS OR GOES DOWN THE STAIRS!)
+            // Constant courtyard height (HillElevation + 1.50) & ultra-slow smooth horizontal glide + smooth fixed look target!
+            Vector3 stP0 = new(-3.65f, SiteLayout.HillElevation + 1.50f, 7.60f);
+            Vector3 stP1 = new(-3.10f, SiteLayout.HillElevation + 1.50f, 6.75f);
+            Vector3 stP2 = new(-2.45f, SiteLayout.HillElevation + 1.50f, 6.00f);
+            Vector3 s6LookA = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, 0.74f, out _) + Vector3.up * 1.24f;
+            Vector3 s6LookB = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, 0.97f, out _) + Vector3.up * 1.24f;
+            yield return ctx.RunShot("S06_BrideWalkingDownStairs_Full", 5.4f, (u, dt) =>
             {
-                // Continues smoothly down the real lower steps onto the red carpet (0.76 -> 0.99!)
-                float bU = Mathf.Lerp(0.76f, 0.99f, u);
+                float bU = Mathf.Lerp(0.74f, 0.97f, u);
                 UpdateStairWalkers(bU, Time.time);
-                float e = CinematicCameraRig.CinemaEase(u, 0.15f);
+                float e = CinematicCameraRig.CinemaEase(u, 0.18f);
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(stP0, stP1, stP2, e);
-                Vector3 focus = cast.Bride ? cast.Bride.transform.position + Vector3.up * 1.24f : HouseStairPath[10];
-                cam.SetLensTrack(Mathf.Lerp(34f, 40f, e), eye, focus, focusRange: 4.5f, bokehStrength: 0.22f);
-                cam.SetCinemaPose(eye, focus, Time.time, swayAmp: 0.009f, rollAmp: 0.18f);
+                Vector3 focus = Vector3.Lerp(s6LookA, s6LookB, e);
+                cam.SetLensTrack(Mathf.Lerp(38f, 41f, e), eye, focus, focusRange: 5.0f, bokehStrength: 0.20f);
+                cam.SetCinemaPose(eye, focus, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
             });
 
-            // SHOT 07 — BRIDE WALKING FORWARD ON RED CARPET (MOTHER HOLDING HAND BESIDE + 3 SUB-BRIDES BEHIND!)
-            // Starts cleanly clear of the bottom stair post (leadZ = 6.80 -> 5.00) so all 3 Sub-Brides walk unobstructed!
+            // SHOT 07 — SLOW STATELY LEADING STEADICAM PULLBACK DOWN THE SUNLIT RED CARPET
             stairFillGo.SetActive(false);
             ctx.HideBanner();
             StageAndUpdateBridalWalkParty(cast, 6.80f, stageFlankingGuests: true, time: Time.time);
             cast.SnapAllPosesImmediate();
 
-            yield return ctx.RunShot("S07_BrideWalk_Anchor1", 3.2f, (u, dt) =>
+            yield return ctx.RunShot("S07_BrideWalk_Anchor1", 4.2f, (u, dt) =>
             {
-                // Slow graceful Khmer bridal stride (~0.75 m/s)
-                float leadZ = Mathf.Lerp(6.80f, 5.00f, u);
+                float leadZ = Mathf.Lerp(6.80f, 4.70f, u); // Calm stately ~0.50 m/s bridal walk!
                 StageAndUpdateBridalWalkParty(cast, leadZ, stageFlankingGuests: false, time: Time.time);
-                float e = CinematicCameraRig.CinemaEase(u, 0.12f);
+                float e = CinematicCameraRig.CinemaEase(u, 0.16f);
                 float gy = CinematicCameraRig.GroundHeightAt(0f, leadZ, SiteLayout.HillElevation);
-                // Fluid 3/4 front-right Steadicam glide showing Bride, Mother holding her hand beside her, AND 3 Sub-Brides behind!
                 Vector3 eye = new(
-                    Mathf.Lerp(-1.65f, -1.15f, e),
-                    gy + Mathf.Lerp(1.52f, 1.44f, e),
-                    leadZ - Mathf.Lerp(3.65f, 3.15f, e));
-                Vector3 look = new(0.05f, gy + 1.32f, leadZ + 0.35f);
-                cam.SetLensTrack(Mathf.Lerp(40f, 46f, e), eye, look, focusRange: 3.4f, bokehStrength: 0.32f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.010f, rollAmp: 0.20f);
-            }, fadeInDur: 0f, fadeOutDur: 0.24f);
+                    Mathf.Lerp(-1.10f, -0.68f, e),
+                    gy + 1.46f,
+                    leadZ - Mathf.Lerp(3.35f, 3.10f, e));
+                Vector3 look = new(0.02f, gy + 1.34f, leadZ + 0.25f);
+                cam.SetLensTrack(Mathf.Lerp(42f, 45f, e), eye, look, focusRange: 3.4f, bokehStrength: 0.30f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.005f, rollAmp: 0.09f);
+            }, fadeInDur: 0f, fadeOutDur: 0.12f);
 
             cast.SetHouseFrontDoorsOpen(false);
         }

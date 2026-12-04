@@ -362,6 +362,7 @@ namespace ThatNight.ChapterOne.Cinematic
             spawnedCore.Clear();
 
             if (Groom) Object.Destroy(Groom);
+            if (GroomNpc) KhmerRoyalGarmentBuilder.RemoveExistingGarments(GroomNpc.transform);
             foreach (var (go, prev) in reactivatedGroomChildren) if (go) go.SetActive(prev);
             reactivatedGroomChildren.Clear();
             if (GroomNpc) GroomNpc.enabled = groomPrevEnabled;

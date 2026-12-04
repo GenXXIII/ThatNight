@@ -140,10 +140,17 @@ namespace ThatNight.ChapterOne.Cinematic
                 DurationScale = captureReviewFrames ? 0.16f : 1.0f
             };
 
+            bool prevSubtitles = director.narrative ? director.narrative.ShowSubtitles : true;
             try
             {
+                // Pure visual & musical opening cinematic: nobody speaks / ZERO subtitles displayed!
+                if (director.narrative)
+                {
+                    director.narrative.ShowSubtitles = false;
+                    director.narrative.StopAllCoroutines();
+                }
                 if (director.ambience) director.ambience.SetScene(AmbienceScene.Silent);
-                yield return ctx.FadeToBlack(0.75f);
+                yield return ctx.FadeToBlack(0.26f);
 
                 var morning  = new MorningWeddingSection();
                 var montage  = new WeddingMontageSection();
@@ -155,6 +162,7 @@ namespace ThatNight.ChapterOne.Cinematic
             }
             finally
             {
+                if (director.narrative) director.narrative.ShowSubtitles = prevSubtitles;
                 audioRig.HardSilenceAll();
                 audioRig.Dispose();
                 cast.Dispose();

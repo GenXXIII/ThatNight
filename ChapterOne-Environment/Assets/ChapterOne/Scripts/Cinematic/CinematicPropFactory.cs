@@ -148,14 +148,16 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             var go = new GameObject("Khmer Jerng Pean");
             go.transform.SetParent(holder, false);
-            go.transform.localPosition = new Vector3(0f, 0.96f, 0.34f);
+            // Held proudly close at solar-plexus height; wrists sit behind & UNDERNEATH the golden lotus bowl belly
+            // so open palms cradle straight upward from below (never touching the banana-leaf spire!)
+            go.transform.localPosition = new Vector3(0f, 0.99f, 0.27f);
             go.transform.localScale = Vector3.one * 0.78f;
             AddMeshPart(go.transform, "LotusBowl",  Vector3.zero, Vector3.one, BrightGold, KhmerMeshLibrary.SculptedJerngPeanBowl());
             AddMeshPart(go.transform, "BaiseyCone", new Vector3(0f, 0.03f, 0f), new Vector3(0.95f, 1.05f, 0.95f), BananaLeaf, KhmerMeshLibrary.SculptedBaiseySpire());
             AddMeshPart(go.transform, "JasmineRing", new Vector3(0f, 0.075f, 0f), new Vector3(1.85f, 1.45f, 1.85f), Jasmine, KhmerMeshLibrary.SculptedJasmineGarland());
             AddPart(go.transform, "MarigoldTop", new Vector3(0f, 0.32f, 0f), new Vector3(0.085f, 0.085f, 0.085f), Marigold, PrimitiveType.Sphere);
             AddPart(go.transform, "LotusAccent", new Vector3(0f, 0.16f, 0.105f), new Vector3(0.068f, 0.068f, 0.068f), LotusPink, PrimitiveType.Sphere);
-            AttachGripHandles(go.transform, new Vector3(-0.155f, 0.008f, -0.020f), new Vector3(0.155f, 0.008f, -0.020f));
+            AttachGripHandles(go.transform, new Vector3(-0.130f, -0.095f, -0.105f), new Vector3(0.130f, -0.095f, -0.105f));
             AllCreated.Add(go);
             return go;
         }
@@ -164,7 +166,7 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             var go = new GameObject("Khmer Ceremonial Pka Sla");
             go.transform.SetParent(holder, false);
-            go.transform.localPosition = new Vector3(0f, 1.05f, 0.34f);
+            go.transform.localPosition = new Vector3(0f, 1.02f, 0.29f);
             AddMeshPart(go.transform, "BrassVase", Vector3.zero, Vector3.one, BrightGold, KhmerMeshLibrary.SculptedPkaVase());
             AddMeshPart(go.transform, "SilkRibbon", new Vector3(0f, 0.045f, 0f), new Vector3(0.75f, 1.15f, 0.75f), CrimsonSilk, KhmerMeshLibrary.SculptedJasmineGarland());
             AddMeshPart(go.transform, "LeafCrown", new Vector3(0f, 0.18f, 0f), new Vector3(0.88f, 1.10f, 0.88f), BananaLeaf, KhmerMeshLibrary.SculptedBaiseySpire());
@@ -175,7 +177,7 @@ namespace ThatNight.ChapterOne.Cinematic
             sR.localRotation = Quaternion.Euler(0f, 0f, -26f);
             AddPart(go.transform, "PkaSprayF",   new Vector3(0f, 0.34f, 0.10f), new Vector3(0.085f, 0.12f, 0.085f), LotusPink,  PrimitiveType.Sphere);
             AddPart(go.transform, "PkaCrownTip", new Vector3(0f, 0.50f, 0f),    new Vector3(0.078f, 0.078f, 0.078f), BrightGold, PrimitiveType.Sphere);
-            AttachGripHandles(go.transform, new Vector3(-0.022f, -0.075f, -0.012f), new Vector3(0.022f, 0.005f, -0.012f));
+            AttachGripHandles(go.transform, new Vector3(-0.020f, -0.095f, -0.010f), new Vector3(0.020f, -0.020f, -0.010f));
             AllCreated.Add(go);
             return go;
         }
@@ -184,7 +186,9 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             var go = new GameObject("Khmer Ceremonial Offering Tray");
             go.transform.SetParent(holder, false);
-            go.transform.localPosition = new Vector3(0f, 1.03f, 0.36f);
+            // Proud Cambodian waist/solar-plexus carry: wrists sit behind & UNDERNEATH the platter rim so open palms
+            // and fingers slide flat underneath the golden platter bevel (ZERO fingers touching cones, fruit, or gift boxes!)
+            go.transform.localPosition = new Vector3(0f, 1.03f, 0.29f);
             AddMeshPart(go.transform, "SculptedPlatter", Vector3.zero, Vector3.one, BrightGold, KhmerMeshLibrary.SculptedOfferingTray());
 
             int style = variantIndex % 3;
@@ -206,7 +210,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 AddPart(go.transform, "FruitSideR", new Vector3( 0.095f, 0.065f, 0.045f), new Vector3(0.115f, 0.088f, 0.115f), BananaLeaf, PrimitiveType.Sphere);
             }
 
-            AttachGripHandles(go.transform, new Vector3(-0.186f, -0.008f, -0.022f), new Vector3(0.186f, -0.008f, -0.022f));
+            AttachGripHandles(go.transform, new Vector3(-0.145f, -0.058f, -0.122f), new Vector3(0.145f, -0.058f, -0.122f));
 
             if (!castShadows)
                 foreach (var r in go.GetComponentsInChildren<Renderer>(true))
@@ -280,6 +284,85 @@ namespace ThatNight.ChapterOne.Cinematic
             return go;
         }
 
+        /// <summary>
+        /// Attaches sculpted 3D Golden Ceremonial Scissors (Right Hand) and Golden Comb (Left Hand) to Mother/Elder
+        /// during Gaat Sah so their hair-cutting hands look authentic (never waving empty claws!).
+        /// </summary>
+        public List<GameObject> AttachGaatSahTools(Transform actorRoot)
+        {
+            var created = new List<GameObject>(2);
+            Transform rHand = FindDeep(actorRoot, "Bip01 R Hand");
+            Transform lHand = FindDeep(actorRoot, "Bip01 L Hand");
+
+            if (rHand)
+            {
+                var scRoot = new GameObject("GaatSahGoldenScissors");
+                scRoot.transform.SetParent(rHand, false);
+                scRoot.transform.localPosition = new Vector3(-0.075f, 0.015f, 0.0f);
+                scRoot.transform.localRotation = Quaternion.Euler(0f, 0f, 0f);
+                var b1 = AddPart(scRoot.transform, "Blade1", new Vector3(-0.075f, 0f,  0.012f), new Vector3(0.16f, 0.008f, 0.014f), BrightGold, PrimitiveType.Cube);
+                b1.localRotation = Quaternion.Euler(0f,  14f, 0f);
+                var b2 = AddPart(scRoot.transform, "Blade2", new Vector3(-0.075f, 0f, -0.012f), new Vector3(0.16f, 0.008f, 0.014f), BrightGold, PrimitiveType.Cube);
+                b2.localRotation = Quaternion.Euler(0f, -14f, 0f);
+                AddPart(scRoot.transform, "Ring1", new Vector3(0.025f, 0f,  0.022f), new Vector3(0.036f, 0.008f, 0.036f), Gold, PrimitiveType.Cylinder);
+                AddPart(scRoot.transform, "Ring2", new Vector3(0.025f, 0f, -0.022f), new Vector3(0.036f, 0.008f, 0.036f), Gold, PrimitiveType.Cylinder);
+                AllCreated.Add(scRoot);
+                created.Add(scRoot);
+            }
+            if (lHand)
+            {
+                var combRoot = new GameObject("GaatSahGoldenComb");
+                combRoot.transform.SetParent(lHand, false);
+                combRoot.transform.localPosition = new Vector3(-0.065f, 0.012f, 0.0f);
+                AddPart(combRoot.transform, "CombSpine", new Vector3(-0.04f, 0f, 0.014f), new Vector3(0.135f, 0.009f, 0.016f), BrightGold, PrimitiveType.Cube);
+                for (int t = 0; t < 7; t++)
+                    AddPart(combRoot.transform, $"Tooth_{t}", new Vector3(-0.095f + t * 0.018f, 0f, -0.008f), new Vector3(0.005f, 0.006f, 0.032f), Gold, PrimitiveType.Cube);
+                AllCreated.Add(combRoot);
+                created.Add(combRoot);
+            }
+            return created;
+        }
+
+        /// <summary>
+        /// Authentic Cambodian Chong Dai Wrist-Tying ceremonial setup: two ornate gold-and-crimson bolster pillows
+        /// (Khnery Chong Dai) directly beneath Bride &amp; Groom's extended wrists + visible crimson blessing threads!
+        /// </summary>
+        public GameObject CreateChongDaiWristPillowsAndThreads(Vector3 bridePillowWorld, Vector3 groomPillowWorld, Quaternion rot)
+        {
+            var root = new GameObject("Chong Dai Wrist-Tying Pillows & Crimson Threads");
+            root.transform.position = 0.5f * (bridePillowWorld + groomPillowWorld);
+            root.transform.rotation = rot;
+
+            void BuildBolsterPillow(string label, Vector3 worldPos)
+            {
+                var p = new GameObject(label);
+                p.transform.SetParent(root.transform, true);
+                p.transform.position = worldPos;
+                p.transform.rotation = rot;
+                // Low ornate carved gold-trimmed ceremonial pillow plinth + plush crimson bolster pillow
+                // (top surface at y = 0.42m directly beneath seated Bride & Groom's extended wrists!)
+                AddPart(p.transform, "PillowBaseMat", new Vector3(0f, 0.08f, 0f), new Vector3(0.46f, 0.16f, 0.28f), Gold, PrimitiveType.Cube);
+                var core = AddPart(p.transform, "PillowBody", new Vector3(0f, 0.28f, 0f), new Vector3(0.26f, 0.24f, 0.26f), CrimsonSilk, PrimitiveType.Cylinder);
+                core.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                var capL = AddPart(p.transform, "GoldCapL", new Vector3(-0.245f, 0.28f, 0f), new Vector3(0.268f, 0.024f, 0.268f), BrightGold, PrimitiveType.Cylinder);
+                capL.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                var capR = AddPart(p.transform, "GoldCapR", new Vector3( 0.245f, 0.28f, 0f), new Vector3(0.268f, 0.024f, 0.268f), BrightGold, PrimitiveType.Cylinder);
+                capR.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                // Ornate draped golden brocade cover strip across top of cushion
+                AddPart(p.transform, "GoldRunner", new Vector3(0f, 0.412f, 0f), new Vector3(0.34f, 0.012f, 0.18f), Gold, PrimitiveType.Cube);
+                // Visible crimson silk wrist-tying blessing threads draped prominently across cushion top!
+                var thr1 = AddPart(p.transform, "CrimsonBlessingThread1", new Vector3(0f, 0.428f, 0.025f), new Vector3(0.40f, 0.014f, 0.014f), CrimsonSilk, PrimitiveType.Cube);
+                thr1.localRotation = Quaternion.Euler(0f, 12f, 0f);
+                var thr2 = AddPart(p.transform, "CrimsonBlessingThread2", new Vector3(0f, 0.428f, -0.025f), new Vector3(0.38f, 0.014f, 0.014f), CrimsonSilk, PrimitiveType.Cube);
+                thr2.localRotation = Quaternion.Euler(0f, -15f, 0f);
+            }
+
+            BuildBolsterPillow("BrideWristPillow", bridePillowWorld);
+            BuildBolsterPillow("GroomWristPillow", groomPillowWorld);
+            AllCreated.Add(root);
+            return root;
+        }
+
         public GameObject CreatePkaSlaPetalShower(Vector3 pos)
         {
             var go = new GameObject("Cinematic Pka Sla Flower Shower");
@@ -313,16 +396,16 @@ namespace ThatNight.ChapterOne.Cinematic
 
         /// <summary>
         /// Traditional Royal Golden Ceremonial Khmer Sword (Dav / Preah Khan) in its sculpted filigree scabbard
-        /// (matches Reference Photo 1!). Exposes a HiltGrip handle so Groom's LEFT hand physically clasps the hilt
-        /// while his RIGHT hand grabs Bride's golden Sbai during Tong Sbai!
+        /// (matches Reference Photo 8!). Exposes a HiltGrip handle so Groom's RIGHT hand physically clasps the hilt
+        /// while his LEFT hand grabs Bride's trailing golden Sbai during Tong Sbai!
         /// </summary>
         public GameObject CreateRoyalKhmerDav(Transform groomRoot, out Transform hiltGrip)
         {
             var root = new GameObject("Royal Golden Khmer Dav Sword");
             root.transform.SetParent(groomRoot, false);
-            // Positioned gracefully along Groom's left hip/thigh angled diagonally forward-outward (exact Photo 1 carry, zero leg clipping!)
-            root.transform.localPosition = new Vector3(-0.21f, 0.98f, 0.22f);
-            root.transform.localRotation = Quaternion.Euler(-26f, 14f, -16f);
+            // Positioned gracefully along Groom's RIGHT hip/thigh angled diagonally forward-outward (EXACT Photo 8 carry & camera-facing side in Tong Sbai!)
+            root.transform.localPosition = new Vector3(0.21f, 0.98f, 0.22f);
+            root.transform.localRotation = Quaternion.Euler(-26f, -14f, 16f);
 
             AddMeshPart(root.transform, "DavScabbard", Vector3.zero, Vector3.one, Gold, KhmerMeshLibrary.SculptedKhmerDavScabbard());
             AddMeshPart(root.transform, "DavHilt",     Vector3.zero, Vector3.one, BrightGold, KhmerMeshLibrary.SculptedKhmerDavHilt());
