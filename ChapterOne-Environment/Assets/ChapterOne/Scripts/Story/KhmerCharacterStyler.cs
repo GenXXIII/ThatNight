@@ -7,6 +7,7 @@ namespace ThatNight.ChapterOne
     {
         YoungBride,
         RoyalGroom,
+        SubBride,
         SubGroom,
         ChildJerngPeanBoy,
         ChildJerngPeanGirl,
@@ -172,7 +173,10 @@ namespace ThatNight.ChapterOne
 
             string texKey = GetTextureKey(style);
             bool isFemale = IsFemaleStyle(style);
-            bool useCustomVariant = uniqueVariantId >= 0;
+            // Keep Royal Couple AND matching low-fame SubBride/SubGroom locked to their curated golden wedding palette!
+            bool preserveCuratedPalette = style == KhmerCharacterStyle.YoungBride || style == KhmerCharacterStyle.RoyalGroom
+                                       || style == KhmerCharacterStyle.SubBride   || style == KhmerCharacterStyle.SubGroom;
+            bool useCustomVariant = uniqueVariantId >= 0 && !preserveCuratedPalette;
 
             // 1. Apply distinct body height & build proportions so silhouettes never look cloned!
             Vector3 baseScale = GetBodyBuildScale(style);
@@ -226,9 +230,15 @@ namespace ThatNight.ChapterOne
                 {
                     if (sampotTex)
                     {
+                        Texture origSkirtBump = smr.sharedMaterial && smr.sharedMaterial.HasProperty("_BumpMap")
+                            ? smr.sharedMaterial.GetTexture("_BumpMap")
+                            : null;
+                        float skirtGloss = style == KhmerCharacterStyle.YoungBride ? 0.44f : 0.30f;
+                        float skirtMetal = style == KhmerCharacterStyle.YoungBride ? 0.14f : 0.05f;
+                        float silkSheen = style == KhmerCharacterStyle.YoungBride ? 0.38f : 0.28f;
                         Material skirtMat = useCustomVariant
-                            ? MakeVariedClothMat(sampotTex, clothMode: 2, topCol, botCol, skinWarmth, smoothness: 0.30f, metallic: 0.05f, tempMats)
-                            : MakeTexMat(sampotTex, smoothness: style == KhmerCharacterStyle.YoungBride ? 0.42f : 0.28f, metallic: style == KhmerCharacterStyle.YoungBride ? 0.14f : 0.04f, tempMats);
+                            ? MakeKhmerMat(sampotTex, origSkirtBump, clothMode: 2, clothBlend: 0.94f, topCol, botCol, skinWarmth, skirtGloss, skirtMetal, silkSheen, bumpScale: 0.55f, tempMats)
+                            : MakeKhmerMat(sampotTex, origSkirtBump, clothMode: 2, clothBlend: 0f, Color.white, Color.white, Color.white, skirtGloss, skirtMetal, silkSheen, bumpScale: 0.55f, tempMats);
                         smr.sharedMaterial = skirtMat;
                     }
                     continue;
@@ -241,16 +251,34 @@ namespace ThatNight.ChapterOne
                     if (mats != null && mats.Length >= 2)
                     {
                         var newMats = (Material[])mats.Clone();
+                        Texture origBodyBump = mats[0] && mats[0].HasProperty("_BumpMap") ? mats[0].GetTexture("_BumpMap") : null;
+                        Texture origHeadBump = mats[1] && mats[1].HasProperty("_BumpMap") ? mats[1].GetTexture("_BumpMap") : null;
+                        bool isHeroCouple = style == KhmerCharacterStyle.YoungBride || style == KhmerCharacterStyle.RoyalGroom;
+
                         if (bodyTex)
                         {
-                            float bodyGloss = (style == KhmerCharacterStyle.YoungBride || style == KhmerCharacterStyle.RoyalGroom) ? 0.34f : 0.24f;
+                            float bodyGloss = isHeroCouple ? 0.36f : 0.26f;
+                            float bodyMetal = isHeroCouple ? 0.08f : 0.04f;
+                            float silkSheen = isHeroCouple ? 0.36f : 0.26f;
                             newMats[0] = useCustomVariant
-                                ? MakeVariedClothMat(bodyTex, clothMode: isFemale ? 0 : 1, topCol, botCol, skinWarmth, smoothness: bodyGloss, metallic: 0.04f, tempMats)
-                                : MakeTexMat(bodyTex, smoothness: bodyGloss, metallic: 0.05f, tempMats);
+                                ? MakeKhmerMat(bodyTex, origBodyBump, clothMode: isFemale ? 0 : 1, clothBlend: 0.94f, topCol, botCol, skinWarmth, bodyGloss, bodyMetal, silkSheen, bumpScale: 0.85f, tempMats)
+                                : MakeKhmerMat(bodyTex, origBodyBump, clothMode: isFemale ? 0 : 1, clothBlend: 0f, Color.white, Color.white, Color.white, bodyGloss, bodyMetal, silkSheen, bumpScale: 0.85f, tempMats);
                         }
                         if (headTex)
                         {
-                            newMats[1] = MakeTexMat(headTex, smoothness: 0.16f, metallic: 0.0f, tempMats, tint: useCustomVariant ? skinWarmth : Color.white);
+                            newMats[1] = MakeKhmerMat(
+                                headTex,
+                                origHeadBump,
+                                clothMode: 3,
+                                clothBlend: 0f,
+                                Color.white,
+                                Color.white,
+                                useCustomVariant ? skinWarmth : Color.white,
+                                smoothness: 0.22f,
+                                metallic: 0.0f,
+                                silkSheen: 0.0f,
+                                bumpScale: 0.82f,
+                                tempMats);
                         }
                         smr.sharedMaterials = newMats;
                     }
@@ -279,7 +307,8 @@ namespace ThatNight.ChapterOne
         {
             KhmerCharacterStyle.YoungBride                     => "Bride",
             KhmerCharacterStyle.RoyalGroom                     => "Groom",
-            KhmerCharacterStyle.SubGroom                       => "Groom",
+            KhmerCharacterStyle.SubBride                       => "SubBride",
+            KhmerCharacterStyle.SubGroom                       => "SubGroom",
             KhmerCharacterStyle.ChildJerngPeanBoy              => "GuestM4",
             KhmerCharacterStyle.ChildJerngPeanGirl             => "GuestF2",
             KhmerCharacterStyle.PkaBearerFemale                => "GuestF1",
@@ -299,6 +328,7 @@ namespace ThatNight.ChapterOne
 
         static bool IsFemaleStyle(KhmerCharacterStyle style) =>
             style == KhmerCharacterStyle.YoungBride ||
+            style == KhmerCharacterStyle.SubBride ||
             style == KhmerCharacterStyle.ChildJerngPeanGirl ||
             style == KhmerCharacterStyle.PkaBearerFemale ||
             style == KhmerCharacterStyle.GuestFemale1_EmeraldBridesmaid ||
@@ -311,6 +341,7 @@ namespace ThatNight.ChapterOne
         {
             KhmerCharacterStyle.YoungBride                     => new(0.93f, 0.96f, 0.93f), // Slender young Khmer bride
             KhmerCharacterStyle.RoyalGroom                     => new(1.04f, 1.05f, 1.04f), // Tall upright royal groom
+            KhmerCharacterStyle.SubBride                       => new(0.92f, 0.94f, 0.92f), // Graceful modest bridesmaid
             KhmerCharacterStyle.SubGroom                       => new(0.98f, 0.99f, 0.98f), // Groomsman standing beside groom
             KhmerCharacterStyle.ChildJerngPeanBoy              => new(0.70f, 0.70f, 0.70f), // Young boy carrying Jerng Pean
             KhmerCharacterStyle.ChildJerngPeanGirl             => new(0.69f, 0.69f, 0.69f), // Young girl carrying Jerng Pean
@@ -340,9 +371,9 @@ namespace ThatNight.ChapterOne
             group.transform.position = headBone.position;
             group.transform.rotation = charRoot.rotation;
 
-            var jetHair    = MakeColorMat(new Color(0.025f, 0.022f, 0.020f), 0.42f, 0.04f, tempMats);
-            var darkBrown  = MakeColorMat(new Color(0.065f, 0.045f, 0.035f), 0.36f, 0.02f, tempMats);
-            var silverHair = MakeColorMat(new Color(0.42f, 0.41f, 0.40f), 0.25f, 0.02f, tempMats);
+            var jetHair    = MakeColorMat(new Color(0.028f, 0.024f, 0.022f), 0.18f, 0.0f, tempMats);
+            var darkBrown  = MakeColorMat(new Color(0.068f, 0.048f, 0.036f), 0.16f, 0.0f, tempMats);
+            var silverHair = MakeColorMat(new Color(0.42f, 0.41f, 0.40f), 0.14f, 0.0f, tempMats);
             var goldMat    = MakeColorMat(new Color(0.96f, 0.80f, 0.24f), 0.88f, 0.85f, tempMats);
             var jasmineMat = MakeColorMat(new Color(0.98f, 0.97f, 0.92f), 0.18f, 0.0f, tempMats);
             var frameMat   = MakeColorMat(new Color(0.08f, 0.06f, 0.05f), 0.65f, 0.5f, tempMats);
@@ -350,88 +381,79 @@ namespace ThatNight.ChapterOne
             switch (style)
             {
                 case KhmerCharacterStyle.YoungBride:
-                    // Sleek high Khmer bridal chignon + delicate Golden Chada Crown perched cleanly ABOVE the hairline (never covering face!)
-                    AddPart(group.transform, "BridalCrownCap", new Vector3(0f, 0.095f, -0.018f), new Vector3(0.188f, 0.160f, 0.195f), jetHair, PrimitiveType.Sphere);
-                    AddPart(group.transform, "BridalHighBun",  new Vector3(0f, 0.182f, -0.052f), new Vector3(0.112f, 0.112f, 0.112f), jetHair, PrimitiveType.Sphere);
-                    // Refined sculpted Royal Khmer Chada Tiara & slender tapered spire (well above eyebrows!)
-                    AddPart(group.transform, "ChadaBand",   new Vector3(0f, 0.168f, -0.004f), new Vector3(0.160f, 0.018f, 0.165f), goldMat, PrimitiveType.Cylinder);
-                    AddPart(group.transform, "ChadaTier2",  new Vector3(0f, 0.212f, -0.014f), new Vector3(0.092f, 0.026f, 0.092f), goldMat, PrimitiveType.Cylinder);
-                    AddPart(group.transform, "ChadaSpire",  new Vector3(0f, 0.278f, -0.018f), new Vector3(0.032f, 0.088f, 0.032f), goldMat, PrimitiveType.Capsule);
-                    AddPart(group.transform, "JasmineRing", new Vector3(0f, 0.166f, -0.052f), new Vector3(0.128f, 0.022f, 0.128f), jasmineMat, PrimitiveType.Cylinder);
-                    // Delicate gold Khmer bridal earrings
-                    AddPart(group.transform, "EarringL", new Vector3(-0.084f, -0.008f, 0.004f), new Vector3(0.012f, 0.030f, 0.012f), goldMat, PrimitiveType.Capsule);
-                    AddPart(group.transform, "EarringR", new Vector3( 0.084f, -0.008f, 0.004f), new Vector3(0.012f, 0.030f, 0.012f), goldMat, PrimitiveType.Capsule);
+                    // Sleek high Khmer bridal chignon + Twin Angkorian Gold Kbach Hair Crescents (matches Reference Photo 1!)
+                    AddMeshPart(group.transform, "BridalCrownCap", new Vector3(0f, 0.080f, -0.004f), Vector3.one, jetHair, KhmerMeshLibrary.SculptedHairCap());
+                    AddMeshPart(group.transform, "BridalHighBun",  new Vector3(0f, 0.186f, -0.048f), new Vector3(1.10f, 1.08f, 1.10f), jetHair, KhmerMeshLibrary.SculptedHairBun());
+                    var crL = AddMeshPart(group.transform, "KbachCrescentL", new Vector3(-0.012f, 0.172f, -0.046f), Vector3.one, goldMat, KhmerMeshLibrary.SculptedKhmerHairCrescent());
+                    crL.localRotation = Quaternion.Euler(-8f, 14f, 108f);
+                    var crR = AddMeshPart(group.transform, "KbachCrescentR", new Vector3( 0.012f, 0.172f, -0.046f), Vector3.one, goldMat, KhmerMeshLibrary.SculptedKhmerHairCrescent());
+                    crR.localRotation = Quaternion.Euler(-8f, -14f, 22f);
+                    AddMeshPart(group.transform, "JasmineGarland", new Vector3(0f, 0.168f, -0.048f), new Vector3(0.96f, 0.96f, 0.96f), goldMat, KhmerMeshLibrary.SculptedJasmineGarland());
+                    // Delicate sculpted gold Khmer bridal drop earrings
+                    AddMeshPart(group.transform, "EarringL", new Vector3(-0.084f, -0.010f, 0.004f), new Vector3(0.11f, 0.28f, 0.11f), goldMat, KhmerMeshLibrary.SculptedHairBun());
+                    AddMeshPart(group.transform, "EarringR", new Vector3( 0.084f, -0.010f, 0.004f), new Vector3(0.11f, 0.28f, 0.11f), goldMat, KhmerMeshLibrary.SculptedHairBun());
+                    break;
+
+                case KhmerCharacterStyle.SubBride:
+                    // Low-fame matching bridesmaid hair: sleek Khmer chignon + delicate white jasmine ring (NO gold bridal crown!)
+                    AddMeshPart(group.transform, "SubBrideCap", new Vector3(0f, 0.080f, -0.004f), Vector3.one, jetHair, KhmerMeshLibrary.SculptedHairCap());
+                    AddMeshPart(group.transform, "SubBrideBun", new Vector3(0f, 0.180f, -0.052f), new Vector3(0.96f, 0.94f, 0.96f), jetHair, KhmerMeshLibrary.SculptedHairBun());
+                    AddMeshPart(group.transform, "SubBrideJasmine", new Vector3(0f, 0.166f, -0.052f), new Vector3(0.92f, 0.92f, 0.92f), jasmineMat, KhmerMeshLibrary.SculptedJasmineGarland());
                     break;
 
                 case KhmerCharacterStyle.RoyalGroom:
                 case KhmerCharacterStyle.SubGroom:
                 case KhmerCharacterStyle.PkaBearerMale:
                 case KhmerCharacterStyle.ChildJerngPeanBoy:
-                    // Neat sculpted Khmer ceremonial jet-black parted hair
-                    AddPart(group.transform, "GroomHairTop", new Vector3(0f, 0.105f, -0.005f), new Vector3(0.185f, 0.115f, 0.205f), jetHair, PrimitiveType.Sphere);
-                    AddPart(group.transform, "GroomHairSweep", new Vector3(0.02f, 0.135f, 0.045f), new Vector3(0.135f, 0.055f, 0.11f), jetHair, PrimitiveType.Sphere);
+                case KhmerCharacterStyle.GuestMale1_ElderAcharWhite:
+                case KhmerCharacterStyle.GuestMale2_YoungFriendNavy:
+                    // Male_Adult_01.fbx already has crisp sculpted 3D layered hair baked into its head mesh!
+                    // Keeping it clean avoids plastic helmet flaps and crown poke-through.
+                    break;
+
+                case KhmerCharacterStyle.GuestMale5_SeniorUncleGlasses:
+                    // Real 3D silver-grey sculpted hair via GuestM5_Head.png + crisp hollow round spectacles!
+                    AddSpectacles(group.transform, frameMat);
                     break;
 
                 case KhmerCharacterStyle.ChildJerngPeanGirl:
                 case KhmerCharacterStyle.PkaBearerFemale:
-                    // Festive traditional Khmer floral top-bun with white jasmine flowers
-                    AddPart(group.transform, "AttendantHairCap", new Vector3(0f, 0.085f, -0.01f), new Vector3(0.195f, 0.17f, 0.20f), jetHair, PrimitiveType.Sphere);
-                    AddPart(group.transform, "AttendantBun", new Vector3(0f, 0.188f, -0.045f), new Vector3(0.118f, 0.112f, 0.112f), jetHair, PrimitiveType.Sphere);
-                    AddPart(group.transform, "JasmineCrown", new Vector3(0f, 0.172f, -0.045f), new Vector3(0.135f, 0.028f, 0.135f), jasmineMat, PrimitiveType.Cylinder);
+                    // Festive traditional Khmer floral chignon with sculpted white jasmine garland
+                    AddMeshPart(group.transform, "AttendantHairCap", new Vector3(0f, 0.080f, -0.004f), Vector3.one, jetHair, KhmerMeshLibrary.SculptedHairCap());
+                    AddMeshPart(group.transform, "AttendantBun", new Vector3(0f, 0.186f, -0.048f), new Vector3(1.04f, 1.02f, 1.04f), jetHair, KhmerMeshLibrary.SculptedHairBun());
+                    AddMeshPart(group.transform, "JasmineCrown", new Vector3(0f, 0.170f, -0.048f), new Vector3(1.05f, 1.05f, 1.05f), jasmineMat, KhmerMeshLibrary.SculptedJasmineGarland());
                     break;
 
                 case KhmerCharacterStyle.GuestFemale1_EmeraldBridesmaid:
-                    // LONG FLOWING LOOSE BLACK HAIR down her back + golden hairpin (completely different from Mother's bun!)
-                    AddPart(group.transform, "LongHairTop", new Vector3(0f, 0.08f, -0.01f), new Vector3(0.195f, 0.175f, 0.205f), jetHair, PrimitiveType.Sphere);
-                    AddPart(group.transform, "LongHairBack", new Vector3(0f, -0.11f, -0.105f), new Vector3(0.205f, 0.38f, 0.085f), jetHair, PrimitiveType.Capsule);
-                    AddPart(group.transform, "LongHairSideL", new Vector3(-0.095f, -0.06f, -0.02f), new Vector3(0.055f, 0.24f, 0.075f), jetHair, PrimitiveType.Capsule);
-                    AddPart(group.transform, "LongHairSideR", new Vector3(0.095f, -0.06f, -0.02f), new Vector3(0.055f, 0.24f, 0.075f), jetHair, PrimitiveType.Capsule);
-                    AddPart(group.transform, "GoldHairPin", new Vector3(0.075f, 0.125f, 0.02f), new Vector3(0.05f, 0.018f, 0.025f), goldMat, PrimitiveType.Sphere);
+                    // Sculpted long flowing black hair cascading smoothly down her back + golden hairpin
+                    AddMeshPart(group.transform, "LongHairTop", new Vector3(0f, 0.080f, -0.004f), Vector3.one, jetHair, KhmerMeshLibrary.SculptedHairCap());
+                    AddMeshPart(group.transform, "LongHairBack", new Vector3(0f, 0.010f, -0.006f), Vector3.one, jetHair, KhmerMeshLibrary.SculptedFlowingHairBack());
+                    AddPart(group.transform, "GoldHairPin", new Vector3(0.075f, 0.125f, 0.02f), new Vector3(0.048f, 0.016f, 0.022f), goldMat, PrimitiveType.Sphere);
                     break;
 
                 case KhmerCharacterStyle.GuestFemale2_LotusPinkCousin:
-                    // HIGH SIDE-PINNED FLORAL BUN with bright white jasmine blossoms!
-                    AddPart(group.transform, "CousinHairCap", new Vector3(0f, 0.085f, -0.01f), new Vector3(0.195f, 0.17f, 0.20f), darkBrown, PrimitiveType.Sphere);
-                    AddPart(group.transform, "HighSideBun", new Vector3(0.045f, 0.185f, -0.055f), new Vector3(0.125f, 0.115f, 0.115f), darkBrown, PrimitiveType.Sphere);
-                    AddPart(group.transform, "JasmineFlower1", new Vector3(0.095f, 0.17f, -0.025f), new Vector3(0.048f, 0.048f, 0.048f), jasmineMat, PrimitiveType.Sphere);
-                    AddPart(group.transform, "JasmineFlower2", new Vector3(0.085f, 0.135f, -0.045f), new Vector3(0.038f, 0.038f, 0.038f), jasmineMat, PrimitiveType.Sphere);
+                    // High side-pinned sculpted floral chignon with jasmine garland
+                    AddMeshPart(group.transform, "CousinHairCap", new Vector3(0f, 0.080f, -0.004f), Vector3.one, darkBrown, KhmerMeshLibrary.SculptedHairCap());
+                    AddMeshPart(group.transform, "HighSideBun", new Vector3(0.042f, 0.184f, -0.052f), new Vector3(1.05f, 1.00f, 1.05f), darkBrown, KhmerMeshLibrary.SculptedHairBun());
+                    AddMeshPart(group.transform, "JasmineGarland", new Vector3(0.042f, 0.168f, -0.052f), new Vector3(1.02f, 1.02f, 1.02f), jasmineMat, KhmerMeshLibrary.SculptedJasmineGarland());
                     break;
 
                 case KhmerCharacterStyle.GuestFemale3_PeacockBobFriend:
-                    // MODERN CHIN-LENGTH SLEEK BOB HAIRCUT (clearly youthful friend silhouette!)
-                    AddPart(group.transform, "BobCap", new Vector3(0f, 0.085f, -0.015f), new Vector3(0.205f, 0.175f, 0.21f), jetHair, PrimitiveType.Sphere);
-                    AddPart(group.transform, "BobLeft", new Vector3(-0.098f, -0.02f, -0.015f), new Vector3(0.062f, 0.165f, 0.11f), jetHair, PrimitiveType.Capsule);
-                    AddPart(group.transform, "BobRight", new Vector3(0.098f, -0.02f, -0.015f), new Vector3(0.062f, 0.165f, 0.11f), jetHair, PrimitiveType.Capsule);
-                    AddPart(group.transform, "BobBack", new Vector3(0f, -0.015f, -0.105f), new Vector3(0.195f, 0.165f, 0.075f), jetHair, PrimitiveType.Capsule);
+                    // Sculpted chin-length sleek Cambodian bob haircut
+                    AddMeshPart(group.transform, "BobCap", new Vector3(0f, 0.080f, -0.004f), new Vector3(1.02f, 1.00f, 1.02f), jetHair, KhmerMeshLibrary.SculptedHairCap());
+                    AddMeshPart(group.transform, "BobShell", new Vector3(0f, 0.004f, -0.004f), Vector3.one, jetHair, KhmerMeshLibrary.SculptedBobShell());
                     break;
 
                 case KhmerCharacterStyle.GuestFemale4_MarigoldAuntKrama:
-                    // TALL TRADITIONAL KHMER TOP-CHIGNON with gold comb
-                    AddPart(group.transform, "AuntCap", new Vector3(0f, 0.085f, -0.01f), new Vector3(0.195f, 0.17f, 0.20f), darkBrown, PrimitiveType.Sphere);
-                    AddPart(group.transform, "AuntTopKnot", new Vector3(0f, 0.195f, -0.045f), new Vector3(0.11f, 0.12f, 0.105f), darkBrown, PrimitiveType.Sphere);
-                    AddPart(group.transform, "GoldHairComb", new Vector3(0f, 0.165f, 0.005f), new Vector3(0.085f, 0.022f, 0.02f), goldMat, PrimitiveType.Cube);
+                    // Tall traditional Khmer sculpted top-chignon with delicate gold comb
+                    AddMeshPart(group.transform, "AuntCap", new Vector3(0f, 0.080f, -0.004f), Vector3.one, darkBrown, KhmerMeshLibrary.SculptedHairCap());
+                    AddMeshPart(group.transform, "AuntTopKnot", new Vector3(0f, 0.192f, -0.045f), new Vector3(1.02f, 1.12f, 0.98f), darkBrown, KhmerMeshLibrary.SculptedHairBun());
+                    AddMeshPart(group.transform, "GoldHairComb", new Vector3(0f, 0.165f, -0.012f), new Vector3(0.88f, 0.72f, 0.88f), goldMat, KhmerMeshLibrary.SculptedJasmineGarland());
                     break;
 
                 case KhmerCharacterStyle.GuestFemale5_PurpleElderAunt:
-                    // SHORT SILVER-GREY ELDER KHMER HAIR + CLASSIC ROUND SPECTACLES!
-                    AddPart(group.transform, "ElderShortHair", new Vector3(0f, 0.088f, -0.015f), new Vector3(0.195f, 0.165f, 0.205f), silverHair, PrimitiveType.Sphere);
-                    AddSpectacles(group.transform, frameMat);
-                    break;
-
-                case KhmerCharacterStyle.GuestMale1_ElderAcharWhite:
-                    // Neat close-cropped silver-grey elder Achar hair
-                    AddPart(group.transform, "AcharHair", new Vector3(0f, 0.095f, -0.01f), new Vector3(0.185f, 0.115f, 0.198f), silverHair, PrimitiveType.Sphere);
-                    break;
-
-                case KhmerCharacterStyle.GuestMale2_YoungFriendNavy:
-                    // Taller styled swept-up modern young man hair
-                    AddPart(group.transform, "YoungHairBase", new Vector3(0f, 0.108f, -0.005f), new Vector3(0.185f, 0.12f, 0.205f), jetHair, PrimitiveType.Sphere);
-                    AddPart(group.transform, "YoungHairQuiff", new Vector3(0f, 0.155f, 0.055f), new Vector3(0.125f, 0.065f, 0.11f), jetHair, PrimitiveType.Sphere);
-                    break;
-
-                case KhmerCharacterStyle.GuestMale5_SeniorUncleGlasses:
-                    // Salt-and-pepper uncle hair + classic round glasses!
-                    AddPart(group.transform, "SeniorHair", new Vector3(0f, 0.095f, -0.01f), new Vector3(0.185f, 0.115f, 0.20f), silverHair, PrimitiveType.Sphere);
+                    // Neat sculpted silver-grey elder hair + classic round spectacles
+                    AddMeshPart(group.transform, "ElderShortHair", new Vector3(0f, 0.082f, -0.004f), new Vector3(0.99f, 0.96f, 0.99f), silverHair, KhmerMeshLibrary.SculptedHairCap());
                     AddSpectacles(group.transform, frameMat);
                     break;
             }
@@ -439,12 +461,12 @@ namespace ThatNight.ChapterOne
 
         static void AddSpectacles(Transform headGroup, Material frameMat)
         {
-            // Left & right thin glasses rims + bridge resting cleanly on nose bridge
-            var lRim = AddPart(headGroup, "GlassRimL", new Vector3(-0.036f, 0.026f, 0.108f), new Vector3(0.038f, 0.008f, 0.038f), frameMat, PrimitiveType.Cylinder);
+            // Verified Bip01 Head -> LEye offset is (±0.031, +0.094, +0.082): place hollow round glasses cleanly over EYES!
+            var lRim = AddMeshPart(headGroup, "GlassRimL", new Vector3(-0.032f, 0.094f, 0.102f), Vector3.one, frameMat, KhmerMeshLibrary.SculptedSpectacleRim());
             lRim.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            var rRim = AddPart(headGroup, "GlassRimR", new Vector3(0.036f, 0.026f, 0.108f), new Vector3(0.038f, 0.008f, 0.038f), frameMat, PrimitiveType.Cylinder);
+            var rRim = AddMeshPart(headGroup, "GlassRimR", new Vector3( 0.032f, 0.094f, 0.102f), Vector3.one, frameMat, KhmerMeshLibrary.SculptedSpectacleRim());
             rRim.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            AddPart(headGroup, "GlassBridge", new Vector3(0f, 0.028f, 0.110f), new Vector3(0.032f, 0.007f, 0.007f), frameMat, PrimitiveType.Cube);
+            AddPart(headGroup, "GlassBridge", new Vector3(0f, 0.096f, 0.103f), new Vector3(0.024f, 0.004f, 0.004f), frameMat, PrimitiveType.Cube);
         }
 
         // =========================================================================
@@ -469,53 +491,102 @@ namespace ThatNight.ChapterOne
             switch (style)
             {
                 case KhmerCharacterStyle.YoungBride:
-                    // Clean, unobstructed upper chest (so Hero Antique Necklace & painted gold silk blouse shine without boxy cubes!)
-                    AddPart(group.transform, "BridalWaistBelt", new Vector3(0f, -0.228f, 0.0f), new Vector3(0.285f, 0.030f, 0.225f), crimsonMat, PrimitiveType.Cylinder);
-                    AddPart(group.transform, "BridalBeltBuckle", new Vector3(0f, -0.228f, 0.116f), new Vector3(0.048f, 0.036f, 0.016f), goldMat, PrimitiveType.Sphere);
-                    AddWristBangle(lFore, goldMat);
-                    AddWristBangle(rFore, goldMat);
+                    // Royal All-Gold Bridal accessories matching Reference Photos 1 & 2:
+                    // 1. Sculpted accordion-pleated golden silk Sbai cascading gracefully down her LEFT shoulder/side!
+                    AddMeshPart(group.transform, "BridalPleatedSbaiDrape", Vector3.zero, Vector3.one, goldSbaiMat, KhmerMeshLibrary.SculptedPleatedSbaiDrape());
+                    // 2. Ornate royal golden Khmer bridal necklace & central lotus filigree pendant!
+                    AddRoyalNecklace(group.transform, goldMat, isGroom: false);
+                    // 3. Delicate sculpted gold waist medallion clasp
+                    AddPart(group.transform, "BridalBeltBuckle", new Vector3(0f, -0.228f, 0.104f), new Vector3(0.050f, 0.036f, 0.014f), goldMat, PrimitiveType.Sphere);
+                    // 4. Stacked golden royal Khmer wrist bangles (Photo 1!)
+                    AddWristBangle(lFore, goldMat, stackedCount: 3);
+                    AddWristBangle(rFore, goldMat, stackedCount: 3);
+                    break;
+
+                case KhmerCharacterStyle.SubBride:
+                    // Low-fame matching bridesmaid: single thin modest wrist bangle (no royal Sbai train or heavy necklace!)
+                    AddWristBangle(rFore, goldMat, stackedCount: 1);
                     break;
 
                 case KhmerCharacterStyle.RoyalGroom:
-                    // Sleek Royal Gold Chest Brooch + slender Crimson-Gold Waist Belt (clean silhouette, zero bulky boxes!)
-                    AddPart(group.transform, "GroomGoldMedallion", new Vector3(-0.078f, 0.095f, 0.122f), new Vector3(0.042f, 0.042f, 0.014f), goldMat, PrimitiveType.Sphere);
-                    AddPart(group.transform, "GroomWaistBelt", new Vector3(0f, -0.23f, 0.0f), new Vector3(0.325f, 0.032f, 0.245f), crimsonMat, PrimitiveType.Cylinder);
-                    AddPart(group.transform, "GroomBeltBuckle", new Vector3(0f, -0.23f, 0.126f), new Vector3(0.056f, 0.038f, 0.016f), goldMat, PrimitiveType.Cube);
+                    // Royal All-Gold Groom accessories matching Reference Photo 1:
+                    // Ornate golden Khmer royal pendant necklace (Kse Kar) + subtle gold belt medallion clasp!
+                    AddRoyalNecklace(group.transform, goldMat, isGroom: true);
+                    AddPart(group.transform, "GroomBeltBuckle", new Vector3(0f, -0.225f, 0.118f), new Vector3(0.056f, 0.038f, 0.014f), goldMat, PrimitiveType.Sphere);
                     break;
 
                 case KhmerCharacterStyle.SubGroom:
-                    AddPart(group.transform, "SubGroomBelt", new Vector3(0f, -0.23f, 0.0f), new Vector3(0.320f, 0.028f, 0.240f), crimsonMat, PrimitiveType.Cylinder);
-                    AddPart(group.transform, "SubGroomPin", new Vector3(-0.078f, 0.095f, 0.122f), new Vector3(0.030f, 0.030f, 0.012f), goldMat, PrimitiveType.Sphere);
+                    // Low-fame matching groomsman: tiny understated gold pin only (NO royal necklace or outer robe!)
+                    AddPart(group.transform, "SubGroomPin", new Vector3(-0.072f, 0.095f, 0.118f), new Vector3(0.022f, 0.022f, 0.008f), goldMat, PrimitiveType.Sphere);
                     break;
 
                 case KhmerCharacterStyle.ChildJerngPeanBoy:
                 case KhmerCharacterStyle.ChildJerngPeanGirl:
-                    AddPart(group.transform, "ChildWaistBelt", new Vector3(0f, -0.225f, 0.0f), new Vector3(0.285f, 0.028f, 0.225f), goldMat, PrimitiveType.Cylinder);
+                    AddPart(group.transform, "ChildGoldPin", new Vector3(-0.072f, 0.090f, 0.116f), new Vector3(0.026f, 0.026f, 0.010f), goldMat, PrimitiveType.Sphere);
                     break;
 
                 case KhmerCharacterStyle.PkaBearerFemale:
-                    AddWristBangle(lFore, goldMat);
-                    AddWristBangle(rFore, goldMat);
+                    AddWristBangle(lFore, goldMat, stackedCount: 1);
+                    AddWristBangle(rFore, goldMat, stackedCount: 1);
                     break;
 
                 case KhmerCharacterStyle.PkaBearerMale:
-                    AddPart(group.transform, "PkaBearerPin", new Vector3(-0.078f, 0.095f, 0.122f), new Vector3(0.030f, 0.030f, 0.012f), goldMat, PrimitiveType.Sphere);
+                    AddPart(group.transform, "PkaBearerPin", new Vector3(-0.078f, 0.095f, 0.120f), new Vector3(0.028f, 0.028f, 0.010f), goldMat, PrimitiveType.Sphere);
                     break;
 
                 default:
-                    AddWristBangle(rFore, goldMat);
+                    AddWristBangle(rFore, goldMat, stackedCount: 1);
                     break;
             }
         }
 
-        static void AddWristBangle(Transform forearmBone, Material goldMat)
+        static void AddRoyalNecklace(Transform chestGroup, Material goldMat, bool isGroom)
+        {
+            // Delicate curved golden royal chain + ornate Khmer lotus medallion pendant (matches Reference Photo 1!)
+            const int beads = 11;
+            float spread = isGroom ? 0.078f : 0.074f;
+            float baseY  = isGroom ? 0.135f : 0.125f;
+            float fwdZ   = isGroom ? 0.068f : 0.058f;
+            for (int i = 0; i < beads; i++)
+            {
+                float a = Mathf.Lerp(-52f, 52f, i / (float)(beads - 1)) * Mathf.Deg2Rad;
+                AddPart(chestGroup, $"RoyalChain_{i}",
+                    new Vector3(Mathf.Sin(a) * spread, baseY - Mathf.Cos(a) * 0.060f, fwdZ + Mathf.Cos(a) * 0.058f),
+                    Vector3.one * 0.010f, goldMat, PrimitiveType.Sphere);
+            }
+            // Ornate Khmer lotus medallion pendant resting over sternum
+            float pY = baseY - (isGroom ? 0.078f : 0.070f);
+            float pZ = fwdZ + 0.064f;
+            AddPart(chestGroup, "RoyalPendantCore", new Vector3(0f, pY, pZ), new Vector3(0.044f, 0.052f, 0.012f), goldMat, PrimitiveType.Sphere);
+            AddPart(chestGroup, "RoyalPendantDrop", new Vector3(0f, pY - 0.030f, pZ), new Vector3(0.018f, 0.022f, 0.010f), goldMat, PrimitiveType.Sphere);
+        }
+
+        static void AddWristBangle(Transform forearmBone, Material goldMat, int stackedCount = 1)
         {
             if (!forearmBone) return;
+            // Verified LHand/RHand localPosition in Forearm is (-0.240, 0, 0) — place snug gold bangles cleanly at WRIST!
             var group = new GameObject(AccessoriesGroupName);
             group.transform.SetParent(forearmBone, false);
-            group.transform.localPosition = new Vector3(0.19f, 0f, 0f);
-            var b = AddPart(group.transform, "GoldBangle", Vector3.zero, new Vector3(0.024f, 0.068f, 0.068f), goldMat, PrimitiveType.Cylinder);
-            b.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            group.transform.localPosition = Vector3.zero;
+            for (int k = 0; k < stackedCount; k++)
+            {
+                float xOff = -0.214f + k * 0.011f;
+                var b = AddMeshPart(group.transform, $"GoldBangle_{k}", new Vector3(xOff, 0f, 0f), new Vector3(0.22f, 0.34f, 0.26f), goldMat, KhmerMeshLibrary.SculptedWaistBelt());
+                b.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            }
+        }
+
+        static Transform AddMeshPart(Transform parent, string name, Vector3 localPos, Vector3 localScale, Material mat, Mesh mesh)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = localScale;
+            var mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            if (mat) mr.sharedMaterial = mat;
+            return go.transform;
         }
 
         static Transform AddPart(Transform parent, string name, Vector3 localPos, Vector3 localScale, Material mat, PrimitiveType type)
@@ -532,12 +603,17 @@ namespace ThatNight.ChapterOne
             return go.transform;
         }
 
-        static Material MakeVariedClothMat(Texture2D tex, int clothMode, Color topCol, Color botCol, Color skinTone, float smoothness, float metallic, List<Material> track)
+        static Material MakeKhmerMat(
+            Texture2D tex, Texture bumpMap, int clothMode, float clothBlend,
+            Color topCol, Color botCol, Color skinTone,
+            float smoothness, float metallic, float silkSheen, float bumpScale,
+            List<Material> track)
         {
             if (!cachedClothShader)
                 cachedClothShader = Resources.Load<Shader>("Shaders/KhmerCharacterCloth") ?? Shader.Find("ThatNight/KhmerCharacterCloth");
 
-            string key = $"VC:{(tex ? tex.name : "null")}:{clothMode}:{topCol.r:F2},{topCol.g:F2},{topCol.b:F2}:{botCol.r:F2},{botCol.g:F2},{botCol.b:F2}:{skinTone.r:F2}";
+            string bumpKey = bumpMap ? bumpMap.name : "nobump";
+            string key = $"KM:{(tex ? tex.name : "null")}:{bumpKey}:{clothMode}:{clothBlend:F2}:{topCol.r:F2},{topCol.g:F2},{topCol.b:F2}:{botCol.r:F2},{botCol.g:F2},{botCol.b:F2}:{skinTone.r:F2}:{smoothness:F2}";
             if (SharedMatCache.TryGetValue(key, out var cached) && cached) return cached;
 
             var mat = new Material(cachedClothShader ? cachedClothShader : Shader.Find("Standard"))
@@ -547,13 +623,20 @@ namespace ThatNight.ChapterOne
             };
             mat.SetFloat("_Glossiness", smoothness);
             mat.SetFloat("_Metallic", metallic);
+            if (bumpMap && mat.HasProperty("_BumpMap"))
+            {
+                mat.SetTexture("_BumpMap", bumpMap);
+                mat.SetFloat("_BumpScale", bumpScale);
+                mat.EnableKeyword("_NORMALMAP");
+            }
             if (cachedClothShader)
             {
                 mat.SetFloat("_ClothMode", clothMode);
-                mat.SetFloat("_ClothBlend", 0.94f);
+                mat.SetFloat("_ClothBlend", clothBlend);
                 mat.SetColor("_TopColor", topCol);
                 mat.SetColor("_BottomColor", botCol);
                 mat.SetColor("_SkinTone", skinTone);
+                mat.SetFloat("_SilkSheen", silkSheen);
             }
             mat.enableInstancing = true;
             SharedMatCache[key] = mat;
@@ -569,10 +652,10 @@ namespace ThatNight.ChapterOne
             group.transform.position = headBone.position;
             group.transform.rotation = charRoot.rotation;
 
-            var jetHair    = MakeColorMat(new Color(0.025f, 0.022f, 0.020f), 0.42f, 0.04f, tempMats);
-            var darkBrown  = MakeColorMat(new Color(0.075f, 0.050f, 0.036f), 0.36f, 0.02f, tempMats);
-            var warmChest  = MakeColorMat(new Color(0.125f, 0.078f, 0.052f), 0.34f, 0.02f, tempMats);
-            var silverHair = MakeColorMat(new Color(0.42f, 0.41f, 0.40f), 0.25f, 0.02f, tempMats);
+            var jetHair    = MakeColorMat(new Color(0.028f, 0.024f, 0.022f), 0.18f, 0.0f, tempMats);
+            var darkBrown  = MakeColorMat(new Color(0.075f, 0.050f, 0.036f), 0.16f, 0.0f, tempMats);
+            var warmChest  = MakeColorMat(new Color(0.125f, 0.078f, 0.052f), 0.16f, 0.0f, tempMats);
+            var silverHair = MakeColorMat(new Color(0.42f, 0.41f, 0.40f), 0.14f, 0.0f, tempMats);
             var goldMat    = MakeColorMat(new Color(0.96f, 0.80f, 0.24f), 0.88f, 0.85f, tempMats);
             var jasmineMat = MakeColorMat(new Color(0.98f, 0.97f, 0.92f), 0.18f, 0.0f, tempMats);
             var frameMat   = MakeColorMat(new Color(0.08f, 0.06f, 0.05f), 0.65f, 0.5f, tempMats);
@@ -588,63 +671,39 @@ namespace ThatNight.ChapterOne
                 switch (hairStyle)
                 {
                     case 0: // Long flowing loose hair + gold hairpin
-                        AddPart(group.transform, "VarLongTop", new Vector3(0f, 0.08f, -0.01f), new Vector3(0.195f, 0.175f, 0.205f), hairMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarLongBack", new Vector3(0f, -0.11f, -0.105f), new Vector3(0.205f, 0.38f, 0.085f), hairMat, PrimitiveType.Capsule);
-                        AddPart(group.transform, "VarLongSideL", new Vector3(-0.095f, -0.06f, -0.02f), new Vector3(0.055f, 0.24f, 0.075f), hairMat, PrimitiveType.Capsule);
-                        AddPart(group.transform, "VarLongSideR", new Vector3(0.095f, -0.06f, -0.02f), new Vector3(0.055f, 0.24f, 0.075f), hairMat, PrimitiveType.Capsule);
-                        AddPart(group.transform, "VarGoldPin", new Vector3(0.075f, 0.125f, 0.02f), new Vector3(0.05f, 0.018f, 0.025f), goldMat, PrimitiveType.Sphere);
+                        AddMeshPart(group.transform, "VarLongTop", new Vector3(0f, 0.080f, -0.004f), Vector3.one, hairMat, KhmerMeshLibrary.SculptedHairCap());
+                        AddMeshPart(group.transform, "VarLongBack", new Vector3(0f, 0.010f, -0.006f), Vector3.one, hairMat, KhmerMeshLibrary.SculptedFlowingHairBack());
+                        AddPart(group.transform, "VarGoldPin", new Vector3(0.075f, 0.125f, 0.02f), new Vector3(0.048f, 0.016f, 0.022f), goldMat, PrimitiveType.Sphere);
                         break;
-                    case 1: // High side-pinned floral bun with jasmine
-                        AddPart(group.transform, "VarSideCap", new Vector3(0f, 0.085f, -0.01f), new Vector3(0.195f, 0.17f, 0.20f), hairMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarSideBun", new Vector3(0.048f, 0.185f, -0.055f), new Vector3(0.125f, 0.115f, 0.115f), hairMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarJas1", new Vector3(0.095f, 0.17f, -0.025f), new Vector3(0.048f, 0.048f, 0.048f), jasmineMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarJas2", new Vector3(0.085f, 0.135f, -0.045f), new Vector3(0.038f, 0.038f, 0.038f), jasmineMat, PrimitiveType.Sphere);
+                    case 1: // High side-pinned sculpted floral bun with jasmine garland
+                        AddMeshPart(group.transform, "VarSideCap", new Vector3(0f, 0.080f, -0.004f), Vector3.one, hairMat, KhmerMeshLibrary.SculptedHairCap());
+                        AddMeshPart(group.transform, "VarSideBun", new Vector3(0.044f, 0.184f, -0.052f), new Vector3(1.04f, 1.00f, 1.04f), hairMat, KhmerMeshLibrary.SculptedHairBun());
+                        AddMeshPart(group.transform, "VarSideJas", new Vector3(0.044f, 0.168f, -0.052f), Vector3.one, jasmineMat, KhmerMeshLibrary.SculptedJasmineGarland());
                         break;
-                    case 2: // Sleek modern chin-length bob
-                        AddPart(group.transform, "VarBobCap", new Vector3(0f, 0.085f, -0.015f), new Vector3(0.205f, 0.175f, 0.21f), hairMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarBobL", new Vector3(-0.098f, -0.02f, -0.015f), new Vector3(0.062f, 0.165f, 0.11f), hairMat, PrimitiveType.Capsule);
-                        AddPart(group.transform, "VarBobR", new Vector3(0.098f, -0.02f, -0.015f), new Vector3(0.062f, 0.165f, 0.11f), hairMat, PrimitiveType.Capsule);
-                        AddPart(group.transform, "VarBobBack", new Vector3(0f, -0.015f, -0.105f), new Vector3(0.195f, 0.165f, 0.075f), hairMat, PrimitiveType.Capsule);
+                    case 2: // Sleek modern chin-length sculpted bob
+                        AddMeshPart(group.transform, "VarBobCap", new Vector3(0f, 0.080f, -0.004f), new Vector3(1.02f, 1.00f, 1.02f), hairMat, KhmerMeshLibrary.SculptedHairCap());
+                        AddMeshPart(group.transform, "VarBobShell", new Vector3(0f, 0.004f, -0.004f), Vector3.one, hairMat, KhmerMeshLibrary.SculptedBobShell());
                         break;
                     case 3: // Tall traditional Khmer top-chignon with gold comb
-                        AddPart(group.transform, "VarChigCap", new Vector3(0f, 0.085f, -0.01f), new Vector3(0.195f, 0.17f, 0.20f), hairMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarChigTop", new Vector3(0f, 0.195f, -0.045f), new Vector3(0.115f, 0.125f, 0.105f), hairMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarGoldComb", new Vector3(0f, 0.165f, 0.008f), new Vector3(0.088f, 0.024f, 0.022f), goldMat, PrimitiveType.Cube);
+                        AddMeshPart(group.transform, "VarChigCap", new Vector3(0f, 0.080f, -0.004f), Vector3.one, hairMat, KhmerMeshLibrary.SculptedHairCap());
+                        AddMeshPart(group.transform, "VarChigTop", new Vector3(0f, 0.192f, -0.045f), new Vector3(1.02f, 1.12f, 0.98f), hairMat, KhmerMeshLibrary.SculptedHairBun());
+                        AddMeshPart(group.transform, "VarGoldComb", new Vector3(0f, 0.166f, -0.012f), new Vector3(0.88f, 0.70f, 0.88f), goldMat, KhmerMeshLibrary.SculptedJasmineGarland());
                         break;
-                    case 4: // Low classic Khmer chignon at nape + jasmine ring
-                        AddPart(group.transform, "VarLowCap", new Vector3(0f, 0.085f, -0.01f), new Vector3(0.195f, 0.17f, 0.20f), hairMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarLowBun", new Vector3(0f, 0.025f, -0.125f), new Vector3(0.12f, 0.105f, 0.105f), hairMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarLowJas", new Vector3(0f, 0.055f, -0.115f), new Vector3(0.128f, 0.024f, 0.08f), jasmineMat, PrimitiveType.Cylinder);
+                    case 4: // Low classic Khmer chignon at nape + jasmine garland
+                        AddMeshPart(group.transform, "VarLowCap", new Vector3(0f, 0.080f, -0.004f), Vector3.one, hairMat, KhmerMeshLibrary.SculptedHairCap());
+                        AddMeshPart(group.transform, "VarLowBun", new Vector3(0f, 0.032f, -0.118f), new Vector3(1.02f, 0.94f, 0.94f), hairMat, KhmerMeshLibrary.SculptedHairBun());
+                        var lj = AddMeshPart(group.transform, "VarLowJas", new Vector3(0f, 0.042f, -0.106f), new Vector3(0.95f, 0.95f, 0.95f), jasmineMat, KhmerMeshLibrary.SculptedJasmineGarland());
+                        lj.localRotation = Quaternion.Euler(72f, 0f, 0f);
                         break;
                     default: // Short neat Khmer aunt / elder cut
-                        AddPart(group.transform, "VarShortCap", new Vector3(0f, 0.088f, -0.015f), new Vector3(0.195f, 0.165f, 0.205f), hairMat, PrimitiveType.Sphere);
+                        AddMeshPart(group.transform, "VarShortCap", new Vector3(0f, 0.082f, -0.004f), new Vector3(0.99f, 0.96f, 0.99f), hairMat, KhmerMeshLibrary.SculptedHairCap());
                         break;
                 }
             }
             else
             {
-                int hairStyle = (variantId * 3 + 2) % 5;
-                switch (hairStyle)
-                {
-                    case 0: // Sculpted side-part formal hair
-                        AddPart(group.transform, "VarMalePart", new Vector3(0f, 0.105f, -0.005f), new Vector3(0.185f, 0.115f, 0.205f), hairMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarMaleSweep", new Vector3(0.022f, 0.135f, 0.045f), new Vector3(0.135f, 0.055f, 0.11f), hairMat, PrimitiveType.Sphere);
-                        break;
-                    case 1: // Modern taller swept-up quiff
-                        AddPart(group.transform, "VarQuiffBase", new Vector3(0f, 0.108f, -0.005f), new Vector3(0.185f, 0.12f, 0.205f), hairMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarQuiffTop", new Vector3(0f, 0.156f, 0.055f), new Vector3(0.128f, 0.068f, 0.112f), hairMat, PrimitiveType.Sphere);
-                        break;
-                    case 2: // Close-cropped neat formal cut
-                        AddPart(group.transform, "VarCrop", new Vector3(0f, 0.094f, -0.01f), new Vector3(0.184f, 0.110f, 0.196f), hairMat, PrimitiveType.Sphere);
-                        break;
-                    case 3: // Opposite left-part wave
-                        AddPart(group.transform, "VarLeftPart", new Vector3(0f, 0.104f, -0.005f), new Vector3(0.188f, 0.118f, 0.206f), hairMat, PrimitiveType.Sphere);
-                        AddPart(group.transform, "VarLeftWave", new Vector3(-0.026f, 0.138f, 0.042f), new Vector3(0.132f, 0.058f, 0.112f), hairMat, PrimitiveType.Sphere);
-                        break;
-                    default: // Fuller classic combed-back hair
-                        AddPart(group.transform, "VarCombBack", new Vector3(0f, 0.106f, -0.015f), new Vector3(0.194f, 0.126f, 0.214f), hairMat, PrimitiveType.Sphere);
-                        break;
-                }
+                // Male_Adult_01.fbx already has crisp sculpted 3D layered hair baked into its head mesh!
+                // Leaving it unobstructed gives natural layered bangs and zero plastic cap seams from any angle.
             }
 
             if (isElder || variantId % 9 == 4)
@@ -664,18 +723,12 @@ namespace ThatNight.ChapterOne
             var accentCol = SashAccentPalette[(variantId * 3 + 1) % SashAccentPalette.Length];
             var accentMat = MakeColorMat(accentCol, 0.42f, 0.12f, tempMats);
 
-            // Refined, body-hugging Khmer jewelry & waist belts (zero chunky shoulder bricks!)
+            // Sculpted body-hugging Khmer jewelry (clean tailored silhouette, zero bulky donut waist rings!)
             if (isFemale)
             {
                 int acc = variantId % 4;
-                if (acc == 0 || acc == 2)
-                {
-                    AddPart(group.transform, "VarBelt", new Vector3(0f, -0.225f, 0f), new Vector3(0.285f, 0.026f, 0.225f), accentMat, PrimitiveType.Cylinder);
-                    AddPart(group.transform, "VarBuckle", new Vector3(0f, -0.225f, 0.115f), new Vector3(0.036f, 0.028f, 0.014f), goldMat, PrimitiveType.Sphere);
-                }
                 if (acc == 1 || acc == 3)
                 {
-                    // Delicate 9-bead pearl or gold necklace resting cleanly below collarbone
                     Material beadMat = acc == 1 ? pearlMat : goldMat;
                     for (int b = 0; b < 9; b++)
                     {
@@ -688,31 +741,9 @@ namespace ThatNight.ChapterOne
             }
             else
             {
-                int acc = variantId % 3;
-                if (acc == 0)
-                {
-                    AddPart(group.transform, "VarMaleBelt", new Vector3(0f, -0.23f, 0f), new Vector3(0.322f, 0.028f, 0.242f), accentMat, PrimitiveType.Cylinder);
-                    AddPart(group.transform, "VarMaleBuckle", new Vector3(0f, -0.23f, 0.124f), new Vector3(0.048f, 0.032f, 0.014f), goldMat, PrimitiveType.Cube);
-                }
-                else if (acc == 1)
-                {
-                    AddPart(group.transform, "VarMalePin", new Vector3(-0.078f, 0.095f, 0.122f), new Vector3(0.032f, 0.032f, 0.012f), goldMat, PrimitiveType.Sphere);
-                }
+                if (variantId % 3 == 1)
+                    AddPart(group.transform, "VarMalePin", new Vector3(-0.078f, 0.095f, 0.120f), new Vector3(0.028f, 0.028f, 0.010f), goldMat, PrimitiveType.Sphere);
             }
-        }
-
-        static Material MakeTexMat(Texture2D tex, float smoothness, float metallic, List<Material> track, Color? tint = null)
-        {
-            Color c = tint ?? Color.white;
-            string key = $"T:{(tex ? tex.name : "null")}:{smoothness:F2}:{metallic:F2}:{c.r:F2},{c.g:F2},{c.b:F2}";
-            if (SharedMatCache.TryGetValue(key, out var cached) && cached) return cached;
-            var mat = new Material(Shader.Find("Standard")) { mainTexture = tex, color = c };
-            mat.SetFloat("_Glossiness", smoothness);
-            mat.SetFloat("_Metallic", metallic);
-            mat.enableInstancing = true;
-            SharedMatCache[key] = mat;
-            track?.Add(mat);
-            return mat;
         }
 
         static Material MakeColorMat(Color col, float smoothness, float metallic, List<Material> track)

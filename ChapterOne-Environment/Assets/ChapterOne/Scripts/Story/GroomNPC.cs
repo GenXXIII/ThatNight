@@ -25,6 +25,7 @@ namespace ThatNight.ChapterOne
 
         Transform playerCam;
         readonly NpcLookPose lookPose = new NpcLookPose();
+        readonly KhmerFaceSyncRig faceRig = new KhmerFaceSyncRig();
 
         public override float Reach => 1.35f;
         public override string Prompt => "Talk to Groom";
@@ -77,6 +78,7 @@ namespace ThatNight.ChapterOne
                 if (rCalf) rCalfRest = rCalf.localRotation;
                 legRestsCaptured = true;
             }
+            faceRig.CacheBones(transform, 4.3f);
         }
 
         static Transform FindBone(Transform parent, string name)
@@ -94,68 +96,82 @@ namespace ThatNight.ChapterOne
         {
             if (!bonesSearched) CacheBones();
 
+            float dt = Application.isPlaying ? Mathf.Min(Time.deltaTime, 0.05f) : 0.05f;
+            float damp = Application.isPlaying ? (1f - Mathf.Exp(-10f * dt)) : 1f;
             float t = Application.isPlaying ? Time.time : 0f;
+
             if (IsRunningChase && Application.isPlaying)
             {
                 // Frantic desperate sprint chasing the Bride toward the dark forest!
                 float stride = Mathf.Sin(t * 11.5f);
                 float cosS = Mathf.Cos(t * 11.5f);
-                if (lUpperArm) lUpperArm.localEulerAngles = new Vector3(12f + stride * 36f, 277.5f, 345f);
-                if (rUpperArm) rUpperArm.localEulerAngles = new Vector3(348f - stride * 36f, 82.5f, 345f);
-                if (lForearm) lForearm.localEulerAngles = new Vector3(1f, 345f, 48f);
-                if (rForearm) rForearm.localEulerAngles = new Vector3(359f, 15f, 48f);
-                if (lThigh) lThigh.localRotation = lThighRest * Quaternion.Euler(0f, 0f, stride * 38f);
-                if (rThigh) rThigh.localRotation = rThighRest * Quaternion.Euler(0f, 0f, -stride * 38f);
-                if (lCalf) lCalf.localRotation = lCalfRest * Quaternion.Euler(0f, 0f, -Mathf.Clamp01(-cosS) * 52f);
-                if (rCalf) rCalf.localRotation = rCalfRest * Quaternion.Euler(0f, 0f, -Mathf.Clamp01(cosS) * 52f);
+                SlerpEuler(lUpperArm, new Vector3(12f + stride * 36f, 277.5f, 345f), damp);
+                SlerpEuler(rUpperArm, new Vector3(348f - stride * 36f, 82.5f, 345f), damp);
+                SlerpEuler(lForearm,  new Vector3(1f, 345f, 48f), damp);
+                SlerpEuler(rForearm,  new Vector3(359f, 15f, 48f), damp);
+                if (lThigh) lThigh.localRotation = Quaternion.Slerp(lThigh.localRotation, lThighRest * Quaternion.Euler(0f, 0f, stride * 38f), damp);
+                if (rThigh) rThigh.localRotation = Quaternion.Slerp(rThigh.localRotation, rThighRest * Quaternion.Euler(0f, 0f, -stride * 38f), damp);
+                if (lCalf)  lCalf.localRotation  = Quaternion.Slerp(lCalf.localRotation,  lCalfRest * Quaternion.Euler(0f, 0f, -Mathf.Clamp01(-cosS) * 52f), damp);
+                if (rCalf)  rCalf.localRotation  = Quaternion.Slerp(rCalf.localRotation,  rCalfRest * Quaternion.Euler(0f, 0f, -Mathf.Clamp01(cosS) * 52f), damp);
+                faceRig.UpdateFace(dt, t, KhmerEmotion.Worried, DialogueSpeaker.Groom, null, forceShoutWeight: 0.45f);
                 return;
             }
             if (IsScreamingCall && Application.isPlaying)
             {
                 // Reaching arm forward desperately calling out "BOPHA!! STOP!!"
                 float shake = Mathf.Sin(t * 18f) * 3.5f;
-                if (lUpperArm) lUpperArm.localEulerAngles = new Vector3(45f + shake, 270f, 325f);
-                if (rUpperArm) rUpperArm.localEulerAngles = new Vector3(315f - shake, 90f, 305f);
-                if (lForearm) lForearm.localEulerAngles = new Vector3(1f, 352f, 18f);
-                if (rForearm) rForearm.localEulerAngles = new Vector3(359f, 8f, 12f);
-                ResetLegs();
+                SlerpEuler(lUpperArm, new Vector3(45f + shake, 270f, 325f), damp);
+                SlerpEuler(rUpperArm, new Vector3(315f - shake, 90f, 305f), damp);
+                SlerpEuler(lForearm,  new Vector3(1f, 352f, 18f), damp);
+                SlerpEuler(rForearm,  new Vector3(359f, 8f, 12f), damp);
+                ResetLegs(damp);
+                faceRig.UpdateFace(dt, t, KhmerEmotion.Worried, DialogueSpeaker.Groom, null, forceShoutWeight: 1.0f);
                 return;
             }
             if (IsDancingRomvong && Application.isPlaying)
             {
                 // Graceful Khmer Romvong swaying dance arms & gentle rhythmic knee sway
                 float d = t * 2.6f;
-                if (lUpperArm) lUpperArm.localEulerAngles = new Vector3(36f + Mathf.Sin(d) * 14f, 265f + Mathf.Cos(d) * 12f, 320f);
-                if (rUpperArm) rUpperArm.localEulerAngles = new Vector3(324f - Mathf.Sin(d) * 14f, 95f - Mathf.Cos(d) * 12f, 320f);
-                if (lForearm) lForearm.localEulerAngles = new Vector3(4f, 340f, 32f + Mathf.Sin(d) * 10f);
-                if (rForearm) rForearm.localEulerAngles = new Vector3(356f, 20f, 32f - Mathf.Sin(d) * 10f);
-                ResetLegs();
+                SlerpEuler(lUpperArm, new Vector3(36f + Mathf.Sin(d) * 14f, 265f + Mathf.Cos(d) * 12f, 320f), damp);
+                SlerpEuler(rUpperArm, new Vector3(324f - Mathf.Sin(d) * 14f, 95f - Mathf.Cos(d) * 12f, 320f), damp);
+                SlerpEuler(lForearm,  new Vector3(4f, 340f, 32f + Mathf.Sin(d) * 10f), damp);
+                SlerpEuler(rForearm,  new Vector3(356f, 20f, 32f - Mathf.Sin(d) * 10f), damp);
+                ResetLegs(damp);
             }
             else
             {
-                // Natural arm resting pose down beside hips
-                float breath = Application.isPlaying ? Mathf.Sin(t * 1.6f + 1f) * 1.1f : 0f;
-                if (lUpperArm) lUpperArm.localEulerAngles = new Vector3(5.35f + breath, 277.5f, 354.74f);
-                if (rUpperArm) rUpperArm.localEulerAngles = new Vector3(354.65f - breath, 82.5f, 354.74f);
-                if (lForearm) lForearm.localEulerAngles = new Vector3(1.08f, 352.0f, 2.98f);
-                if (rForearm) rForearm.localEulerAngles = new Vector3(358.92f, 8.0f, 2.98f);
-                ResetLegs();
+                // Natural arm resting pose down beside hips with gentle breathing
+                float breath = Application.isPlaying ? Mathf.Sin(t * 1.6f + 1f) * 1.2f : 0f;
+                SlerpEuler(lUpperArm, new Vector3(5.35f + breath, 277.5f, 354.74f), damp);
+                SlerpEuler(rUpperArm, new Vector3(354.65f - breath, 82.5f, 354.74f), damp);
+                SlerpEuler(lForearm,  new Vector3(1.08f, 352.0f, 5.5f), damp);
+                SlerpEuler(rForearm,  new Vector3(358.92f, 8.0f, 5.5f), damp);
+                ResetLegs(damp);
             }
 
             if (!Application.isPlaying) return;
             if (!playerCam) { var cam = Camera.main; if (cam) playerCam = cam.transform; }
-            if (!head || !playerCam) return;
+            if (head && playerCam)
+                lookPose.UpdatePose(transform, head, playerCam);
 
-            lookPose.UpdatePose(transform, head, playerCam);
+            // Living 22-bone facial animation: natural downward blinks, warm eye gaze, & automatic lip-sync!
+            faceRig.UpdateFace(dt, t, KhmerEmotion.Joyful, DialogueSpeaker.Groom, playerCam ? (Vector3?)playerCam.position : null);
         }
 
-        void ResetLegs()
+        static void SlerpEuler(Transform bone, Vector3 euler, float damp)
+        {
+            if (!bone) return;
+            Quaternion target = Quaternion.Euler(euler);
+            bone.localRotation = damp >= 0.999f ? target : Quaternion.Slerp(bone.localRotation, target, damp);
+        }
+
+        void ResetLegs(float damp)
         {
             if (!legRestsCaptured) return;
-            if (lThigh) lThigh.localRotation = lThighRest;
-            if (rThigh) rThigh.localRotation = rThighRest;
-            if (lCalf) lCalf.localRotation = lCalfRest;
-            if (rCalf) rCalf.localRotation = rCalfRest;
+            if (lThigh) lThigh.localRotation = Quaternion.Slerp(lThigh.localRotation, lThighRest, damp);
+            if (rThigh) rThigh.localRotation = Quaternion.Slerp(rThigh.localRotation, rThighRest, damp);
+            if (lCalf)  lCalf.localRotation  = Quaternion.Slerp(lCalf.localRotation,  lCalfRest,  damp);
+            if (rCalf)  rCalf.localRotation  = Quaternion.Slerp(rCalf.localRotation,  rCalfRest,  damp);
         }
 
         public override void Use(PlayerInteraction player)

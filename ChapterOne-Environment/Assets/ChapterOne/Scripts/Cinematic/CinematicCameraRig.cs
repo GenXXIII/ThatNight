@@ -20,10 +20,6 @@ namespace ThatNight.ChapterOne.Cinematic
         public bool CaptureFramesEnabled;
         public string CaptureOutputDir;
 
-        bool hasSmoothPose;
-        Vector3 smoothEye;
-        Quaternion smoothRot;
-
         public CinematicCameraRig(Camera cam, EnvironmentCamera envCam)
         {
             Cam = cam;
@@ -82,6 +78,12 @@ namespace ThatNight.ChapterOne.Cinematic
             }
         }
 
+        /// <summary>Automatically locks depth-of-field focus directly onto the live subject distance each frame.</summary>
+        public void SetLensTrack(float focalMm, Vector3 eye, Vector3 subjectPos, float focusRange = 2.4f, float bokehStrength = 0.34f)
+        {
+            SetLens(focalMm, Vector3.Distance(eye, subjectPos), focusRange, bokehStrength);
+        }
+
         public void SetGrade(float horrorBlend, float warmthShift, float exposure = 1f, float flashBoost = 0f)
         {
             if (!EnvCam) return;
@@ -91,54 +93,75 @@ namespace ThatNight.ChapterOne.Cinematic
             EnvCam.cinematicFlashBoost = Mathf.Clamp01(flashBoost);
         }
 
-        public void ApplyPose(Vector3 baseEye, Vector3 lookTarget, float time, float swayAmp = 0.014f, float rollAmp = 0.45f)
+        /// <summary>
+        /// Resident-Evil / AAA cinema camera placement: analytical Bezier/orbit tracking with zero lag whip
+        /// and 2-octave organic Perlin-noise Steadicam breathing instead of mechanical sine-wave wobble.
+        /// </summary>
+        public void SetCinemaPose(Vector3 baseEye, Vector3 lookTarget, float time, float swayAmp = 0.010f, float rollAmp = 0.22f, float dutchDeg = 0f)
         {
             if (!Cam) return;
-            // Subtle, buttery cinema Steadicam breathing
-            Vector3 desiredEye = baseEye + new Vector3(
-                Mathf.Sin(time * 0.95f) * (swayAmp * 0.65f),
-                Mathf.Sin(time * 1.55f) * (swayAmp * 0.45f),
-                Mathf.Cos(time * 0.80f) * (swayAmp * 0.35f));
+            // Two-octave organic Steadicam micro-drift (smooth cinema operator breathing, zero mechanical oscillation)
+            float nx = (Mathf.PerlinNoise(time * 0.38f, 1.7f) - 0.5f) * 1.4f + (Mathf.PerlinNoise(time * 1.05f, 7.3f) - 0.5f) * 0.45f;
+            float ny = (Mathf.PerlinNoise(3.1f, time * 0.44f) - 0.5f) * 1.4f + (Mathf.PerlinNoise(9.4f, time * 1.15f) - 0.5f) * 0.40f;
+            float nz = (Mathf.PerlinNoise(time * 0.31f, 14.2f) - 0.5f) * 1.0f;
+            float nr = (Mathf.PerlinNoise(time * 0.35f, 21.8f) - 0.5f) * 1.6f;
+
+            Vector3 desiredEye = baseEye + new Vector3(nx * swayAmp, ny * swayAmp * 0.72f, nz * swayAmp * 0.55f);
             Vector3 dir = lookTarget - desiredEye;
             if (dir.sqrMagnitude < 0.0001f) dir = Cam.transform.forward;
             Quaternion lookRot = Quaternion.LookRotation(dir.normalized);
-            Quaternion microRoll = Quaternion.Euler(
-                Mathf.Sin(time * 1.15f) * (rollAmp * 0.25f),
-                0f,
-                Mathf.Sin(time * 0.72f) * (rollAmp * 0.65f));
-            Quaternion desiredRot = lookRot * microRoll;
-
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            if (!hasSmoothPose || dt <= 0.00001f || Vector3.SqrMagnitude(desiredEye - smoothEye) > 25f)
-            {
-                smoothEye = desiredEye;
-                smoothRot = desiredRot;
-                hasSmoothPose = true;
-            }
-            else
-            {
-                // Smooth exponential Steadicam damping prevents any sudden camera jerk or micro-glitch
-                float k = 1f - Mathf.Exp(-10.5f * dt);
-                smoothEye = Vector3.Lerp(smoothEye, desiredEye, k);
-                smoothRot = Quaternion.Slerp(smoothRot, desiredRot, k);
-            }
-            Cam.transform.SetPositionAndRotation(smoothEye, smoothRot);
+            Quaternion microRoll = Quaternion.Euler(ny * rollAmp * 0.22f, 0f, dutchDeg + nr * rollAmp);
+            Cam.transform.SetPositionAndRotation(desiredEye, lookRot * microRoll);
         }
 
-        public void ForceSnapNextFrame()
-        {
-            hasSmoothPose = false;
-        }
+        public void ApplyPose(Vector3 baseEye, Vector3 lookTarget, float time, float swayAmp = 0.010f, float rollAmp = 0.22f)
+            => SetCinemaPose(baseEye, lookTarget, time, swayAmp, rollAmp, 0f);
+
+        public void ForceSnapNextFrame() { }
 
         public void SnapPose(Vector3 eye, Vector3 lookTarget)
         {
             if (!Cam) return;
             Vector3 dir = lookTarget - eye;
             if (dir.sqrMagnitude < 0.0001f) dir = Vector3.forward;
-            smoothEye = eye;
-            smoothRot = Quaternion.LookRotation(dir.normalized);
-            hasSmoothPose = true;
-            Cam.transform.SetPositionAndRotation(smoothEye, smoothRot);
+            Cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(dir.normalized));
+        }
+
+        /// <summary>Quadratic Bezier curve for fluid crane sweeps, sweeping dollies, and arcing Steadicam moves.</summary>
+        public static Vector3 EvaluateBezier(Vector3 p0, Vector3 p1, Vector3 p2, float t)
+        {
+            float u = Mathf.Clamp01(t);
+            float inv = 1f - u;
+            return inv * inv * p0 + 2f * inv * u * p1 + u * u * p2;
+        }
+
+        /// <summary>Cubic Bezier curve for S-shaped cinema tracking and sweeping reveals.</summary>
+        public static Vector3 EvaluateCubicBezier(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
+        {
+            float u = Mathf.Clamp01(t);
+            float inv = 1f - u;
+            return inv * inv * inv * p0 + 3f * inv * inv * u * p1 + 3f * inv * u * u * p2 + u * u * u * p3;
+        }
+
+        /// <summary>Continuous smooth circular camera orbit around a hero pivot with optional radius & elevation glide.</summary>
+        public static Vector3 EvaluateOrbit(Vector3 pivot, float rStart, float rEnd, float angStartDeg, float angEndDeg, float yStart, float yEnd, float t)
+        {
+            float u = Mathf.Clamp01(t);
+            float r = Mathf.Lerp(rStart, rEnd, u);
+            float rad = Mathf.Lerp(angStartDeg, angEndDeg, u) * Mathf.Deg2Rad;
+            float y = Mathf.Lerp(yStart, yEnd, u);
+            return new Vector3(pivot.x + Mathf.Cos(rad) * r, pivot.y + y, pivot.z + Mathf.Sin(rad) * r);
+        }
+
+        /// <summary>
+        /// Filmic continuous-momentum easing: keeps camera gliding steadily through cut points
+        /// instead of braking to a dead stop at the start and end of every short shot.
+        /// </summary>
+        public static float CinemaEase(float u, float blendSmooth = 0.25f)
+        {
+            float c = Mathf.Clamp01(u);
+            float smooth = c * c * (3f - 2f * c);
+            return Mathf.Lerp(c, smooth, Mathf.Clamp01(blendSmooth));
         }
 
         public IEnumerator RunShot(string shotId, float duration, Action<float, float> onFrame, float captureAtU = 0.55f)
@@ -196,26 +219,27 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             // Inside the authored flat Wedding / House / Courtyard plateau, ALWAYS return exact flat ground (20.88m)
             // so raycasts never hit marquee roofs, banquet tables, or ceremony chairs!
-            if (Mathf.Abs(x) <= 24.0f && z >= -18.5f && z <= 48.0f)
+            if (Mathf.Abs(x) <= 23.5f && z >= -18.0f && z <= 48.0f)
                 return SiteLayout.HillElevation - 0.12f;
 
-            var hits = Physics.RaycastAll(new Vector3(x, 60f, z), Vector3.down, 110f, ~0, QueryTriggerInteraction.Ignore);
+            // Authoritative analytical mountain road & hill elevation (eliminates 100% of mid-air floating & prop-hopping!)
+            float analyticalY = SiteLayout.HillHeight(x, z);
+
+            var hits = Physics.RaycastAll(new Vector3(x, Mathf.Max(140f, analyticalY + 40f), z), Vector3.down, 220f, ~0, QueryTriggerInteraction.Ignore);
             float bestY = float.MinValue;
             for (int i = 0; i < hits.Length; i++)
             {
                 var col = hits[i].collider;
                 if (!col) continue;
-                if (col.GetComponentInParent<GroomNPC>() || col.GetComponentInParent<MotherNPC>() || col.GetComponentInParent<KhmerHumanAnimator>())
-                    continue;
                 string low = col.gameObject.name.ToLowerInvariant();
-                if (low.Contains("roof") || low.Contains("canopy") || low.Contains("chair") ||
-                    low.Contains("table") || low.Contains("tree") || low.Contains("foliage") ||
-                    low.Contains("arch") || low.Contains("stage") || low.Contains("post"))
-                    continue;
-                if (hits[i].point.y > bestY)
+                // Accept ONLY true ground/road/terrain colliders within ±0.25m of SiteLayout.HillHeight
+                // so walkers NEVER snap onto rocks, bushes, logs, or decorative props!
+                bool isGroundSurface = low.Contains("terrain") || low.Contains("road") || low.Contains("ground") || low.Contains("hill") || low.Contains("dirt");
+                if (!isGroundSurface) continue;
+                if (Mathf.Abs(hits[i].point.y - analyticalY) <= 0.25f && hits[i].point.y > bestY)
                     bestY = hits[i].point.y;
             }
-            return bestY > -1000f ? bestY : fallbackY;
+            return bestY > -1000f ? bestY : analyticalY;
         }
 
         /// <summary>

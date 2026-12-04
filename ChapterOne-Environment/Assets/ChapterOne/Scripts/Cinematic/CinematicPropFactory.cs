@@ -15,8 +15,7 @@ namespace ThatNight.ChapterOne.Cinematic
 
         public readonly Material Gold, BrightGold, AntiqueGold, ObsidianStone, JadeAccent;
         public readonly Material Silver, BananaLeaf, Jasmine, Marigold, LotusPink, CrimsonSilk;
-        public readonly Material FruitOrange, FruitRed, Porcelain, CakeCream, TableCloth;
-        public readonly Material CabinetBlack, GrilleGrey, ConeDark, RedLed;
+        public readonly Material FruitOrange, FruitRed, Porcelain;
 
         public CinematicPropFactory()
         {
@@ -34,12 +33,6 @@ namespace ThatNight.ChapterOne.Cinematic
             FruitOrange   = MakeMat(new Color(0.88f, 0.42f, 0.14f), 0.35f, 0.0f);
             FruitRed      = MakeMat(new Color(0.76f, 0.18f, 0.18f), 0.38f, 0.0f);
             Porcelain     = MakeMat(new Color(0.96f, 0.96f, 0.94f), 0.82f, 0.05f);
-            CakeCream     = MakeMat(new Color(0.86f, 0.82f, 0.74f), 0.28f, 0.0f);
-            TableCloth    = MakeMat(new Color(0.82f, 0.74f, 0.72f), 0.18f, 0.0f);
-            CabinetBlack  = MakeMat(new Color(0.06f, 0.06f, 0.07f), 0.22f, 0.10f);
-            GrilleGrey    = MakeMat(new Color(0.14f, 0.15f, 0.17f), 0.45f, 0.60f);
-            ConeDark      = MakeMat(new Color(0.02f, 0.02f, 0.025f), 0.35f, 0.10f);
-            RedLed        = MakeMat(new Color(0.85f, 0.20f, 0.18f), 0.65f, 0.40f);
         }
 
         public Material MakeMat(Color c, float smoothness, float metallic)
@@ -50,6 +43,42 @@ namespace ThatNight.ChapterOne.Cinematic
             m.enableInstancing = true;
             AllMaterials.Add(m);
             return m;
+        }
+
+        public Transform AddMeshPart(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat, Mesh mesh)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = scale;
+            var mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            if (mat) mr.sharedMaterial = mat;
+            return go.transform;
+        }
+
+        public static void AttachGripHandles(Transform propRoot, Vector3 leftLocalPos, Vector3 rightLocalPos)
+        {
+            var l = new GameObject("LeftGrip");
+            l.transform.SetParent(propRoot, false);
+            l.transform.localPosition = leftLocalPos;
+            var r = new GameObject("RightGrip");
+            r.transform.SetParent(propRoot, false);
+            r.transform.localPosition = rightLocalPos;
+        }
+
+        public static void BindPropGrips(KhmerHumanAnimator anim, GameObject prop)
+        {
+            if (!anim) return;
+            if (!prop)
+            {
+                anim.ClearPropGrips();
+                return;
+            }
+            var lg = prop.transform.Find("LeftGrip");
+            var rg = prop.transform.Find("RightGrip");
+            anim.SetPropGrips(prop.transform, lg, rg);
         }
 
         public Transform AddPart(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat, PrimitiveType type = PrimitiveType.Cube)
@@ -119,16 +148,14 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             var go = new GameObject("Khmer Jerng Pean");
             go.transform.SetParent(holder, false);
-            go.transform.localPosition = new Vector3(0f, 0.94f, 0.36f);
-            go.transform.localScale = Vector3.one * 0.76f;
-            AddPart(go.transform, "FootBase",    new Vector3(0f, -0.15f, 0f), new Vector3(0.24f, 0.03f, 0.24f), BrightGold, PrimitiveType.Cylinder);
-            AddPart(go.transform, "Stem",        new Vector3(0f, -0.07f, 0f), new Vector3(0.09f, 0.09f, 0.09f), Gold,       PrimitiveType.Cylinder);
-            AddPart(go.transform, "BowlLower",   new Vector3(0f,  0.01f, 0f), new Vector3(0.32f, 0.04f, 0.32f), Gold,       PrimitiveType.Cylinder);
-            AddPart(go.transform, "BowlRim",     new Vector3(0f,  0.05f, 0f), new Vector3(0.46f, 0.03f, 0.46f), BrightGold, PrimitiveType.Cylinder);
-            AddPart(go.transform, "BaiseyCone",  new Vector3(0f,  0.19f, 0f), new Vector3(0.22f, 0.19f, 0.22f), BananaLeaf, PrimitiveType.Capsule);
-            AddPart(go.transform, "JasmineRing", new Vector3(0f,  0.12f, 0f), new Vector3(0.34f, 0.045f,0.34f), Jasmine,    PrimitiveType.Cylinder);
-            AddPart(go.transform, "MarigoldTop", new Vector3(0f,  0.34f, 0f), new Vector3(0.11f, 0.11f, 0.11f), Marigold,   PrimitiveType.Sphere);
-            AddPart(go.transform, "LotusAccent", new Vector3(0f,  0.22f, 0.12f), new Vector3(0.08f, 0.08f, 0.08f), LotusPink, PrimitiveType.Sphere);
+            go.transform.localPosition = new Vector3(0f, 0.96f, 0.34f);
+            go.transform.localScale = Vector3.one * 0.78f;
+            AddMeshPart(go.transform, "LotusBowl",  Vector3.zero, Vector3.one, BrightGold, KhmerMeshLibrary.SculptedJerngPeanBowl());
+            AddMeshPart(go.transform, "BaiseyCone", new Vector3(0f, 0.03f, 0f), new Vector3(0.95f, 1.05f, 0.95f), BananaLeaf, KhmerMeshLibrary.SculptedBaiseySpire());
+            AddMeshPart(go.transform, "JasmineRing", new Vector3(0f, 0.075f, 0f), new Vector3(1.85f, 1.45f, 1.85f), Jasmine, KhmerMeshLibrary.SculptedJasmineGarland());
+            AddPart(go.transform, "MarigoldTop", new Vector3(0f, 0.32f, 0f), new Vector3(0.085f, 0.085f, 0.085f), Marigold, PrimitiveType.Sphere);
+            AddPart(go.transform, "LotusAccent", new Vector3(0f, 0.16f, 0.105f), new Vector3(0.068f, 0.068f, 0.068f), LotusPink, PrimitiveType.Sphere);
+            AttachGripHandles(go.transform, new Vector3(-0.155f, 0.008f, -0.020f), new Vector3(0.155f, 0.008f, -0.020f));
             AllCreated.Add(go);
             return go;
         }
@@ -137,17 +164,18 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             var go = new GameObject("Khmer Ceremonial Pka Sla");
             go.transform.SetParent(holder, false);
-            go.transform.localPosition = new Vector3(0f, 1.06f, 0.38f);
-            AddPart(go.transform, "GoldStem",    new Vector3(0f, 0.08f, 0f), new Vector3(0.055f, 0.30f, 0.055f), BrightGold,  PrimitiveType.Cylinder);
-            AddPart(go.transform, "SilkRibbon",  new Vector3(0f, 0.18f, 0f), new Vector3(0.11f,  0.055f,0.11f),  CrimsonSilk, PrimitiveType.Cylinder);
-            AddPart(go.transform, "LeafCollar",  new Vector3(0f, 0.32f, 0f), new Vector3(0.28f,  0.07f, 0.28f),  BananaLeaf,  PrimitiveType.Cylinder);
-            AddPart(go.transform, "PkaCenter",   new Vector3(0f, 0.54f, 0f), new Vector3(0.14f,  0.22f, 0.14f),  Jasmine,     PrimitiveType.Capsule);
-            var sL = AddPart(go.transform, "PkaSprayL", new Vector3(-0.13f, 0.48f, 0.02f), new Vector3(0.09f, 0.18f, 0.09f), Marigold, PrimitiveType.Capsule);
+            go.transform.localPosition = new Vector3(0f, 1.05f, 0.34f);
+            AddMeshPart(go.transform, "BrassVase", Vector3.zero, Vector3.one, BrightGold, KhmerMeshLibrary.SculptedPkaVase());
+            AddMeshPart(go.transform, "SilkRibbon", new Vector3(0f, 0.045f, 0f), new Vector3(0.75f, 1.15f, 0.75f), CrimsonSilk, KhmerMeshLibrary.SculptedJasmineGarland());
+            AddMeshPart(go.transform, "LeafCrown", new Vector3(0f, 0.18f, 0f), new Vector3(0.88f, 1.10f, 0.88f), BananaLeaf, KhmerMeshLibrary.SculptedBaiseySpire());
+            AddMeshPart(go.transform, "JasmineGarland", new Vector3(0f, 0.21f, 0f), new Vector3(1.38f, 1.25f, 1.38f), Jasmine, KhmerMeshLibrary.SculptedJasmineGarland());
+            var sL = AddPart(go.transform, "PkaSprayL", new Vector3(-0.10f, 0.36f, 0.02f), new Vector3(0.075f, 0.15f, 0.075f), Marigold, PrimitiveType.Capsule);
             sL.localRotation = Quaternion.Euler(0f, 0f, 26f);
-            var sR = AddPart(go.transform, "PkaSprayR", new Vector3( 0.13f, 0.48f, 0.02f), new Vector3(0.09f, 0.18f, 0.09f), Marigold, PrimitiveType.Capsule);
+            var sR = AddPart(go.transform, "PkaSprayR", new Vector3( 0.10f, 0.36f, 0.02f), new Vector3(0.075f, 0.15f, 0.075f), Marigold, PrimitiveType.Capsule);
             sR.localRotation = Quaternion.Euler(0f, 0f, -26f);
-            AddPart(go.transform, "PkaSprayF",   new Vector3(0f, 0.46f, 0.12f), new Vector3(0.10f, 0.15f, 0.10f), LotusPink,  PrimitiveType.Sphere);
-            AddPart(go.transform, "PkaCrownTip", new Vector3(0f, 0.74f, 0f),    new Vector3(0.10f, 0.10f, 0.10f), BrightGold, PrimitiveType.Sphere);
+            AddPart(go.transform, "PkaSprayF",   new Vector3(0f, 0.34f, 0.10f), new Vector3(0.085f, 0.12f, 0.085f), LotusPink,  PrimitiveType.Sphere);
+            AddPart(go.transform, "PkaCrownTip", new Vector3(0f, 0.50f, 0f),    new Vector3(0.078f, 0.078f, 0.078f), BrightGold, PrimitiveType.Sphere);
+            AttachGripHandles(go.transform, new Vector3(-0.022f, -0.075f, -0.012f), new Vector3(0.022f, 0.005f, -0.012f));
             AllCreated.Add(go);
             return go;
         }
@@ -156,28 +184,29 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             var go = new GameObject("Khmer Ceremonial Offering Tray");
             go.transform.SetParent(holder, false);
-            go.transform.localPosition = new Vector3(0f, 1.05f, 0.42f);
-            AddPart(go.transform, "Pedestal", new Vector3(0f, -0.06f, 0f), new Vector3(0.18f, 0.08f, 0.18f), Gold, PrimitiveType.Cylinder);
-            AddPart(go.transform, "Platter",  new Vector3(0f,  0.02f, 0f), new Vector3(0.42f, 0.03f, 0.42f), BrightGold, PrimitiveType.Cylinder);
+            go.transform.localPosition = new Vector3(0f, 1.03f, 0.36f);
+            AddMeshPart(go.transform, "SculptedPlatter", Vector3.zero, Vector3.one, BrightGold, KhmerMeshLibrary.SculptedOfferingTray());
 
             int style = variantIndex % 3;
             if (style == 0)
             {
-                AddPart(go.transform, "BananaLeafCone", new Vector3(0f, 0.14f, 0f), new Vector3(0.24f, 0.18f, 0.24f), BananaLeaf, PrimitiveType.Capsule);
-                AddPart(go.transform, "FruitCluster",   new Vector3(0.08f, 0.08f, 0.05f), new Vector3(0.14f, 0.11f, 0.14f), FruitOrange, PrimitiveType.Sphere);
-                AddPart(go.transform, "JasmineAccent",  new Vector3(-0.07f, 0.09f, 0.06f), new Vector3(0.10f, 0.08f, 0.10f), Jasmine, PrimitiveType.Sphere);
+                AddMeshPart(go.transform, "BananaLeafBaisey", new Vector3(0f, 0.01f, 0f), new Vector3(0.95f, 0.92f, 0.95f), BananaLeaf, KhmerMeshLibrary.SculptedBaiseySpire());
+                AddMeshPart(go.transform, "JasmineCollar", new Vector3(0f, 0.045f, 0f), new Vector3(1.65f, 1.25f, 1.65f), Jasmine, KhmerMeshLibrary.SculptedJasmineGarland());
+                AddPart(go.transform, "FruitCluster",   new Vector3(0.09f, 0.055f, 0.06f), new Vector3(0.11f, 0.085f, 0.11f), FruitOrange, PrimitiveType.Sphere);
             }
             else if (style == 1)
             {
-                AddPart(go.transform, "GiftSilkWrap", new Vector3(0f, 0.12f, 0f), new Vector3(0.28f, 0.16f, 0.24f), CrimsonSilk, PrimitiveType.Cube);
-                AddPart(go.transform, "GiftRibbon",   new Vector3(0f, 0.21f, 0f), new Vector3(0.10f, 0.06f, 0.10f), BrightGold,  PrimitiveType.Sphere);
+                AddPart(go.transform, "GiftSilkWrap", new Vector3(0f, 0.085f, 0f), new Vector3(0.24f, 0.13f, 0.21f), CrimsonSilk, PrimitiveType.Cube);
+                AddMeshPart(go.transform, "GiftGoldBow", new Vector3(0f, 0.155f, 0f), new Vector3(0.85f, 1.05f, 0.85f), BrightGold, KhmerMeshLibrary.SculptedJasmineGarland());
             }
             else
             {
-                AddPart(go.transform, "FruitMain",  new Vector3(0f, 0.11f, 0f), new Vector3(0.24f, 0.14f, 0.24f), FruitRed, PrimitiveType.Sphere);
-                AddPart(go.transform, "FruitSideL", new Vector3(-0.10f, 0.08f, 0.06f), new Vector3(0.13f, 0.10f, 0.13f), Marigold, PrimitiveType.Sphere);
-                AddPart(go.transform, "FruitSideR", new Vector3( 0.10f, 0.08f, 0.04f), new Vector3(0.13f, 0.10f, 0.13f), BananaLeaf, PrimitiveType.Sphere);
+                AddPart(go.transform, "FruitMain",  new Vector3(0f, 0.085f, 0f), new Vector3(0.20f, 0.12f, 0.20f), FruitRed, PrimitiveType.Sphere);
+                AddPart(go.transform, "FruitSideL", new Vector3(-0.095f, 0.065f, 0.055f), new Vector3(0.115f, 0.088f, 0.115f), Marigold, PrimitiveType.Sphere);
+                AddPart(go.transform, "FruitSideR", new Vector3( 0.095f, 0.065f, 0.045f), new Vector3(0.115f, 0.088f, 0.115f), BananaLeaf, PrimitiveType.Sphere);
             }
+
+            AttachGripHandles(go.transform, new Vector3(-0.186f, -0.008f, -0.022f), new Vector3(0.186f, -0.008f, -0.022f));
 
             if (!castShadows)
                 foreach (var r in go.GetComponentsInChildren<Renderer>(true))
@@ -221,7 +250,7 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             var go = new GameObject("Sacred Popil Brass Leaf Candle");
             go.transform.position = worldPos;
-            var leaf = AddPart(go.transform, "PopilBrassLeaf", new Vector3(0f, -0.04f, -0.04f), new Vector3(0.13f, 0.18f, 0.015f), BrightGold, PrimitiveType.Capsule);
+            var leaf = AddPart(go.transform, "PopilBrassLeaf", new Vector3(0f, -0.03f, -0.035f), new Vector3(0.088f, 0.125f, 0.011f), BrightGold, PrimitiveType.Capsule);
             leaf.localRotation = Quaternion.Euler(-15f, 0f, 0f);
             AddPart(go.transform, "CandleStick", new Vector3(0f, -0.04f, 0.02f), new Vector3(0.026f, 0.09f, 0.026f), Jasmine, PrimitiveType.Cylinder);
 
@@ -233,8 +262,8 @@ namespace ThatNight.ChapterOne.Cinematic
             var light = go.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.78f, 0.36f);
-            light.intensity = 2.8f;
-            light.range = 6.0f;
+            light.intensity = 1.45f;
+            light.range = 5.5f;
             light.shadows = LightShadows.None;
             AllCreated.Add(go);
             return go;
@@ -244,33 +273,9 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             var go = new GameObject("Chong Dai Silver Thread Bowl");
             go.transform.position = worldPos;
-            AddPart(go.transform, "BowlBase", new Vector3(0f, 0.06f, 0f), new Vector3(0.24f, 0.07f, 0.24f), Silver, PrimitiveType.Cylinder);
-            AddPart(go.transform, "RedThreads", new Vector3(0f, 0.12f, 0f), new Vector3(0.19f, 0.06f, 0.19f), CrimsonSilk, PrimitiveType.Sphere);
-            AddPart(go.transform, "JasmineMix", new Vector3(0.04f, 0.15f, 0.02f), new Vector3(0.08f, 0.04f, 0.08f), Jasmine, PrimitiveType.Sphere);
-            AllCreated.Add(go);
-            return go;
-        }
-
-        public GameObject CreateMcMicrophoneStand(Vector3 worldPos)
-        {
-            var go = new GameObject("Wedding MC Microphone Stand");
-            go.transform.position = worldPos;
-            AddPart(go.transform, "Base", new Vector3(0f, 0.03f, 0f), new Vector3(0.32f, 0.03f, 0.32f), CabinetBlack, PrimitiveType.Cylinder);
-            AddPart(go.transform, "Pole", new Vector3(0f, 0.74f, 0f), new Vector3(0.025f, 0.72f, 0.025f), Silver, PrimitiveType.Cylinder);
-            AddPart(go.transform, "MicHead", new Vector3(0f, 1.48f, 0.05f), new Vector3(0.06f, 0.08f, 0.06f), Silver, PrimitiveType.Sphere);
-            AllCreated.Add(go);
-            return go;
-        }
-
-        public GameObject CreateWeddingCakeTable(Vector3 pos)
-        {
-            var go = new GameObject("Khmer Wedding Cake Table");
-            go.transform.position = pos;
-            AddPart(go.transform, "TableCloth",   new Vector3(0f, 0.45f, 0f), new Vector3(1.05f, 0.45f, 1.05f), TableCloth, PrimitiveType.Cylinder);
-            AddPart(go.transform, "CakeTier1",    new Vector3(0f, 1.02f, 0f), new Vector3(0.56f, 0.14f, 0.56f), CakeCream,  PrimitiveType.Cylinder);
-            AddPart(go.transform, "CakeTier2",    new Vector3(0f, 1.24f, 0f), new Vector3(0.40f, 0.12f, 0.40f), CakeCream,  PrimitiveType.Cylinder);
-            AddPart(go.transform, "CakeTier3",    new Vector3(0f, 1.42f, 0f), new Vector3(0.24f, 0.10f, 0.24f), CakeCream,  PrimitiveType.Cylinder);
-            AddPart(go.transform, "CakeGoldTrim", new Vector3(0f, 1.54f, 0f), new Vector3(0.10f, 0.08f, 0.10f), BrightGold, PrimitiveType.Sphere);
+            AddMeshPart(go.transform, "SilverLotusBowl", new Vector3(0f, 0.14f, 0f), new Vector3(0.75f, 0.78f, 0.75f), Silver, KhmerMeshLibrary.SculptedJerngPeanBowl());
+            AddPart(go.transform, "RedThreads", new Vector3(0f, 0.18f, 0f), new Vector3(0.17f, 0.055f, 0.17f), CrimsonSilk, PrimitiveType.Sphere);
+            AddMeshPart(go.transform, "JasmineMix", new Vector3(0f, 0.19f, 0f), new Vector3(1.25f, 1.10f, 1.25f), Jasmine, KhmerMeshLibrary.SculptedJasmineGarland());
             AllCreated.Add(go);
             return go;
         }
@@ -286,124 +291,49 @@ namespace ThatNight.ChapterOne.Cinematic
         }
 
         /// <summary>
-        /// Traditional trailing golden silk Sbai sash draped from Groom's shoulder/waist backward
-        /// so Bopha can gently hold the end (grabPoint) while walking the ceremonial half-circle!
+        /// Traditional trailing golden silk Sbai sash draped from Bride's shoulder/back backward
+        /// so Groom can gently grab and hold the end (grabPoint) while walking behind her in Tong Sbai!
         /// </summary>
-        public GameObject CreateGroomSbaiSash(Transform groomRoot, out Transform grabPoint)
+        public GameObject CreateBrideSbaiSash(Transform brideRoot, out Transform grabPoint)
         {
-            var root = new GameObject("Ceremonial Groom Golden Sbai Sash");
-            root.transform.SetParent(groomRoot, false);
-            root.transform.localPosition = new Vector3(0f, 1.06f, 0f);
+            var root = new GameObject("Ceremonial Bride Golden Sbai Sash");
+            root.transform.SetParent(brideRoot, false);
+            root.transform.localPosition = new Vector3(0f, 1.04f, 0f);
             root.transform.localRotation = Quaternion.identity;
 
-            // Sleek continuous golden silk Sbai ribbon draping smoothly from Groom's back/shoulder to Bopha's hand
-            var upperDrape = AddPart(root.transform, "SbaiUpperDrape", new Vector3(-0.04f, 0.14f, -0.26f), new Vector3(0.095f, 0.008f, 0.36f), BrightGold, PrimitiveType.Cube);
-            upperDrape.localRotation = Quaternion.Euler(24f, -4f, -6f);
+            // Graceful curved 3D catenary silk ribbon draping from Bride's left shoulder back to Groom's holding hand
+            AddMeshPart(root.transform, "SbaiSilkRibbon", Vector3.zero, Vector3.one, BrightGold, KhmerMeshLibrary.SculptedSbaiRibbon());
 
-            var lowerTail = AddPart(root.transform, "SbaiLowerTail", new Vector3(0.01f, -0.02f, -0.54f), new Vector3(0.092f, 0.008f, 0.36f), BrightGold, PrimitiveType.Cube);
-            lowerTail.localRotation = Quaternion.Euler(14f, 4f, 2f);
-
-            // Soft gold embroidered trim at the exact point Bopha's hand holds!
-            var endTip = AddPart(root.transform, "SbaiGoldTrimEnd", new Vector3(0.03f, -0.06f, -0.68f), new Vector3(0.095f, 0.014f, 0.07f), Gold, PrimitiveType.Cube);
+            // Embroidered gold tassel & exact grip target at the trailing tip where Groom's hand closes around it
+            var endTip = AddPart(root.transform, "SbaiGoldTrimEnd", new Vector3(0.020f, -0.05f, -0.58f), new Vector3(0.088f, 0.016f, 0.058f), Gold, PrimitiveType.Sphere);
             grabPoint = endTip;
             AllCreated.Add(root);
             return root;
         }
 
-        public GameObject CreateCambodianBassSpeakerTowers(Vector3 danceCenter)
+        /// <summary>
+        /// Traditional Royal Golden Ceremonial Khmer Sword (Dav / Preah Khan) in its sculpted filigree scabbard
+        /// (matches Reference Photo 1!). Exposes a HiltGrip handle so Groom's LEFT hand physically clasps the hilt
+        /// while his RIGHT hand grabs Bride's golden Sbai during Tong Sbai!
+        /// </summary>
+        public GameObject CreateRoyalKhmerDav(Transform groomRoot, out Transform hiltGrip)
         {
-            var root = new GameObject("Cambodian Night Wedding Bass Speaker Towers");
-            var wooferCones = new List<Transform>();
-            var partyLights = new List<Light>();
+            var root = new GameObject("Royal Golden Khmer Dav Sword");
+            root.transform.SetParent(groomRoot, false);
+            // Positioned gracefully along Groom's left hip/thigh angled diagonally forward-outward (exact Photo 1 carry, zero leg clipping!)
+            root.transform.localPosition = new Vector3(-0.21f, 0.98f, 0.22f);
+            root.transform.localRotation = Quaternion.Euler(-26f, 14f, -16f);
 
-            // Placed cleanly inside the cleared right-side zone (where the 6-chair stage & Pinpeat music were removed!)
-            Vector3[] towerPositions =
-            {
-                new(14.8f, CinematicCameraRig.GroundHeightAt(14.8f,  2.6f, SiteLayout.HillElevation),  2.6f),
-                new(14.8f, CinematicCameraRig.GroundHeightAt(14.8f, -2.6f, SiteLayout.HillElevation), -2.6f),
-            };
+            AddMeshPart(root.transform, "DavScabbard", Vector3.zero, Vector3.one, Gold, KhmerMeshLibrary.SculptedKhmerDavScabbard());
+            AddMeshPart(root.transform, "DavHilt",     Vector3.zero, Vector3.one, BrightGold, KhmerMeshLibrary.SculptedKhmerDavHilt());
 
-            for (int tIdx = 0; tIdx < towerPositions.Length; tIdx++)
-            {
-                Vector3 tp = towerPositions[tIdx];
-                var tower = new GameObject($"Khmer Bass Stack {tIdx + 1}");
-                tower.transform.SetParent(root.transform, false);
-                Vector3 faceDance = danceCenter - tp; faceDance.y = 0f;
-                tower.transform.SetPositionAndRotation(tp, Quaternion.LookRotation(faceDance.normalized));
+            var grip = new GameObject("DavHiltGrip");
+            grip.transform.SetParent(root.transform, false);
+            grip.transform.localPosition = new Vector3(0f, 0.095f, 0f);
+            hiltGrip = grip.transform;
 
-                for (int stack = 0; stack < 2; stack++)
-                {
-                    float y = 0.52f + stack * 1.04f;
-                    AddPart(tower.transform, $"SubCabinet_{stack}", new Vector3(0f, y, 0f), new Vector3(1.18f, 0.98f, 0.88f), CabinetBlack, PrimitiveType.Cube);
-                    AddPart(tower.transform, $"SubTrim_{stack}", new Vector3(0f, y, 0.43f), new Vector3(1.10f, 0.90f, 0.04f), GrilleGrey, PrimitiveType.Cube);
-                    var cone = AddPart(tower.transform, $"BassCone_{stack}", new Vector3(0f, y, 0.45f), new Vector3(0.68f, 0.08f, 0.68f), ConeDark, PrimitiveType.Cylinder);
-                    cone.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                    wooferCones.Add(cone);
-                    AddPart(tower.transform, $"RedAccent_{stack}", new Vector3(0f, y + 0.44f, 0.45f), new Vector3(0.92f, 0.03f, 0.03f), RedLed, PrimitiveType.Cube);
-                }
-
-                AddPart(tower.transform, "TopHornCabinet", new Vector3(0f, 2.52f, 0f), new Vector3(0.92f, 0.86f, 0.72f), CabinetBlack, PrimitiveType.Cube);
-                var topCone = AddPart(tower.transform, "MidCone", new Vector3(0f, 2.38f, 0.36f), new Vector3(0.46f, 0.07f, 0.46f), ConeDark, PrimitiveType.Cylinder);
-                topCone.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                wooferCones.Add(topCone);
-
-                var lampGo = new GameObject($"BassPartyLight_{tIdx + 1}");
-                lampGo.transform.SetParent(tower.transform, false);
-                lampGo.transform.localPosition = new Vector3(0f, 3.15f, 0.35f);
-                var light = lampGo.AddComponent<Light>();
-                light.type = LightType.Point;
-                light.color = tIdx == 0 ? new Color(1.0f, 0.62f, 0.24f) : new Color(1.0f, 0.34f, 0.48f);
-                light.intensity = 3.6f;
-                light.range = 16f;
-                light.shadows = LightShadows.None;
-                partyLights.Add(light);
-            }
-
-            Vector3 ampPos = new(15.2f, CinematicCameraRig.GroundHeightAt(15.2f, 0.0f, SiteLayout.HillElevation), 0.0f);
-            var amp = new GameObject("Khmer Wedding Sound Amp Rack");
-            amp.transform.SetParent(root.transform, false);
-            amp.transform.SetPositionAndRotation(ampPos, Quaternion.Euler(0f, -90f, 0f));
-            AddPart(amp.transform, "AmpRack", new Vector3(0f, 0.55f, 0f), new Vector3(1.1f, 1.05f, 0.65f), CabinetBlack, PrimitiveType.Cube);
-            AddPart(amp.transform, "MixerPanel", new Vector3(0f, 1.12f, 0.04f), new Vector3(0.96f, 0.09f, 0.52f), GrilleGrey, PrimitiveType.Cube);
-
-            var pulse = root.AddComponent<CambodianBassPulse>();
-            pulse.Init(wooferCones.ToArray(), partyLights.ToArray());
             AllCreated.Add(root);
             return root;
-        }
-
-        /// <summary>
-        /// Handheld villager flashlight with bright glowing lens & wide sweeping beam for the dark forest search!
-        /// </summary>
-        public GameObject CreateVillagerSearchFlashlight(Transform villagerRoot, int idx)
-        {
-            Transform hand = FindDeep(villagerRoot, "Bip01 R Hand") ?? villagerRoot;
-            var go = new GameObject($"Villager Search Flashlight {idx + 1}");
-            go.transform.SetParent(hand, false);
-            go.transform.localPosition = Vector3.zero;
-            go.transform.localRotation = Quaternion.identity;
-
-            var body = AddPart(go.transform, "TorchBody", new Vector3(0f, 0f, 0.07f), new Vector3(0.045f, 0.045f, 0.22f), CabinetBlack, PrimitiveType.Cylinder);
-            body.localRotation = Quaternion.Euler(90f, 0f, 0f);
-
-            var bulbMat = MakeMat(new Color(1f, 0.96f, 0.85f), 0.9f, 0f);
-            bulbMat.EnableKeyword("_EMISSION");
-            bulbMat.SetColor("_EmissionColor", new Color(1.0f, 0.94f, 0.78f) * 5.0f);
-            AddPart(go.transform, "TorchLens", new Vector3(0f, 0f, 0.19f), new Vector3(0.065f, 0.065f, 0.03f), bulbMat, PrimitiveType.Sphere);
-
-            // Clean real Spot light pool cutting through the dark forest floor & trunks (no opaque fake cylinder!)
-            var spot = go.AddComponent<Light>();
-            spot.type = LightType.Spot;
-            spot.color = new Color(1.0f, 0.92f, 0.74f);
-            spot.intensity = 3.2f;
-            spot.range = 24f;
-            spot.spotAngle = 36f;
-            spot.shadows = LightShadows.None;
-
-            var aim = go.AddComponent<HandFlashlightAim>();
-            aim.Init(villagerRoot, idx * 1.17f);
-            AllCreated.Add(go);
-            return go;
         }
 
         public void DisposeAll()
@@ -424,30 +354,6 @@ namespace ThatNight.ChapterOne.Cinematic
                 if (found) return found;
             }
             return null;
-        }
-    }
-
-    /// <summary>
-    /// Aims a villager's handheld search flashlight forward along their walk direction
-    /// with a realistic side-to-side sweeping search beam through the dark forest mist.
-    /// </summary>
-    public sealed class HandFlashlightAim : MonoBehaviour
-    {
-        Transform ownerRoot;
-        float sweepPhase;
-
-        public void Init(Transform root, float phase)
-        {
-            ownerRoot = root;
-            sweepPhase = phase;
-        }
-
-        void LateUpdate()
-        {
-            if (!ownerRoot) return;
-            float yaw = Mathf.Sin(Time.time * 1.9f + sweepPhase) * 26f;
-            float pitch = 10f + Mathf.Sin(Time.time * 1.15f + sweepPhase * 0.7f) * 5f;
-            transform.rotation = ownerRoot.rotation * Quaternion.Euler(pitch, yaw, 0f);
         }
     }
 }

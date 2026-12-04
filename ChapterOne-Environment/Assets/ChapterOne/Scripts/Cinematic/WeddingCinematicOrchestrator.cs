@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.IO;
 using UnityEngine;
 
 namespace ThatNight.ChapterOne.Cinematic
@@ -15,52 +14,102 @@ namespace ThatNight.ChapterOne.Cinematic
         public CinematicPropFactory Props;
         public CinematicCastManager Cast;
         public float DurationScale = 1.0f;
-        bool pendingSmoothReveal;
 
         public void SetBanner(string time, string title, string meaning) => Director.SetCinematicBannerExternal(time, title, meaning);
         public void HideBanner() => Director.HideCinematicBannerExternal();
-        public void SetHardBlack() { pendingSmoothReveal = false; Director.SetFadeImmediate(1f); }
+        public void SetHardBlack() => Director.SetFadeImmediate(1f);
 
         public IEnumerator FadeToBlack(float dur) => Director.FadeToBlackExternal(dur * DurationScale);
         public IEnumerator FadeFromBlack(float dur) => Director.FadeFromBlackExternal(dur * DurationScale);
 
         /// <summary>
-        /// Smooth AAA transition: fades out to black, places & pre-warms characters while black
-        /// so their pose/walk/run is ALREADY running smoothly, and defers the fade-in reveal until
-        /// the next RunShot has already positioned the new camera on frame 0 (zero old-camera flash!).
+        /// Crisp Clayface-trailer black beat (or dramatic multi-second dark hold):
+        /// keeps screen pure black while staging the next shot, snapping every active actor's bones & IK
+        /// immediately into mid-motion/pose so frame 0 fades in with ZERO twitching, popping, or flash!
         /// </summary>
-        public IEnumerator QuickDissolve(Action onBlack)
+        public IEnumerator BlackBeat(float holdSeconds, Action onBlack)
         {
-            yield return FadeToBlack(0.42f);
+            Director.SetFadeImmediate(1f);
             onBlack?.Invoke();
-            // Let animators settle cleanly into their live stride/pose while still black!
-            yield return new WaitForSeconds(0.18f * DurationScale);
-            Cam.ForceSnapNextFrame();
-            pendingSmoothReveal = true;
+            if (holdSeconds > 0.001f)
+                yield return new WaitForSeconds(holdSeconds * DurationScale);
+            // Snap all actors right AFTER the black hold so walking smoothedSpeed NEVER decays to zero before frame 0!
+            Cast.SnapAllPosesImmediate();
         }
 
-        public IEnumerator RunShot(string shotId, float duration, Action<float, float> onFrame, float captureAtU = 0.55f)
+        /// <summary>
+        /// Deterministic, zero-flicker cinema shot runner with built-in frame-accurate Clayface fade-in / fade-out.
+        /// Drives screen fade synchronously per frame (no competing coroutines!) while camera and characters
+        /// stay smoothly in continuous motion through both the fade-in and fade-out ramps.
+        /// </summary>
+        public IEnumerator RunShot(
+            string shotId,
+            float duration,
+            Action<float, float> onFrame,
+            float fadeInDur = 0f,
+            float fadeOutDur = 0f,
+            float captureAtU = 0.52f)
         {
             float scaledDur = Mathf.Max(0.24f, duration * DurationScale);
-            // Pre-tick frame 0 BEFORE revealing from black so the new camera & live character movement
-            // are already running smoothly when the fade-in opens!
+            float fIn  = Mathf.Min(fadeInDur  * DurationScale, scaledDur * 0.45f);
+            float fOut = Mathf.Min(fadeOutDur * DurationScale, scaledDur * 0.45f);
+
+            // Position camera & actors on frame 0 BEFORE revealing from black (zero stale-frame flash!)
+            Director.SetFadeImmediate(fIn > 0.001f ? 1f : 0f);
             onFrame?.Invoke(0f, 0.016f);
-            if (pendingSmoothReveal)
+
+            float elapsed = 0f;
+            bool captured = false;
+            while (elapsed < scaledDur)
             {
-                pendingSmoothReveal = false;
-                Director.StartCoroutine(FadeFromBlack(0.46f));
-            }
-            return Cam.RunShot(shotId, scaledDur, (u, dt) =>
-            {
+                float dt = Mathf.Min(Time.deltaTime, 0.05f);
+                elapsed += dt;
+                float u = Mathf.Clamp01(elapsed / scaledDur);
+
+                // Smooth cinema quadratic fade ramps driven deterministically every frame
+                float inAlpha = 0f;
+                if (fIn > 0.001f && elapsed < fIn)
+                {
+                    float t = Mathf.Clamp01(elapsed / fIn);
+                    float easeOut = 1f - (1f - t) * (1f - t);
+                    inAlpha = 1f - easeOut;
+                }
+                float outAlpha = 0f;
+                if (fOut > 0.001f && elapsed > scaledDur - fOut)
+                {
+                    float t = Mathf.Clamp01((elapsed - (scaledDur - fOut)) / fOut);
+                    outAlpha = t * t;
+                }
+                Director.SetFadeImmediate(Mathf.Clamp01(Mathf.Max(inAlpha, outAlpha)));
+
                 Audio.Tick(dt);
                 onFrame?.Invoke(u, dt);
-            }, captureAtU);
+
+                if (Cam.CaptureFramesEnabled && !captured && !string.IsNullOrEmpty(shotId) && u >= captureAtU)
+                {
+                    captured = true;
+                    yield return new WaitForEndOfFrame();
+                    Cam.CaptureFrameNow(shotId);
+                    continue;
+                }
+                yield return null;
+            }
+
+            if (fOut > 0.001f)
+                Director.SetFadeImmediate(1f);
+            else
+                Director.SetFadeImmediate(0f);
         }
     }
 
     /// <summary>
-    /// Master orchestrator for the AAA Khmer Wedding Opening Cinematic (5 modular sections:
-    /// MorningWedding -> AfternoonWedding -> EveningWedding -> SupernaturalTransition -> ForestClimax).
+    /// Master orchestrator for the Redesigned Daytime Khmer Wedding Opening Cinematic
+    /// (Clayface-trailer rhythmic montage + Resident-Evil-style flexible cinema cameras — zero evening events):
+    ///   1. MorningWeddingSection  : Hae Kon Komlos (80 behind NPCs, 3 cameras) + Slow Stair Descent & Groom Watching
+    ///   2. WeddingMontageSection  : Fixed-morning Bride Walk (w/ Mother holding hand + 3 Sub-Brides behind)
+    ///                               & Groom waiting in front <-> 7 Daytime Ceremony Views -> Upright Sompeah Climax
+    ///   3. EntranceDisplaySection : 2.0s black screen -> Symmetrical Entrance Display (Groom+3 Sub-Grooms Left,
+    ///                               Bride+3 Sub-Brides Right, 16 NPCs walking through) -> THAT NIGHT title card.
     /// Triggered directly after Bopha's makeup conversation with Mother (and via F6 in Play Mode).
     /// </summary>
     public sealed class WeddingCinematicOrchestrator
@@ -94,19 +143,15 @@ namespace ThatNight.ChapterOne.Cinematic
             try
             {
                 if (director.ambience) director.ambience.SetScene(AmbienceScene.Silent);
-                yield return ctx.FadeToBlack(1.0f);
+                yield return ctx.FadeToBlack(0.75f);
 
-                var morning = new MorningWeddingSection();
-                var afternoon = new AfternoonWeddingSection();
-                var evening = new EveningWeddingSection();
-                var transition = new SupernaturalTransitionSection();
-                var climax = new ForestClimaxSection();
+                var morning  = new MorningWeddingSection();
+                var montage  = new WeddingMontageSection();
+                var entrance = new EntranceDisplaySection();
 
                 yield return morning.Play(ctx);
-                yield return afternoon.Play(ctx);
-                yield return evening.Play(ctx);
-                yield return transition.Play(ctx, evening);
-                yield return climax.Play(ctx, evening);
+                yield return montage.Play(ctx);
+                yield return entrance.Play(ctx);
             }
             finally
             {

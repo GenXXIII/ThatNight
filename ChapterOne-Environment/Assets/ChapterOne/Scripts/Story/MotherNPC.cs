@@ -45,6 +45,7 @@ namespace ThatNight.ChapterOne
 
         Transform playerCam;
         readonly NpcLookPose lookPose = new NpcLookPose();
+        readonly KhmerFaceSyncRig faceRig = new KhmerFaceSyncRig();
 
         public override float Reach => 1.85f;
         public override string Prompt => "Talk to Mother";
@@ -177,6 +178,7 @@ namespace ThatNight.ChapterOne
             lThumbRest = new Quaternion(0.7068f, -0.3075f, 0.0160f, 0.6368f);
             rThumbRest = new Quaternion(-0.7068f, 0.3075f, 0.0160f, 0.6368f);
 
+            faceRig.CacheBones(transform, 1.7f);
             bonesCached = true;
         }
 
@@ -275,14 +277,19 @@ namespace ThatNight.ChapterOne
         void LateUpdate()
         {
             if (!bonesCached) CacheBones();
-            ApplyBodyPose(Application.isPlaying ? Time.deltaTime : 0.05f);
+            float dt = Application.isPlaying ? Mathf.Min(Time.deltaTime, 0.05f) : 0.05f;
+            ApplyBodyPose(dt);
 
-            // Warm head tracking toward daughter during Play Mode (not while actively walking past)
-            if (!Application.isPlaying || poseState == MotherPoseState.Walking) return;
+            if (!Application.isPlaying) return;
             if (!playerCam) { var cam = Camera.main; if (cam) playerCam = cam.transform; }
-            if (!head || !playerCam) return;
 
-            lookPose.UpdatePose(transform, head, playerCam);
+            // Warm head tracking toward daughter when stationary
+            if (poseState != MotherPoseState.Walking && head && playerCam)
+                lookPose.UpdatePose(transform, head, playerCam);
+
+            // Living 22-bone facial animation: natural downward blinks, eye tracking, warm smile, & dialogue lip-sync!
+            Vector3? lookPos = (poseState != MotherPoseState.Walking && playerCam) ? (Vector3?)playerCam.position : null;
+            faceRig.UpdateFace(dt, Time.time, KhmerEmotion.Joyful, DialogueSpeaker.Mother, lookPos);
         }
 
         void ApplyBodyPose(float dt)

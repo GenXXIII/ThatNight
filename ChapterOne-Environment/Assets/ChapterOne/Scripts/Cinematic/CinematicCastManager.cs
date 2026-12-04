@@ -22,12 +22,9 @@ namespace ThatNight.ChapterOne.Cinematic
 
         readonly List<GameObject> spawnedCore = new();
         readonly List<GameObject> spawnedProcessionOnly = new();
-        readonly List<GameObject> hiddenSceneObjects = new();
-        readonly List<(MeshFilter mf, Mesh origMesh, Mesh tempMesh)> trimmedBatchMeshes = new();
         readonly List<(Transform tr, Quaternion origRot)> openedHouseDoors = new();
         GameObject houseFruitFloorProp;
         bool houseFruitOrigActive = true;
-        bool eveningStageRemoved;
         readonly CinematicPropFactory props;
         readonly WeddingGuest[] staticGuests;
         readonly bool[] staticGuestPrevActive;
@@ -60,6 +57,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 Groom = groom.gameObject.AddComponent<KhmerHumanAnimator>();
                 Groom.Initialize(maleRig: true, phase: 0.35f);
                 Groom.dignifiedGait = true;
+                Groom.dialogueRole = DialogueSpeaker.Groom;
+                Groom.enableFootIK = true;
             }
 
             motherPrevEnabled = mother && mother.enabled;
@@ -69,6 +68,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 EnsureSkinnedMeshesActive(mother.gameObject, null);
                 Mother = mother.gameObject.AddComponent<KhmerHumanAnimator>();
                 Mother.Initialize(maleRig: false, phase: 0.85f);
+                Mother.dialogueRole = DialogueSpeaker.Mother;
+                Mother.enableFootIK = true;
             }
 
             // Spawn dedicated Young Khmer Bride (Bopha) with Hero Mysterious Antique Necklace!
@@ -82,6 +83,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 Bride = clone.AddComponent<KhmerHumanAnimator>();
                 Bride.Initialize(maleRig: false, phase: 0f);
                 Bride.dignifiedGait = true;
+                Bride.dialogueRole = DialogueSpeaker.Bride;
+                Bride.enableFootIK = true;
                 HeroNecklace = props.AttachHeroAntiqueNecklace(clone.transform);
                 // Keep the mysterious antique jewelry hidden during the wedding ceremonies!
                 if (HeroNecklace && HeroNecklace.parent) HeroNecklace.parent.gameObject.SetActive(false);
@@ -142,14 +145,18 @@ namespace ThatNight.ChapterOne.Cinematic
                 if (!tpl) continue;
 
                 int idx = i / 2; // 0..4 for female, 0..4 for male
-                var style = makeMale ? mStyles[idx] : fStyles[idx];
+                // CoreGuests 0, 2, 4 are the 3 dedicated Sub-Brides ("low fame" matching royal gold bridesmaids!)
+                bool isSubBrideSlot = (!makeMale) && (i == 0 || i == 2 || i == 4);
+                var style = isSubBrideSlot ? KhmerCharacterStyle.SubBride : (makeMale ? mStyles[idx] : fStyles[idx]);
                 var clone = Object.Instantiate(tpl);
-                clone.name = $"Khmer Wedding Guest {i + 1} ({style})";
+                clone.name = isSubBrideSlot ? $"Khmer Sub-Bride {idx + 1}" : $"Khmer Wedding Guest {i + 1} ({style})";
                 StripControllers(clone);
                 EnsureSkinnedMeshesActive(clone, null);
-                KhmerCharacterStyler.ApplyStyle(clone, style, props.AllMaterials, uniqueVariantId: idx);
+                KhmerCharacterStyler.ApplyStyle(clone, style, props.AllMaterials, uniqueVariantId: isSubBrideSlot ? -1 : idx);
                 var anim = clone.AddComponent<KhmerHumanAnimator>();
                 anim.Initialize(maleRig: makeMale, phase: i * 0.73f);
+                anim.dialogueRole = DialogueSpeaker.Guest;
+                anim.enableFootIK = true;
                 spawnedCore.Add(clone);
                 CoreGuests.Add(anim);
             }
@@ -221,59 +228,49 @@ namespace ThatNight.ChapterOne.Cinematic
             foreach (var g in CoreGuests) if (g) g.ResetMotionTracking();
         }
 
+        /// <summary>
+        /// Instantly snaps every active core & procession character into their target mode pose & IK
+        /// while the screen is black, eliminating frame-1 arm/leg snapping glitches on cuts.
+        /// </summary>
+        public void SnapAllPosesImmediate()
+        {
+            if (Bride && Bride.gameObject.activeInHierarchy) Bride.SnapPoseImmediate();
+            if (Groom && Groom.gameObject.activeInHierarchy) Groom.SnapPoseImmediate();
+            if (Mother && Mother.gameObject.activeInHierarchy) Mother.SnapPoseImmediate();
+            foreach (var g in CoreGuests)
+                if (g && g.gameObject.activeInHierarchy) g.SnapPoseImmediate();
+            foreach (var go in spawnedProcessionOnly)
+            {
+                if (!go || !go.activeInHierarchy) continue;
+                var anim = go.GetComponent<KhmerHumanAnimator>();
+                if (anim) anim.SnapPoseImmediate();
+            }
+        }
+
+        public void ClearAllHandHolds()
+        {
+            ClearHandHold(Bride);
+            ClearHandHold(Groom);
+            ClearHandHold(Mother);
+            foreach (var g in CoreGuests) ClearHandHold(g);
+        }
+
+        static void ClearHandHold(KhmerHumanAnimator a)
+        {
+            if (!a) return;
+            a.holdLeftHandTarget = null;
+            a.holdRightHandTarget = null;
+            a.holdLeftHandWorldPos = null;
+            a.holdRightHandWorldPos = null;
+            a.ClearPropGrips();
+        }
+
         public void ClearAllLookTargets()
         {
             if (Bride)  { Bride.lookTarget = null;  Bride.lookWorldPos = null; }
             if (Groom)  { Groom.lookTarget = null;  Groom.lookWorldPos = null; }
             if (Mother) { Mother.lookTarget = null; Mother.lookWorldPos = null; }
             foreach (var g in CoreGuests) if (g) { g.lookTarget = null; g.lookWorldPos = null; }
-        }
-
-        /// <summary>
-        /// Verified exact world-space chair coordinates & their parent round banquet table centers.
-        /// Guarantees every dining NPC sits squarely on a real chair facing their exact round table!
-        /// </summary>
-        static readonly (Vector3 chairPos, Vector3 tableCenter)[] VerifiedBanquetSeats =
-        {
-            // Table 1: (-5.50, 21.00, -4.00)
-            (new(-4.33f, 21.00f, -3.54f), new(-5.50f, 21.00f, -4.00f)),
-            (new(-5.69f, 21.00f, -5.25f), new(-5.50f, 21.00f, -4.00f)),
-            (new(-6.67f, 21.00f, -4.46f), new(-5.50f, 21.00f, -4.00f)),
-            // Table 2: (-5.50, 21.00, +0.50)
-            (new(-4.33f, 21.00f,  0.96f), new(-5.50f, 21.00f,  0.50f)),
-            (new(-5.69f, 21.00f, -0.75f), new(-5.50f, 21.00f,  0.50f)),
-            (new(-6.48f, 21.00f,  1.29f), new(-5.50f, 21.00f,  0.50f)),
-            // Table 3: (-9.90, 21.00, -4.00)
-            (new(-8.73f, 21.00f, -3.54f), new(-9.90f, 21.00f, -4.00f)),
-            (new(-10.09f, 21.00f, -5.25f), new(-9.90f, 21.00f, -4.00f)),
-            // Table 4: (-9.90, 21.00, +0.50)
-            (new(-8.73f, 21.00f,  0.96f), new(-9.90f, 21.00f,  0.50f)),
-            (new(-10.88f, 21.00f,  1.29f), new(-9.90f, 21.00f,  0.50f)),
-        };
-
-        public void SeatGuestsAtVerifiedBanquetTables(int maxCount = 10)
-        {
-            int count = Mathf.Min(maxCount, Mathf.Min(CoreGuests.Count, VerifiedBanquetSeats.Length));
-            for (int i = 0; i < CoreGuests.Count; i++)
-            {
-                var g = CoreGuests[i];
-                if (!g) continue;
-                bool active = i < count;
-                g.gameObject.SetActive(active);
-                if (!active) continue;
-
-                var (chairPos, tableCenter) = VerifiedBanquetSeats[i];
-                Vector3 toTable = tableCenter - chairPos;
-                toTable.y = 0f;
-                Vector3 dir = toTable.sqrMagnitude > 0.001f ? toTable.normalized : Vector3.forward;
-                // Offset 0.06m inward toward table center so hips rest cleanly on the chair cushion
-                Vector3 seatPos = chairPos + dir * 0.06f;
-                seatPos.y = 21.00f;
-                g.transform.SetPositionAndRotation(seatPos, Quaternion.LookRotation(dir));
-                g.mode = KhmerAnimMode.SeatedDining;
-                g.emotion = KhmerEmotion.Joyful;
-                g.lookWorldPos = tableCenter + Vector3.up * 1.02f;
-            }
         }
 
         /// <summary>
@@ -358,96 +355,6 @@ namespace ThatNight.ChapterOne.Cinematic
             }
         }
 
-        /// <summary>
-        /// Completely removes the right-side daytime 6-chair Gaat Sah stage, floral canopy, audience chairs,
-        /// AND traditional Pinpeat music ensemble for the Evening Reception — both authored GameObjects AND
-        /// their static triangles inside '09 RENDER BATCHES - generated performance geometry' — while keeping
-        /// the marquee roof, tent poles, red carpet, and left banquet tables 100% intact. Restored cleanly in Dispose().
-        /// </summary>
-        public void RemoveDaytimeStageAndMusicForEvening()
-        {
-            if (eveningStageRemoved) return;
-            eveningStageRemoved = true;
-
-            // 1. Hide authored GameObjects & colliders under the wedding marquee
-            var weddingRoot = GameObject.Find("02 WEDDING - full marquee with seating dance and catering");
-            if (weddingRoot)
-            {
-                foreach (Transform tr in weddingRoot.GetComponentsInChildren<Transform>(true))
-                {
-                    if (!tr || !tr.gameObject.activeSelf) continue;
-                    string low = tr.name.ToLowerInvariant();
-                    if (low.Contains("hair cutting") || low.Contains("gaat sah") ||
-                        low.Contains("pinpeat") || low.Contains("music ensemble") ||
-                        low.Contains("audience chair") || low.Contains("ceremony chair") ||
-                        low.Contains("bridesmaid chair") || low.Contains("groomsman chair") ||
-                        low.Contains("photo chair") || low.Contains("photo corner") ||
-                        (low.Contains("red plastic chair") && tr.position.x > 3.6f))
-                    {
-                        tr.gameObject.SetActive(false);
-                        hiddenSceneObjects.Add(tr.gameObject);
-                    }
-                }
-            }
-
-            // 2. Non-destructively trim matching right-side daytime stage/music/audience triangles from 09 RENDER BATCHES
-            var batchRoot = GameObject.Find("09 RENDER BATCHES - generated performance geometry");
-            if (!batchRoot) return;
-
-            var cutBox = new Bounds();
-            cutBox.SetMinMax(new Vector3(3.85f, 21.015f, -11.2f), new Vector3(17.55f, 24.48f, 5.65f));
-            // Extra low-height edge box to catch any outer right-edge pink ceremony chairs without touching tent poles!
-            var chairEdgeBox = new Bounds();
-            chairEdgeBox.SetMinMax(new Vector3(17.40f, 21.015f, -11.5f), new Vector3(19.60f, 22.45f, 5.65f));
-
-            foreach (var mf in batchRoot.GetComponentsInChildren<MeshFilter>(true))
-            {
-                var mr = mf ? mf.GetComponent<MeshRenderer>() : null;
-                if (!mr || !mf.sharedMesh || !mf.sharedMesh.isReadable) continue;
-                string lowName = mf.name.ToLowerInvariant();
-                if (lowName.Contains("packed brown soil") || lowName.Contains("carpet")) continue;
-                if (!mr.bounds.Intersects(cutBox) && !mr.bounds.Intersects(chairEdgeBox)) continue;
-
-                Mesh orig = mf.sharedMesh;
-                Vector3[] verts = orig.vertices;
-                Transform tr = mf.transform;
-                bool anyRemoved = false;
-                int subCount = orig.subMeshCount;
-                var newSubTris = new List<int>[subCount];
-
-                for (int s = 0; s < subCount; s++)
-                {
-                    int[] tris = orig.GetTriangles(s);
-                    var kept = new List<int>(tris.Length);
-                    for (int i = 0; i < tris.Length; i += 3)
-                    {
-                        Vector3 w0 = tr.TransformPoint(verts[tris[i]]);
-                        Vector3 w1 = tr.TransformPoint(verts[tris[i + 1]]);
-                        Vector3 w2 = tr.TransformPoint(verts[tris[i + 2]]);
-                        Vector3 centroid = (w0 + w1 + w2) * (1f / 3f);
-                        if (cutBox.Contains(centroid) || (!lowName.Contains("hardwood") && !lowName.Contains("teak") && chairEdgeBox.Contains(centroid)))
-                        {
-                            anyRemoved = true;
-                            continue;
-                        }
-                        kept.Add(tris[i]);
-                        kept.Add(tris[i + 1]);
-                        kept.Add(tris[i + 2]);
-                    }
-                    newSubTris[s] = kept;
-                }
-
-                if (!anyRemoved) continue;
-
-                Mesh cloned = Object.Instantiate(orig);
-                cloned.name = orig.name + " (Evening Cleared)";
-                for (int s = 0; s < subCount; s++)
-                    cloned.SetTriangles(newSubTris[s], s, true);
-                mf.sharedMesh = cloned;
-                trimmedBatchMeshes.Add((mf, orig, cloned));
-            }
-        }
-
         public void Dispose()
         {
             CleanupProcessionOnlyCast();
@@ -464,17 +371,6 @@ namespace ThatNight.ChapterOne.Cinematic
                 MotherNpc.IsDancingRomvong = false;
                 MotherNpc.enabled = motherPrevEnabled;
             }
-
-            // Restore trimmed 09 RENDER BATCHES meshes & destroyed temporary meshes cleanly!
-            foreach (var (mf, orig, temp) in trimmedBatchMeshes)
-            {
-                if (mf && orig) mf.sharedMesh = orig;
-                if (temp) Object.Destroy(temp);
-            }
-            trimmedBatchMeshes.Clear();
-
-            foreach (var obj in hiddenSceneObjects) if (obj) obj.SetActive(true);
-            hiddenSceneObjects.Clear();
 
             if (houseFruitFloorProp) houseFruitFloorProp.SetActive(houseFruitOrigActive);
             SetHouseFrontDoorsOpen(false);

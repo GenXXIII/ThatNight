@@ -116,47 +116,10 @@ namespace ThatNight.ChapterOne
         public IEnumerator FadeFromBlackExternal(float duration) => FadeFromBlack(duration);
     }
 
-    /// <summary>Pulses the Cambodian wedding subwoofer cones and warm party lights to the Romvong bass beat.</summary>
-    public sealed class CambodianBassPulse : MonoBehaviour
-    {
-        Transform[] cones;
-        Vector3[] baseScales;
-        Light[] lights;
-
-        public void Init(Transform[] wooferCones, Light[] partyLights)
-        {
-            cones = wooferCones;
-            lights = partyLights;
-            baseScales = new Vector3[cones.Length];
-            for (int i = 0; i < cones.Length; i++)
-                baseScales[i] = cones[i] ? cones[i].localScale : Vector3.one;
-        }
-
-        void Update()
-        {
-            if (cones == null) return;
-            float beat = Mathf.Pow(Mathf.Abs(Mathf.Sin(Time.time * 6.2f)), 3.0f);
-            for (int i = 0; i < cones.Length; i++)
-            {
-                if (!cones[i]) continue;
-                Vector3 b = baseScales[i];
-                cones[i].localScale = new Vector3(b.x * (1f + beat * 0.08f), b.y * (1f + beat * 0.45f), b.z * (1f + beat * 0.08f));
-            }
-            if (lights != null)
-            {
-                for (int i = 0; i < lights.Length; i++)
-                {
-                    if (!lights[i]) continue;
-                    lights[i].intensity = 2.6f + beat * 1.4f + Mathf.Sin(Time.time * 2.2f + i * 2.1f) * 0.5f;
-                }
-            }
-        }
-    }
-
     /// <summary>Lightweight procedural golden-white Pka Sla blossom petal shower for the afternoon Khmer ceremony.</summary>
     public sealed class PkaSlaPetalDrift : MonoBehaviour
     {
-        const int Count = 42;
+        const int Count = 84;
         Transform[] petals;
         Vector3[] vels;
         float[] phases;
@@ -170,21 +133,22 @@ namespace ThatNight.ChapterOne
             vels = new Vector3[Count];
             phases = new float[Count];
 
-            petalMat = new Material(Shader.Find("Standard")) { color = new Color(1.0f, 0.95f, 0.72f) };
+            petalMat = new Material(Shader.Find("Standard")) { color = new Color(1.0f, 0.96f, 0.78f) };
             petalMat.EnableKeyword("_EMISSION");
-            petalMat.SetColor("_EmissionColor", new Color(0.95f, 0.86f, 0.45f) * 0.65f);
+            petalMat.SetColor("_EmissionColor", new Color(0.98f, 0.88f, 0.50f) * 0.72f);
 
+            Mesh petalMesh = KhmerMeshLibrary.SculptedFlowerPetal();
             for (int i = 0; i < Count; i++)
             {
-                var p = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                p.name = "Petal";
+                var p = new GameObject("Petal");
                 p.transform.SetParent(transform, false);
-                var col = p.GetComponent<Collider>(); if (col) Destroy(col);
-                var mr = p.GetComponent<MeshRenderer>(); if (mr) mr.sharedMaterial = petalMat;
-                p.transform.localScale = new Vector3(UnityEngine.Random.Range(0.05f, 0.09f), UnityEngine.Random.Range(0.03f, 0.06f), 1f);
-                p.transform.position = origin + new Vector3(UnityEngine.Random.Range(-1.8f, 1.8f), UnityEngine.Random.Range(-0.5f, 1.8f), UnityEngine.Random.Range(-1.8f, 1.8f));
+                var mf = p.AddComponent<MeshFilter>(); mf.sharedMesh = petalMesh;
+                var mr = p.AddComponent<MeshRenderer>(); mr.sharedMaterial = petalMat;
+                p.transform.localScale = new Vector3(UnityEngine.Random.Range(0.065f, 0.115f), UnityEngine.Random.Range(0.055f, 0.095f), 1f);
+                // Seed petals immediately across the couple's head & chest zone so frame 0 already shines with drifting blossoms!
+                p.transform.position = origin + new Vector3(UnityEngine.Random.Range(-1.7f, 1.7f), UnityEngine.Random.Range(-1.4f, 1.0f), UnityEngine.Random.Range(-1.7f, 1.7f));
                 petals[i] = p.transform;
-                vels[i] = new Vector3(UnityEngine.Random.Range(-0.22f, 0.22f), UnityEngine.Random.Range(-0.75f, -0.35f), UnityEngine.Random.Range(-0.22f, 0.22f));
+                vels[i] = new Vector3(UnityEngine.Random.Range(-0.24f, 0.24f), UnityEngine.Random.Range(-0.72f, -0.34f), UnityEngine.Random.Range(-0.24f, 0.24f));
                 phases[i] = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
             }
         }

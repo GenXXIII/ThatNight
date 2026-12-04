@@ -72,9 +72,16 @@ namespace ThatNight.ChapterOne
         public bool dignifiedGait;
         public Transform lookTarget;
         public Vector3? lookWorldPos;
-        /// <summary>Optional gentle hand-holding world target (e.g., Mother holding Bopha's hand while walking).</summary>
+        /// <summary>Optional narrative speaker role for automatic dialogue lip-sync (Bride, Groom, Mother, Guest).</summary>
+        public DialogueSpeaker? dialogueRole;
+        /// <summary>Enables 2-bone analytical Leg IK & exact terrain/stair foot grounding (enable on heroes, front rows & stair walkers).</summary>
+        public bool enableFootIK;
+        /// <summary>Optional gentle hand-holding world target (e.g., Groom grabbing Bride's golden Sbai).</summary>
         public Transform holdLeftHandTarget;
         public Transform holdRightHandTarget;
+        /// <summary>Stable world-space midpoint hand-holding targets (prevents circular IK feedback when two actors hold hands!).</summary>
+        public Vector3? holdLeftHandWorldPos;
+        public Vector3? holdRightHandWorldPos;
 
         /// <summary>Optional speed override when caller wants fixed cadence; 0 = auto velocity-locked.</summary>
         public float forcedSpeed;
@@ -86,32 +93,45 @@ namespace ThatNight.ChapterOne
         Transform lClavicle, rClavicle;
         Transform lUpperArm, rUpperArm, lForearm, rForearm, lHand, rHand;
         Transform lThigh, rThigh, lCalf, rCalf, lFoot, rFoot, lToe, rToe;
-        Transform lBlinkTop, rBlinkTop, jawBone;
 
+        // Full 30-joint finger articulation (12 finger phalanges + 3 thumb joints per hand)
         Transform[] lFingers;
         Transform[] rFingers;
         Quaternion[] lFingerRests;
         Quaternion[] rFingerRests;
-        Transform lThumb, rThumb;
-        Quaternion lThumbRest, rThumbRest;
+        float[] fingerCurlScale;
+        Transform[] lThumbJoints;
+        Transform[] rThumbJoints;
+        Quaternion[] lThumbRests;
+        Quaternion[] rThumbRests;
+
+        // Shared 22-bone facial animation & dialogue lip-sync rig
+        readonly KhmerFaceSyncRig faceRig = new();
+
+        // Optional carried ceremonial prop with physical LeftGrip / RightGrip handles for Arm IK
+        Transform carriedPropRoot;
+        Transform propLeftGrip;
+        Transform propRightGrip;
+        Vector3 propRestLocalPos;
+        Quaternion propRestLocalRot = Quaternion.identity;
 
         Vector3 pelvisRestPos;
         Quaternion pelvisRest, spineRest, spine1Rest, spine2Rest, neckRest, headRest;
         Quaternion lClavRest, rClavRest;
         Quaternion lUpperRest, rUpperRest, lForeRest, rForeRest, lHandRest, rHandRest;
         Quaternion lThighRest, rThighRest, lCalfRest, rCalfRest, lFootRest, rFootRest, lToeRest, rToeRest;
-        Vector3 lBlinkRestPos, rBlinkRestPos;
-        Quaternion jawRest;
 
         Vector3 curPelvisOff;
         Vector3 prevWorldPos;
         Vector3 prevForward;
         float smoothedSpeed;
         float smoothedTurnRate;
+        float smoothedSlopePitch;
+        float smoothedFootDeltaL;
+        float smoothedFootDeltaR;
+        float curHeadYawDeg;
         float gaitPhase;
         float animClock;
-        float blinkTimer;
-        float blinkDur;
         float personalCadence = 1f;
         float personalEnergy = 1f;
         bool initialized;
@@ -121,15 +141,38 @@ namespace ThatNight.ChapterOne
         public Transform LeftHandBone => lHand;
         public Transform HeadBone => head;
 
+        public void SetPropGrips(Transform propRoot, Transform leftGrip, Transform rightGrip)
+        {
+            carriedPropRoot = propRoot;
+            propLeftGrip = leftGrip;
+            propRightGrip = rightGrip;
+            if (propRoot)
+            {
+                propRestLocalPos = propRoot.localPosition;
+                propRestLocalRot = propRoot.localRotation;
+            }
+        }
+
+        public void ClearPropGrips()
+        {
+            if (carriedPropRoot)
+            {
+                carriedPropRoot.localPosition = propRestLocalPos;
+                carriedPropRoot.localRotation = propRestLocalRot;
+            }
+            carriedPropRoot = null;
+            propLeftGrip = null;
+            propRightGrip = null;
+        }
+
         public void Initialize(bool maleRig, float phase)
         {
             isMale = maleRig;
             phaseOffset = phase;
             // Subtle per-person organic variation so crowds never move like synchronized clones
-            personalCadence = 0.94f + Mathf.Repeat(phase * 0.37f, 0.13f);
-            personalEnergy  = 0.92f + Mathf.Repeat(phase * 0.61f, 0.17f);
+            personalCadence = 0.93f + Mathf.Repeat(phase * 0.37f, 0.14f);
+            personalEnergy  = 0.90f + Mathf.Repeat(phase * 0.61f, 0.20f);
             gaitPhase = phase * 2.1f;
-            blinkTimer = 1.2f + Mathf.Repeat(phase * 2.9f, 3.2f);
             CacheBones();
         }
 
@@ -138,25 +181,30 @@ namespace ThatNight.ChapterOne
             prevWorldPos = transform.position;
             prevForward = transform.forward;
             smoothedTurnRate = 0f;
+            smoothedFootDeltaL = 0f;
+            smoothedFootDeltaR = 0f;
             hasPrevTransform = true;
-            // Pre-warm locomotion speed based on active mode so characters NEVER freeze/slide
-            // at the start of a walking or running shot ("camera moves then character runs" glitch)!
+            // Pre-warm locomotion speed accurately to match real human walk / stair descent speeds
             switch (mode)
             {
                 case KhmerAnimMode.WalkNatural:
+                    smoothedSpeed = dignifiedGait ? 0.96f : 1.12f;
+                    break;
                 case KhmerAnimMode.CarryTrayWalk:
                 case KhmerAnimMode.HoldPkaWalk:
+                    smoothedSpeed = 1.04f;
+                    break;
                 case KhmerAnimMode.WalkStairsDown:
-                    smoothedSpeed = 1.25f;
+                    smoothedSpeed = 0.62f;
                     break;
                 case KhmerAnimMode.RunStairsDown:
-                    smoothedSpeed = 2.8f;
+                    smoothedSpeed = 2.4f;
                     break;
                 case KhmerAnimMode.SprintRun:
                     smoothedSpeed = 4.6f;
                     break;
                 case KhmerAnimMode.SearchFlashlight:
-                    smoothedSpeed = 2.4f;
+                    smoothedSpeed = 2.2f;
                     break;
                 default:
                     smoothedSpeed = 0f;
@@ -164,6 +212,25 @@ namespace ThatNight.ChapterOne
             }
             lastAppliedMode = mode;
             modeBlendTimer = 1f;
+        }
+
+        /// <summary>
+        /// Immediately settles all skeleton bones & IK into the current mode's target pose (called while
+        /// screen is black between cuts so frame 0 fades in smoothly with ZERO arm/leg snapping glitches!).
+        /// </summary>
+        public void SnapPoseImmediate()
+        {
+            if (!initialized) CacheBones();
+            ResetMotionTracking();
+            float t = animClock + phaseOffset;
+            // Two instant passes so multi-bone chains + 2-bone analytical Arm/Leg IK & Face settle to 100% accuracy!
+            for (int pass = 0; pass < 2; pass++)
+            {
+                EvaluateActiveMode(t, 0.016f, 1f);
+                ApplyPropAndHandOverlays(t, 1f);
+                ApplyFootGroundingAndSlopeIK(0.016f, 1f, snapImmediate: true);
+            }
+            UpdateFaceSync(0.016f, t, snapImmediate: true);
         }
 
         void Awake()
@@ -200,11 +267,11 @@ namespace ThatNight.ChapterOne
                     case "Bip01 R Foot":      rFoot = tr; break;
                     case "Bip01 L Toe0":      lToe = tr; break;
                     case "Bip01 R Toe0":      rToe = tr; break;
-                    case "Bip01 LEyeBlinkTop": lBlinkTop = tr; break;
-                    case "Bip01 REyeBlinkTop": rBlinkTop = tr; break;
-                    case "Bip01 MJaw":        jawBone = tr; break;
                 }
             }
+
+            // Cache all 22 facial expression, eye, eyelid, brow, cheek, lip & jaw bones
+            faceRig.CacheBones(transform, phaseOffset + (isMale ? 3.7f : 1.1f));
 
             // IMMUTABLE standing rest pose matching Female_Adult_01.fbx & Male_Adult_01.fbx
             // Crucial: NEVER read pelvis/spine from a cloned Mother who might currently be seated!
@@ -239,13 +306,20 @@ namespace ThatNight.ChapterOne
             lToeRest   = lToe ? lToe.localRotation : Quaternion.identity;
             rToeRest   = rToe ? rToe.localRotation : Quaternion.identity;
 
-            if (lBlinkTop) lBlinkRestPos = lBlinkTop.localPosition;
-            if (rBlinkTop) rBlinkRestPos = rBlinkTop.localPosition;
-            if (jawBone) jawRest = jawBone.localRotation;
-
-            // Cache all 10 articulated fingers for lifelike hands (fists when sprinting, arched Kbach in Romvong, flat in Sampeah)
-            string[] lNames = { "Bip01 L Finger1", "Bip01 L Finger2", "Bip01 L Finger3", "Bip01 L Finger4", "Bip01 L Finger11", "Bip01 L Finger21", "Bip01 L Finger31", "Bip01 L Finger41" };
-            string[] rNames = { "Bip01 R Finger1", "Bip01 R Finger2", "Bip01 R Finger3", "Bip01 R Finger4", "Bip01 R Finger11", "Bip01 R Finger21", "Bip01 R Finger31", "Bip01 R Finger41" };
+            // Cache ALL 30 articulated finger phalanges (proximal + intermediate + distal + 3-joint thumbs)
+            // with graduated anatomical curl weights (index straighter, pinky curls slightly tighter!)
+            string[] lNames =
+            {
+                "Bip01 L Finger1",  "Bip01 L Finger2",  "Bip01 L Finger3",  "Bip01 L Finger4",
+                "Bip01 L Finger11", "Bip01 L Finger21", "Bip01 L Finger31", "Bip01 L Finger41",
+                "Bip01 L Finger12", "Bip01 L Finger22", "Bip01 L Finger32", "Bip01 L Finger42",
+            };
+            string[] rNames =
+            {
+                "Bip01 R Finger1",  "Bip01 R Finger2",  "Bip01 R Finger3",  "Bip01 R Finger4",
+                "Bip01 R Finger11", "Bip01 R Finger21", "Bip01 R Finger31", "Bip01 R Finger41",
+                "Bip01 R Finger12", "Bip01 R Finger22", "Bip01 R Finger32", "Bip01 R Finger42",
+            };
             lFingerRests = new[]
             {
                 new Quaternion(0.0319f, 0.0344f, -0.0258f, 0.9986f),
@@ -256,6 +330,7 @@ namespace ThatNight.ChapterOne
                 new Quaternion(0f, 0f, -0.0642f, 0.9979f),
                 new Quaternion(0f, 0f, -0.0940f, 0.9956f),
                 new Quaternion(0f, 0f, -0.0490f, 0.9988f),
+                Quaternion.identity, Quaternion.identity, Quaternion.identity, Quaternion.identity,
             };
             rFingerRests = new[]
             {
@@ -267,6 +342,13 @@ namespace ThatNight.ChapterOne
                 new Quaternion(0f, 0f, -0.0642f, 0.9979f),
                 new Quaternion(0f, 0f, -0.0940f, 0.9956f),
                 new Quaternion(0f, 0f, -0.0490f, 0.9988f),
+                Quaternion.identity, Quaternion.identity, Quaternion.identity, Quaternion.identity,
+            };
+            fingerCurlScale = new[]
+            {
+                0.86f, 1.00f, 1.10f, 1.22f, // Proximal knuckles (index -> pinky)
+                0.92f, 1.05f, 1.14f, 1.24f, // Middle phalanges
+                0.76f, 0.88f, 0.95f, 1.04f, // Distal fingertips
             };
             lFingers = new Transform[lNames.Length];
             rFingers = new Transform[rNames.Length];
@@ -275,10 +357,30 @@ namespace ThatNight.ChapterOne
                 lFingers[i] = FindDeep(transform, lNames[i]);
                 rFingers[i] = FindDeep(transform, rNames[i]);
             }
-            lThumb = FindDeep(transform, "Bip01 L Finger0");
-            rThumb = FindDeep(transform, "Bip01 R Finger0");
-            lThumbRest = new Quaternion(0.7068f, -0.3075f, 0.0160f, 0.6368f);
-            rThumbRest = new Quaternion(-0.7068f, 0.3075f, 0.0160f, 0.6368f);
+            lThumbJoints = new[]
+            {
+                FindDeep(transform, "Bip01 L Finger0"),
+                FindDeep(transform, "Bip01 L Finger01"),
+                FindDeep(transform, "Bip01 L Finger02"),
+            };
+            rThumbJoints = new[]
+            {
+                FindDeep(transform, "Bip01 R Finger0"),
+                FindDeep(transform, "Bip01 R Finger01"),
+                FindDeep(transform, "Bip01 R Finger02"),
+            };
+            lThumbRests = new[]
+            {
+                new Quaternion(0.7068f, -0.3075f, 0.0160f, 0.6368f),
+                Quaternion.identity,
+                Quaternion.identity,
+            };
+            rThumbRests = new[]
+            {
+                new Quaternion(-0.7068f, 0.3075f, 0.0160f, 0.6368f),
+                Quaternion.identity,
+                Quaternion.identity,
+            };
 
             prevWorldPos = transform.position;
             prevForward = transform.forward;
@@ -316,16 +418,22 @@ namespace ThatNight.ChapterOne
             Vector3 delta = transform.position - prevWorldPos;
             delta.y = 0f;
             float rawSpeed = delta.magnitude / dt;
-            // Ignore sudden teleports between shots (> 14 m/s in a single frame)
-            if (rawSpeed > 14f) rawSpeed = smoothedSpeed;
+            // Ignore huge shot-cut teleports (> 14 m/s), while keeping natural walk speeds cleanly locked even under fast review capture!
+            float maxPlausible = (mode == KhmerAnimMode.SprintRun || mode == KhmerAnimMode.RunStairsDown) ? 18f : 12f;
+            if (rawSpeed > maxPlausible) rawSpeed = smoothedSpeed;
+            // Keep walking cadence within natural human range even during accelerated preview capture
+            if (mode == KhmerAnimMode.WalkNatural || mode == KhmerAnimMode.CarryTrayWalk || mode == KhmerAnimMode.HoldPkaWalk)
+                rawSpeed = Mathf.Min(rawSpeed, 1.85f);
+            else if (mode == KhmerAnimMode.WalkStairsDown)
+                rawSpeed = Mathf.Min(rawSpeed, 0.95f);
 
             float yawDelta = Vector3.SignedAngle(prevForward, transform.forward, Vector3.up);
-            float rawTurn = Mathf.Clamp(yawDelta / dt, -260f, 260f);
+            float rawTurn = Mathf.Clamp(yawDelta / dt, -220f, 220f);
 
             prevWorldPos = transform.position;
             prevForward = transform.forward;
 
-            float velDamp = 1f - Mathf.Exp(-10f * dt);
+            float velDamp = 1f - Mathf.Exp(-9f * dt);
             smoothedSpeed = Mathf.Lerp(smoothedSpeed, forcedSpeed > 0.01f ? forcedSpeed : rawSpeed, velDamp);
             smoothedTurnRate = Mathf.Lerp(smoothedTurnRate, rawTurn, velDamp);
 
@@ -334,10 +442,18 @@ namespace ThatNight.ChapterOne
                 lastAppliedMode = mode;
                 modeBlendTimer = 0f;
             }
-            modeBlendTimer = Mathf.Min(1f, modeBlendTimer + dt * 2.4f);
-            float transitionEase = Mathf.Lerp(5.8f, 13.5f, Mathf.SmoothStep(0f, 1f, modeBlendTimer));
+            modeBlendTimer = Mathf.Min(1f, modeBlendTimer + dt * 2.6f);
+            float transitionEase = Mathf.Lerp(6.2f, 14.0f, Mathf.SmoothStep(0f, 1f, modeBlendTimer));
             float damp = 1f - Mathf.Exp(-transitionEase * dt);
 
+            EvaluateActiveMode(t, dt, damp);
+            ApplyPropAndHandOverlays(t, damp);
+            ApplyFootGroundingAndSlopeIK(dt, damp, snapImmediate: false);
+            UpdateFaceSync(dt, t, snapImmediate: false);
+        }
+
+        void EvaluateActiveMode(float t, float dt, float damp)
+        {
             switch (mode)
             {
                 case KhmerAnimMode.IdleWarm:
@@ -419,24 +535,66 @@ namespace ThatNight.ChapterOne
                     ApplyHumanRun(t, dt, damp, holdingFlashlight: true);
                     break;
             }
+        }
 
-            // Optional tender hand-holding overlay (e.g., Mother holding Bopha's hand down the stairs & carpet!)
-            if (holdLeftHandTarget && lUpperArm && lForearm && lHand)
+        void ApplyPropAndHandOverlays(float t, float damp)
+        {
+            // 1. Lock BOTH hands physically onto carried ceremonial prop rims/stems via 2-bone Arm IK
+            //    so hands NEVER hover above offering trays, Jerng Pean, or Pka Sla!
+            if ((mode == KhmerAnimMode.CarryTrayWalk || mode == KhmerAnimMode.HoldPkaWalk) && propLeftGrip && propRightGrip)
             {
-                Vector3 tgt = holdLeftHandTarget.position;
-                Vector3 elbowHint = lUpperArm.position - transform.up * 0.24f - transform.right * 0.14f - transform.forward * 0.04f;
+                if (carriedPropRoot)
+                {
+                    float walkAmt = Mathf.Clamp01(smoothedSpeed / 0.55f);
+                    float counterBob = walkAmt > 0.05f
+                        ? (Mathf.Cos(gaitPhase * 2f) * 0.008f * walkAmt)
+                        : (Mathf.Sin(t * 1.65f * personalCadence) * 0.0035f);
+                    float counterSway = walkAmt > 0.05f ? (-Mathf.Sin(gaitPhase) * 0.006f * walkAmt) : 0f;
+                    carriedPropRoot.localPosition = propRestLocalPos + new Vector3(counterSway, counterBob, 0f);
+                }
+
+                Vector3 fwd   = transform.forward;
+                Vector3 up    = transform.up;
+                Vector3 right = transform.right;
+                bool isTray = mode == KhmerAnimMode.CarryTrayWalk;
+
+                if (lUpperArm && lForearm && lHand)
+                {
+                    Vector3 lElbow = lUpperArm.position - up * 0.25f - right * 0.16f - fwd * 0.07f;
+                    Vector3 lPalm  = isTray ? (up * 0.72f + right * 0.69f).normalized : right;
+                    Vector3 lFing  = isTray ? (fwd * 0.82f + right * 0.56f).normalized : (fwd * 0.88f + right * 0.45f).normalized;
+                    SolveTwoBoneArmIK(lUpperArm, lForearm, lHand, propLeftGrip.position, lElbow, lPalm, lFing, damp);
+                    BlendHandFingers(isLeft: true, curlDeg: isTray ? 40f : 56f, damp: damp);
+                }
+                if (rUpperArm && rForearm && rHand)
+                {
+                    Vector3 rElbow = rUpperArm.position - up * 0.25f + right * 0.16f - fwd * 0.07f;
+                    Vector3 rPalm  = isTray ? (up * 0.72f - right * 0.69f).normalized : -right;
+                    Vector3 rFing  = isTray ? (fwd * 0.82f - right * 0.56f).normalized : (fwd * 0.88f - right * 0.45f).normalized;
+                    SolveTwoBoneArmIK(rUpperArm, rForearm, rHand, propRightGrip.position, rElbow, rPalm, rFing, damp);
+                    BlendHandFingers(isLeft: false, curlDeg: isTray ? 40f : 56f, damp: damp);
+                }
+            }
+
+            // 2. Hand-holding / Golden Sbai holding IK overlays (with natural grasping finger wrap!)
+            Vector3? lTarget = holdLeftHandWorldPos ?? (holdLeftHandTarget ? (Vector3?)holdLeftHandTarget.position : null);
+            if (lTarget.HasValue && lUpperArm && lForearm && lHand)
+            {
+                Vector3 tgt = lTarget.Value;
+                Vector3 elbowHint = lUpperArm.position - transform.up * 0.28f - transform.right * 0.14f - transform.forward * 0.06f;
                 Vector3 fDir = (tgt - lForearm.position).normalized;
                 SolveTwoBoneArmIK(lUpperArm, lForearm, lHand, tgt, elbowHint, palmNormalWorld: transform.right, fingerDirWorld: fDir, damp: damp);
+                BlendHandFingers(isLeft: true, curlDeg: 52f, damp: damp);
             }
-            if (holdRightHandTarget && rUpperArm && rForearm && rHand)
+            Vector3? rTarget = holdRightHandWorldPos ?? (holdRightHandTarget ? (Vector3?)holdRightHandTarget.position : null);
+            if (rTarget.HasValue && rUpperArm && rForearm && rHand)
             {
-                Vector3 tgt = holdRightHandTarget.position;
-                Vector3 elbowHint = rUpperArm.position - transform.up * 0.24f + transform.right * 0.14f - transform.forward * 0.04f;
+                Vector3 tgt = rTarget.Value;
+                Vector3 elbowHint = rUpperArm.position - transform.up * 0.28f + transform.right * 0.14f - transform.forward * 0.06f;
                 Vector3 fDir = (tgt - rForearm.position).normalized;
                 SolveTwoBoneArmIK(rUpperArm, rForearm, rHand, tgt, elbowHint, palmNormalWorld: -transform.right, fingerDirWorld: fDir, damp: damp);
+                BlendHandFingers(isLeft: false, curlDeg: 54f, damp: damp);
             }
-
-            ApplyNaturalEyeBlink(dt);
         }
 
         // =========================================================================
@@ -445,17 +603,21 @@ namespace ThatNight.ChapterOne
         void ApplyIdleWarm(float t, float damp)
         {
             float breath = Mathf.Sin(t * 1.65f * personalCadence);
-            float shift  = Mathf.Sin(t * 0.48f);
-            float glance = Mathf.Sin(t * 0.42f + 1.3f) * 14f + Mathf.Sin(t * 1.13f) * 3.5f;
-            float nod    = Mathf.Sin(t * 0.95f) * 3.5f;
+            // Multi-octave organic Perlin sway so no two standing humans ever repeat identically
+            float organicShift = (Mathf.PerlinNoise(t * 0.16f + phaseOffset * 3.1f, 0.37f) - 0.5f) * 2f;
+            float shift  = Mathf.Lerp(Mathf.Sin(t * 0.48f), organicShift, 0.55f);
+            float glance = Mathf.Sin(t * 0.42f + 1.3f) * 12f + (Mathf.PerlinNoise(t * 0.22f + phaseOffset, 1.7f) - 0.5f) * 12f;
+            float nod    = Mathf.Sin(t * 0.95f) * 3.2f;
 
             // Real humans subtly rest weight onto one hip (contrapposto stance) rather than standing symmetrically rigid!
             BlendPelvis(new Vector3(shift * 0.026f, breath * 0.004f - Mathf.Abs(shift) * 0.008f, 0f),
                         1.5f, shift * 4.5f, -shift * 2.2f, damp);
             BlendBone(spine, spineRest, 1.5f + breath * 0.9f, -shift * 3.2f, shift * 2.0f, damp);
             BlendBone(spine1, spine1Rest, 1.2f + breath * 0.8f, shift * 1.8f, shift * 0.8f, damp);
-            BlendBone(spine2, spine2Rest, 1.0f + breath * 0.7f, shift * 2.5f, -shift * 0.8f, damp);
-            BlendBone(neck, neckRest, nod * 0.4f, glance * 0.35f, -shift * 1.2f, damp);
+            // Eye -> Head -> Upper-Chest kinetic anticipation follow!
+            float chestLookFollow = Mathf.Clamp(curHeadYawDeg * 0.18f, -7f, 7f);
+            BlendBone(spine2, spine2Rest, 1.0f + breath * 0.7f, shift * 2.5f + chestLookFollow, -shift * 0.8f, damp);
+            BlendBone(neck, neckRest, nod * 0.4f, glance * 0.35f + curHeadYawDeg * 0.28f, -shift * 1.2f, damp);
             ApplyHeadLook(nod * 0.6f, glance * 0.65f, damp);
 
             // Subtle breathing clavicle rise
@@ -498,14 +660,15 @@ namespace ThatNight.ChapterOne
         // =========================================================================
         void ApplyHumanWalk(float t, float dt, float damp, bool carryingTray, bool holdingPka = false)
         {
-            // Lock gait phase directly to actual ground speed (typical human full stride = 1.38m)
+            // Lock gait phase directly to actual ground speed (graceful Khmer stride ~1.36-1.50m)
             float effSpeed = smoothedSpeed > 0.05f ? smoothedSpeed : 0f;
-            float strideLen = isMale ? 1.44f : 1.30f;
-            float strideBlend = Mathf.Clamp01(effSpeed / 0.55f);
+            float strideLen = dignifiedGait ? (isMale ? 1.50f : 1.44f) : (isMale ? 1.44f : 1.32f);
+            float strideBlend = Mathf.Clamp01(effSpeed / 0.45f);
 
             if (effSpeed > 0.03f)
             {
-                float cyclesPerSec = Mathf.Clamp(effSpeed / strideLen, 0.35f, 1.75f) * personalCadence;
+                float maxCps = dignifiedGait ? 0.92f : 1.55f;
+                float cyclesPerSec = Mathf.Clamp(effSpeed / strideLen, 0.34f, maxCps) * personalCadence;
                 gaitPhase += dt * cyclesPerSec * Mathf.PI * 2f;
             }
             else
@@ -548,100 +711,108 @@ namespace ThatNight.ChapterOne
             EvaluateHumanWalkLeg(pL, out float lThighP, out float lKneeP, out float lAnkleP, out float lToeP);
             EvaluateHumanWalkLeg(pR, out float rThighP, out float rKneeP, out float rAnkleP, out float rToeP);
 
-            // Scale amplitude gently with speed (slow stroll vs brisk walk); dignified Groom/Bride walk is calmer and more poised
-            float amp = Mathf.Lerp(0.45f, dignifiedGait ? 0.88f : 1.08f, Mathf.Clamp01(effSpeed / 1.55f)) * strideBlend * personalEnergy;
+            // Scale amplitude smoothly with real walking speed so arms & legs swing naturally (never stiff/frozen!)
+            float amp = Mathf.Lerp(0.62f, dignifiedGait ? 0.92f : 1.05f, Mathf.Clamp01(effSpeed / 1.25f)) * strideBlend * personalEnergy;
 
-            // TRUE human walk pelvis physics:
-            // - Pelvis is HIGHEST at mid-stance (phase = 0.25*2pi & 0.75*2pi -> -cos(2*phase) > 0!)
-            // - Pelvis is LOWEST at double-support heel strike (phase = 0 & pi)
-            float midStanceVault = -Mathf.Cos(gaitPhase * 2f); // +1 at mid-stance, -1 at heel strike!
-            float latShift       =  Mathf.Sin(gaitPhase);      // Shifts cleanly OVER the supporting foot!
-            float hipTwist       =  Mathf.Cos(gaitPhase);      // Leading hip swings forward at heel strike!
-            float bankDeg        = Mathf.Clamp(-smoothedTurnRate * 0.055f * effSpeed, -7f, 7f);
+            // EXACT biomechanical arm-to-leg coupling derived directly from real leg swing!
+            // When LEFT leg is forward (lThighP < 0, rThighP > 0) => legSwingNorm ≈ -1:
+            //   - Pelvis twists LEFT hip forward (+yaw), Ribcage twists RIGHT shoulder forward (-yaw)
+            //   - RIGHT arm swings FORWARD (-pitch), LEFT arm swings BACKWARD (+pitch) — 100% locked opposite-limb human gait!
+            float legSwingNorm = Mathf.Clamp((lThighP - rThighP) / 42f, -1.15f, 1.15f);
+            float midStanceVault = -Mathf.Cos(gaitPhase * 2f); // +1 at mid-stance, -1 at double-support heel strike!
+            float latShift       =  Mathf.Sin(gaitPhase);      // Shifts smoothly over supporting foot!
+            float bankDeg        = Mathf.Clamp(-smoothedTurnRate * 0.045f * effSpeed, -6f, 6f);
 
-            float bobY = (-0.011f + midStanceVault * (dignifiedGait ? 0.019f : 0.024f)) * amp;
-            float torsoPitch = dignifiedGait ? 1.0f : (2.5f + effSpeed * 1.8f);
+            float bobY = (-0.008f + midStanceVault * (dignifiedGait ? 0.015f : 0.022f)) * amp;
+            float torsoPitch = dignifiedGait ? 1.2f : (2.4f + effSpeed * 1.4f);
+            // Weight shifts OVER the supporting stance foot (-X at Left mid-stance, +X at Right mid-stance!)
             BlendPelvis(
-                new Vector3(latShift * (dignifiedGait ? 0.020f : 0.026f) * amp, bobY, 0f),
+                new Vector3(-latShift * (dignifiedGait ? 0.018f : 0.022f) * amp, bobY, 0f),
                 pitchDeg: torsoPitch * amp,
-                yawDeg:   hipTwist * (dignifiedGait ? 5.8f : 7.5f) * amp,
-                rollDeg:  (-latShift * (dignifiedGait ? 2.6f : 3.8f) * amp) + bankDeg, // Swing hip drops naturally (Trendelenburg)
+                yawDeg:  -legSwingNorm * (dignifiedGait ? 5.8f : 7.8f) * amp,
+                rollDeg:  (latShift * (dignifiedGait ? 2.1f : 3.0f) * amp) + bankDeg,
                 damp: damp);
 
-            // Progressive spinal counter-rotation (dignified upright carriage for Groom & Bride!)
-            float spineLift = dignifiedGait ? -1.4f : 1.5f;
-            BlendBone(spine,  spineRest,  (dignifiedGait ? 0.6f : 2.0f + midStanceVault * 0.8f) * amp, -hipTwist * 4.2f * amp, latShift * 2.0f * amp + bankDeg * 0.4f, damp);
-            BlendBone(spine1, spine1Rest, spineLift * amp,                                              -hipTwist * 4.8f * amp, latShift * 1.2f * amp, damp);
-            BlendBone(spine2, spine2Rest, (dignifiedGait ? -1.0f : 1.2f) * amp,                         -hipTwist * 4.4f * amp, -latShift * 0.9f * amp, damp);
+            // Progressive spinal counter-rotation & shoulder-leveling counter-roll synced 100% to opposite-limb walk!
+            float spineLift = dignifiedGait ? -1.0f : 1.4f;
+            BlendBone(spine,  spineRest,  (dignifiedGait ? 0.8f : 2.0f + midStanceVault * 0.8f) * amp, legSwingNorm * 4.8f * amp, -latShift * 1.8f * amp + bankDeg * 0.4f, damp);
+            BlendBone(spine1, spine1Rest, spineLift * amp,                                              legSwingNorm * 5.2f * amp, -latShift * 1.0f * amp, damp);
+            BlendBone(spine2, spine2Rest, (dignifiedGait ? -0.8f : 1.2f) * amp,                         legSwingNorm * 4.5f * amp,  latShift * 0.7f * amp, damp);
 
-            // Vestibulo-ocular head stabilization (calm regal gaze for Groom & Bride, organic glances for crowd)
-            BlendBone(neck, neckRest, -1.6f * amp - midStanceVault * 1.1f * amp, hipTwist * 3.6f * amp, -bankDeg * 0.5f, damp);
-            float walkGlance = dignifiedGait ? Mathf.Sin(t * 0.52f) * 5.2f : Mathf.Sin(t * 0.75f) * 7.5f;
-            ApplyHeadLook((dignifiedGait ? -0.6f : -1.5f) * amp, walkGlance + Mathf.Clamp(smoothedTurnRate * 0.14f, -22f, 22f), damp);
+            // Vestibulo-ocular head stabilization (calm natural gaze)
+            BlendBone(neck, neckRest, -1.4f * amp - midStanceVault * 1.0f * amp, -legSwingNorm * 4.2f * amp, -bankDeg * 0.5f, damp);
+            float walkGlance = dignifiedGait ? Mathf.Sin(t * 0.52f) * 4.5f : Mathf.Sin(t * 0.75f) * 7.0f;
+            ApplyHeadLook((dignifiedGait ? -0.6f : -1.4f) * amp, walkGlance + Mathf.Clamp(smoothedTurnRate * 0.14f, -22f, 22f), damp);
 
             if (carryingTray)
             {
-                // Holding a ceremonial golden Khmer offering tray / Jerng Pean steadily in both hands while walking!
-                float trayBob = midStanceVault * 2.2f * amp;
+                float trayBob = midStanceVault * 1.8f * amp;
                 BlendBone(lClavicle, lClavRest, -4f, 4f, -2f, damp);
                 BlendBone(rClavicle, rClavRest, -4f, -4f, 2f, damp);
                 BlendBone(lUpperArm, lUpperRest, -30f + trayBob, 14f, -8f, damp);
                 BlendBone(rUpperArm, rUpperRest, -30f + trayBob, -14f, 8f, damp);
-                BlendBone(lForearm, lForeRest, -66f - trayBob * 0.8f, 16f, 0f, damp);
-                BlendBone(rForearm, rForeRest, -66f - trayBob * 0.8f, -16f, 0f, damp);
+                BlendBone(lForearm, lForeRest, -66f - trayBob * 0.6f, 16f, 0f, damp);
+                BlendBone(rForearm, rForeRest, -66f - trayBob * 0.6f, -16f, 0f, damp);
                 BlendBone(lHand, lHandRest, 8f, 0f, -12f, damp);
                 BlendBone(rHand, rHandRest, 8f, 0f,  12f, damp);
                 BlendFingers(curlDeg: 28f, damp: damp);
             }
             else if (holdingPka)
             {
-                // Holding tall ceremonial Cambodian Pka / Pka Sla flowers upright in front of the chest while walking!
-                float pkaBob = midStanceVault * 2.0f * amp;
+                float pkaBob = midStanceVault * 1.6f * amp;
                 BlendBone(lClavicle, lClavRest, -4f, 5f, -2f, damp);
                 BlendBone(rClavicle, rClavRest, -4f, -5f, 2f, damp);
                 BlendBone(lUpperArm, lUpperRest, -38f + pkaBob, 18f, -6f, damp);
                 BlendBone(rUpperArm, rUpperRest, -42f + pkaBob, -18f, 6f, damp);
-                BlendBone(lForearm, lForeRest, -78f - pkaBob * 0.7f, 22f, 0f, damp);
-                BlendBone(rForearm, rForeRest, -82f - pkaBob * 0.7f, -22f, 0f, damp);
+                BlendBone(lForearm, lForeRest, -78f - pkaBob * 0.5f, 22f, 0f, damp);
+                BlendBone(rForearm, rForeRest, -82f - pkaBob * 0.5f, -22f, 0f, damp);
                 BlendBone(lHand, lHandRest, 4f, 0f, -8f, damp);
                 BlendBone(rHand, rHandRest, 4f, 0f,  8f, damp);
                 BlendFingers(curlDeg: 46f, damp: damp);
             }
             else
             {
-                // Natural opposite pendulum arm swing with clavicle follow + phase-lagged elbows & wrists!
-                // Left arm swings FORWARD when RIGHT leg is forward (hipTwist < 0 -> negative pitch moves arm forward!)
-                float armSwing  = Mathf.Cos(gaitPhase - 0.12f);
-                float elbowLagL = Mathf.Cos(gaitPhase - 0.48f);
-                float elbowLagR = Mathf.Cos(gaitPhase + Mathf.PI - 0.48f);
-                float wristLag  = Mathf.Cos(gaitPhase - 0.75f);
+                // REAL HUMAN OPPOSITE-LIMB PENDULUM ARM SWING (verified against exact Bip01 bone axes!):
+                // Neutralizes the +5 deg forward & inward bias of lUpperRest AND uses neutral Quaternion.identity
+                // for Forearms (eliminating the 28-deg inward-belly tuck of lForeRest!) so arms swing cleanly
+                // forward & backward beside the hips in exact 180-deg opposition to the legs!
+                float armAmp = (dignifiedGait ? (isMale ? 28.0f : 24.0f) : (isMale ? 34.0f : 29.0f)) * amp;
+                float lArmPitch = 5.0f - legSwingNorm * armAmp; // negative = forward, positive = backward behind hip!
+                float rArmPitch = 5.0f + legSwingNorm * armAmp;
+                float lFwdAmt = Mathf.Clamp01( legSwingNorm); // 1 when LEFT arm swings forward
+                float rFwdAmt = Mathf.Clamp01(-legSwingNorm); // 1 when RIGHT arm swings forward
 
-                float armAmp = (dignifiedGait ? (isMale ? 17.5f : 14.5f) : (isMale ? 26f : 22f)) * amp;
-                BlendBone(lClavicle, lClavRest, 0f, -armSwing * (dignifiedGait ? 3.0f : 4.5f) * amp, -1.5f, damp);
-                BlendBone(rClavicle, rClavRest, 0f, -armSwing * (dignifiedGait ? 3.0f : 4.5f) * amp,  1.5f, damp);
+                // Clavicles glide forward smoothly with the swinging shoulder
+                BlendBone(lClavicle, lClavRest, 0f,  legSwingNorm * 4.5f * amp, -1.5f, damp);
+                BlendBone(rClavicle, rClavRest, 0f,  legSwingNorm * 4.5f * amp,  1.5f, damp);
 
-                BlendBone(lUpperArm, lUpperRest,  armSwing * armAmp - 2f,  6f, -5f - Mathf.Max(0f, -armSwing) * 3.5f, damp);
-                BlendBone(rUpperArm, rUpperRest, -armSwing * armAmp - 2f, -6f,  5f + Mathf.Max(0f,  armSwing) * 3.5f, damp);
+                // Upper arms swing purely fore-and-aft beside the hips (yaw = 0, roll = ±8.5 deg cancels inward rest bias!)
+                BlendBone(lUpperArm, lUpperRest, lArmPitch, 0f, -8.5f + lFwdAmt * 2.0f, damp);
+                BlendBone(rUpperArm, rUpperRest, rArmPitch, 0f,  8.5f - rFwdAmt * 2.0f, damp);
 
-                // Elbows bend naturally on forward swing and relax nearly straight on backswing!
-                float elbowSwingScale = dignifiedGait ? 18f : 26f;
-                BlendBone(lForearm, lForeRest, -12f - Mathf.Clamp01(-elbowLagL) * elbowSwingScale * amp - (isMale ? 2f : 6f), 4f, 0f, damp);
-                BlendBone(rForearm, rForeRest, -12f - Mathf.Clamp01(-elbowLagR) * elbowSwingScale * amp - (isMale ? 2f : 6f), -4f, 0f, damp);
+                // Forearms built from true neutral straight arm (Quaternion.identity):
+                // gentle -7 deg backswing extension -> crisp -32/-36 deg sagittal forward elbow flex (ZERO belly-tuck!)
+                float elbowBend = isMale ? 28f : 24f;
+                BlendBone(lForearm, Quaternion.identity, -7.5f - lFwdAmt * elbowBend * amp, 0f, 0f, damp);
+                BlendBone(rForearm, Quaternion.identity, -7.5f - rFwdAmt * elbowBend * amp, 0f, 0f, damp);
 
-                BlendBone(lHand, lHandRest,  wristLag * 7f * amp, 0f, -4f, damp);
-                BlendBone(rHand, rHandRest, -wristLag * 7f * amp, 0f,  4f, damp);
-                BlendFingers(curlDeg: dignifiedGait ? 16f : 22f, damp: damp);
+                // Neutralized wrists (roll ±11 deg cancels lHandRest inward finger tilt so palms face outer thigh naturally!)
+                BlendBone(lHand, lHandRest,  legSwingNorm * 7.5f * amp, 0f, -11.5f, damp);
+                BlendBone(rHand, rHandRest, -legSwingNorm * 7.5f * amp, 0f,  11.5f, damp);
+                BlendFingers(curlDeg: 18f, damp: damp);
             }
 
-            // Apply asymmetric real-human legs, ankles, and toes
-            BlendBone(lThigh, lThighRest, lThighP * amp, -1.5f, 0f, damp);
-            BlendBone(rThigh, rThighRest, rThighP * amp,  1.5f, 0f, damp);
-            BlendBone(lCalf,  lCalfRest,  Mathf.Max(2f, lKneeP * amp), 0f, 0f, damp);
-            BlendBone(rCalf,  rCalfRest,  Mathf.Max(2f, rKneeP * amp), 0f, 0f, damp);
-            BlendBone(lFoot,  lFootRest,  lAnkleP * amp, 0f, 0f, damp);
-            BlendBone(rFoot,  rFootRest,  rAnkleP * amp, 0f, 0f, damp);
-            BlendBone(lToe,   lToeRest,   lToeP * amp, 0f, 0f, damp);
-            BlendBone(rToe,   rToeRest,   rToeP * amp, 0f, 0f, damp);
+            // Apply asymmetric real-human legs, ankles, and toes (dignified silk Sampot keeps graceful subtle knee fold!)
+            float legThighScale = (dignifiedGait && !isMale) ? 0.84f : 1.0f;
+            float legKneeScale  = (dignifiedGait && !isMale) ? 0.72f : (dignifiedGait ? 0.86f : 0.96f);
+            BlendBone(lThigh, lThighRest, lThighP * amp * legThighScale, -1.5f, 0f, damp);
+            BlendBone(rThigh, rThighRest, rThighP * amp * legThighScale,  1.5f, 0f, damp);
+            BlendBone(lCalf,  lCalfRest,  Mathf.Max(2f, lKneeP * amp * legKneeScale), 0f, 0f, damp);
+            BlendBone(rCalf,  rCalfRest,  Mathf.Max(2f, rKneeP * amp * legKneeScale), 0f, 0f, damp);
+            BlendBone(lFoot,  lFootRest,  lAnkleP * amp * 0.85f, 0f, 0f, damp);
+            BlendBone(rFoot,  rFootRest,  rAnkleP * amp * 0.85f, 0f, 0f, damp);
+            BlendBone(lToe,   lToeRest,   lToeP * amp * 0.80f, 0f, 0f, damp);
+            BlendBone(rToe,   rToeRest,   rToeP * amp * 0.80f, 0f, 0f, damp);
         }
 
         /// <summary>
@@ -702,74 +873,119 @@ namespace ThatNight.ChapterOne
         }
 
         // =========================================================================
-        // 2B. STAIR DESCENT (GRACEFUL BRIDAL WALK DOWN STAIRS + URGENT ESCAPE RUN)
+        // 2B. REAL HUMAN STAIR DESCENT (100% SYNCED OPPOSITE ARMS + CONTROLLED TREAD STEP-DOWN!)
         // =========================================================================
+        static void EvaluateStairDescentLeg(float phaseRad, bool urgentRun, out float thighDeg, out float kneeDeg, out float ankleDeg, out float toeDeg)
+        {
+            float u = Mathf.Repeat(phaseRad / (Mathf.PI * 2f), 1f);
+            float scale = urgentRun ? 1.45f : 1.0f;
+
+            // Real human descending stairs:
+            //   u = 0.00..0.55 (Support / Controlled Lowering): foot planted on upper tread, knee bends progressively
+            //                   from 14 deg -> 48 deg lowering body smoothly onto the next step down!
+            //   u = 0.55..0.82 (Swing Clear): trailing foot lifts off upper step, knee stays bent ~40 deg clearing riser
+            //   u = 0.82..1.00 (Reach-Down Forefoot Touch): thigh reaches slightly forward (-16 deg), knee extends to 14 deg,
+            //                   and toes point gently downward (+14 deg plantarflexion) so forefoot meets lower tread softly!
+            if (u < 0.55f)
+            {
+                float s = u / 0.55f;
+                thighDeg = Mathf.Lerp(-16f, 6f, Mathf.SmoothStep(0f, 1f, s)) * scale;
+                kneeDeg  = Mathf.Lerp(14f, 46f, Mathf.SmoothStep(0f, 1f, s)) * scale;
+                ankleDeg = Mathf.Lerp(12f, -14f, Mathf.SmoothStep(0f, 1f, s)); // Forefoot settles flat -> tibia rolls forward over ankle
+                toeDeg   = Mathf.Lerp(-8f, -14f, s);
+            }
+            else if (u < 0.80f)
+            {
+                float s = (u - 0.55f) / 0.25f;
+                thighDeg = Mathf.Lerp(6f, -12f, Mathf.SmoothStep(0f, 1f, s)) * scale;
+                kneeDeg  = Mathf.Lerp(46f, 38f, s) * scale;
+                ankleDeg = Mathf.Lerp(-14f, 8f, Mathf.SmoothStep(0f, 1f, s));
+                toeDeg   = 0f;
+            }
+            else
+            {
+                float s = (u - 0.80f) / 0.20f;
+                thighDeg = Mathf.Lerp(-12f, -16f, Mathf.SmoothStep(0f, 1f, s)) * scale;
+                kneeDeg  = Mathf.Lerp(38f, 14f, Mathf.SmoothStep(0f, 1f, s)) * scale;
+                ankleDeg = Mathf.Lerp(8f, 12f, s); // Gentle downward toe reach for next step!
+                toeDeg   = -6f * s;
+            }
+        }
+
         void ApplyStairDescent(float t, float dt, float damp, bool urgentRun)
         {
-            float effSpeed = smoothedSpeed > 0.05f ? smoothedSpeed : (urgentRun ? 2.4f : 0.95f);
+            float effSpeed = smoothedSpeed > 0.04f ? smoothedSpeed : (urgentRun ? 2.2f : 0.62f);
+            // Slow, regal bridal stair cadence (~1.05 - 1.25 gentle footsteps/sec, NEVER frantic running!)
             float stepRate = urgentRun
-                ? Mathf.Clamp(effSpeed / 0.85f, 1.35f, 2.35f) * personalCadence
-                : Mathf.Clamp(effSpeed / 0.72f, 0.75f, 1.45f) * personalCadence;
+                ? Mathf.Clamp(effSpeed / 0.90f, 1.30f, 2.20f) * personalCadence
+                : Mathf.Clamp(effSpeed / 1.18f, 0.48f, 0.68f) * personalCadence;
             gaitPhase += dt * stepRate * Mathf.PI * 2f;
 
-            float sinG = Mathf.Sin(gaitPhase);
-            float cosG = Mathf.Cos(gaitPhase);
-            float stepDrop = -Mathf.Abs(sinG) * (urgentRun ? 0.055f : 0.032f);
+            float pL = Mathf.Repeat(gaitPhase, Mathf.PI * 2f);
+            float pR = Mathf.Repeat(gaitPhase + Mathf.PI, Mathf.PI * 2f);
 
-            // Stepping downward: controlled knee flexion absorbs each step, torso stays balanced and poised
-            float leanFwd = urgentRun ? 13f : 5.5f;
+            EvaluateStairDescentLeg(pL, urgentRun, out float lThighP, out float lKneeP, out float lAnkleP, out float lToeP);
+            EvaluateStairDescentLeg(pR, urgentRun, out float rThighP, out float rKneeP, out float rAnkleP, out float rToeP);
+
+            // Derive opposite-arm swing & torso counter-twist DIRECTLY from the real legs (ZERO 90-deg phase mismatch!)
+            float stairSwingNorm = Mathf.Clamp((lThighP - rThighP) / 24f, -1.1f, 1.1f);
+            float latShift = Mathf.Sin(gaitPhase); // Shifts subtly onto supporting stance leg
+            float stepCushion = -Mathf.Abs(Mathf.Sin(gaitPhase)) * (urgentRun ? 0.045f : 0.014f);
+
+            float leanFwd = urgentRun ? 11f : 3.2f;
+            // Weight shifts OVER the supporting stance leg on each stair tread (-X on left stance, +X on right stance!)
             BlendPelvis(
-                new Vector3(sinG * (urgentRun ? 0.022f : 0.026f), -0.022f + stepDrop, 0f),
+                new Vector3(-latShift * (urgentRun ? 0.020f : 0.015f), (urgentRun ? -0.022f : -0.016f) + stepCushion, 0f),
                 pitchDeg: leanFwd,
-                yawDeg:   cosG * (urgentRun ? 10f : 6.5f),
-                rollDeg:  -sinG * (urgentRun ? 5.0f : 3.5f),
+                yawDeg:  -stairSwingNorm * (urgentRun ? 9.0f : 4.8f),
+                rollDeg:   latShift * (urgentRun ? 3.8f : 2.0f),
                 damp: damp);
 
-            BlendBone(spine,  spineRest,  leanFwd * 0.45f, -cosG * 5.5f, sinG * 2.5f, damp);
-            BlendBone(spine1, spine1Rest, leanFwd * 0.25f, -cosG * 4.5f, sinG * 1.4f, damp);
-            BlendBone(spine2, spine2Rest, leanFwd * 0.15f, -cosG * 3.5f, -sinG * 1.0f, damp);
-            BlendBone(neck,   neckRest,   urgentRun ? -6f : 5f, cosG * 3.5f, 0f, damp);
-            ApplyHeadLook(urgentRun ? -4f : 7f, Mathf.Sin(t * 0.9f) * 6f, damp);
+            BlendBone(spine,  spineRest,  leanFwd * 0.40f, stairSwingNorm * (urgentRun ? 5.5f : 3.6f), -latShift * 1.4f, damp);
+            BlendBone(spine1, spine1Rest, leanFwd * 0.22f, stairSwingNorm * (urgentRun ? 4.5f : 3.2f), -latShift * 0.8f, damp);
+            BlendBone(spine2, spine2Rest, leanFwd * 0.12f, stairSwingNorm * (urgentRun ? 3.5f : 2.6f),  latShift * 0.6f, damp);
+            BlendBone(neck,   neckRest,   urgentRun ? -5f : 3.8f, -stairSwingNorm * 2.5f, 0f, damp);
+            ApplyHeadLook(urgentRun ? -3f : 6.2f, Mathf.Sin(t * 0.65f) * 3.5f, damp);
 
             if (urgentRun)
             {
-                // Urgent escape down the wooden stairs: quick pumping arms + forward balance
-                BlendBone(lClavicle, lClavRest, -5f, -cosG * 7f, -4f, damp);
-                BlendBone(rClavicle, rClavRest, -5f, -cosG * 7f,  4f, damp);
-                BlendBone(lUpperArm, lUpperRest,  cosG * 42f - 10f,  14f, -14f, damp);
-                BlendBone(rUpperArm, rUpperRest, -cosG * 42f - 10f, -14f,  14f, damp);
-                BlendBone(lForearm,  lForeRest,  -68f - Mathf.Clamp01(-cosG) * 22f,  8f, 0f, damp);
-                BlendBone(rForearm,  rForeRest,  -68f - Mathf.Clamp01( cosG) * 22f, -8f, 0f, damp);
+                BlendBone(lClavicle, lClavRest, -5f, stairSwingNorm * 7f, -4f, damp);
+                BlendBone(rClavicle, rClavRest, -5f, stairSwingNorm * 7f,  4f, damp);
+                BlendBone(lUpperArm, lUpperRest, -stairSwingNorm * 40f - 8f,  10f, -12f, damp);
+                BlendBone(rUpperArm, rUpperRest,  stairSwingNorm * 40f - 8f, -10f,  12f, damp);
+                BlendBone(lForearm,  lForeRest,  -58f - Mathf.Clamp01( stairSwingNorm) * 24f,  6f, 0f, damp);
+                BlendBone(rForearm,  rForeRest,  -58f - Mathf.Clamp01(-stairSwingNorm) * 24f, -6f, 0f, damp);
                 BlendBone(lHand, lHandRest, -6f, 0f, -6f, damp);
                 BlendBone(rHand, rHandRest, -6f, 0f,  6f, damp);
                 BlendFingers(curlDeg: 40f, damp: damp);
             }
             else
             {
-                // Graceful Khmer bride stepping down wooden stairs: one hand lifts silk Sampot lightly, other poised for handrail balance
-                BlendBone(lClavicle, lClavRest, -2f, 2f, -2f, damp);
-                BlendBone(rClavicle, rClavRest, -2f, -2f, 2f, damp);
-                BlendBone(lUpperArm, lUpperRest, -18f + cosG * 9f,  14f, -10f, damp);
-                BlendBone(rUpperArm, rUpperRest, -22f - cosG * 8f, -12f,  14f, damp);
-                BlendBone(lForearm,  lForeRest,  -36f + cosG * 8f,  10f, 0f, damp);
-                BlendBone(rForearm,  rForeRest,  -32f - cosG * 6f, -10f, 0f, damp);
-                BlendBone(lHand, lHandRest,  8f, 0f, -8f, damp);
-                BlendBone(rHand, rHandRest,  6f, 0f,  8f, damp);
-                BlendFingers(curlDeg: 14f, damp: damp);
+                // REAL HUMAN STAIR-DESCENT ARM BALANCE (true neutral elbow base — ZERO inward thigh tuck!):
+                // When LEFT leg reaches down (stairSwingNorm < 0) -> RIGHT arm balances forward, LEFT arm trails back!
+                float armAmp = isMale ? 22f : 19f;
+                float lFwdAmt = Mathf.Clamp01( stairSwingNorm);
+                float rFwdAmt = Mathf.Clamp01(-stairSwingNorm);
+
+                BlendBone(lClavicle, lClavRest, -1.0f, stairSwingNorm * 3.5f, -1.5f, damp);
+                BlendBone(rClavicle, rClavRest, -1.0f, stairSwingNorm * 3.5f,  1.5f, damp);
+                BlendBone(lUpperArm, lUpperRest, 4.5f - stairSwingNorm * armAmp, 0f, -9.5f + lFwdAmt * 2.0f, damp);
+                BlendBone(rUpperArm, rUpperRest, 4.5f + stairSwingNorm * armAmp, 0f,  9.5f - rFwdAmt * 2.0f, damp);
+                BlendBone(lForearm,  Quaternion.identity, -10f - lFwdAmt * 20f, 0f, 0f, damp);
+                BlendBone(rForearm,  Quaternion.identity, -10f - rFwdAmt * 20f, 0f, 0f, damp);
+                BlendBone(lHand, lHandRest,  stairSwingNorm * 6f, 0f, -11.5f, damp);
+                BlendBone(rHand, rHandRest, -stairSwingNorm * 6f, 0f,  11.5f, damp);
+                BlendFingers(curlDeg: 15f, damp: damp);
             }
 
-            // Stair-descent legs: deeper controlled knee bend on supporting leg + pointed toe reaching cleanly down to next tread!
-            float lSwing = Mathf.Clamp01(sinG);
-            float rSwing = Mathf.Clamp01(-sinG);
-            float strideScale = urgentRun ? 1.25f : 0.92f;
-            BlendBone(lThigh, lThighRest, (-14f - lSwing * 30f + rSwing * 10f) * strideScale, -2f, 0f, damp);
-            BlendBone(rThigh, rThighRest, (-14f - rSwing * 30f + lSwing * 10f) * strideScale,  2f, 0f, damp);
-            BlendBone(lCalf,  lCalfRest,  (24f + lSwing * 44f + rSwing * 18f) * strideScale,   0f, 0f, damp);
-            BlendBone(rCalf,  rCalfRest,  (24f + rSwing * 44f + lSwing * 18f) * strideScale,   0f, 0f, damp);
-            BlendBone(lFoot,  lFootRest,  lSwing * 18f - rSwing * 10f, 0f, 0f, damp);
-            BlendBone(rFoot,  rFootRest,  rSwing * 18f - lSwing * 10f, 0f, 0f, damp);
-            BlendBone(lToe,   lToeRest,   -rSwing * 16f, 0f, 0f, damp);
-            BlendBone(rToe,   rToeRest,   -lSwing * 16f, 0f, 0f, damp);
+            BlendBone(lThigh, lThighRest, lThighP, -1.5f, 0f, damp);
+            BlendBone(rThigh, rThighRest, rThighP,  1.5f, 0f, damp);
+            BlendBone(lCalf,  lCalfRest,  Mathf.Max(6f, lKneeP), 0f, 0f, damp);
+            BlendBone(rCalf,  rCalfRest,  Mathf.Max(6f, rKneeP), 0f, 0f, damp);
+            BlendBone(lFoot,  lFootRest,  lAnkleP, 0f, 0f, damp);
+            BlendBone(rFoot,  rFootRest,  rAnkleP, 0f, 0f, damp);
+            BlendBone(lToe,   lToeRest,   lToeP, 0f, 0f, damp);
+            BlendBone(rToe,   rToeRest,   rToeP, 0f, 0f, damp);
         }
 
         // =========================================================================
@@ -1077,26 +1293,28 @@ namespace ThatNight.ChapterOne
 
         void ApplySampeahBow(float t, float damp)
         {
-            // Authentic Khmer Orn Sompeah: graceful UPPER-BODY half-bow (pelvis/hips stay upright;
-            // only upper chest, neck & head incline gently in respect, NOT whole-body bending!)
-            float bow = 0.5f + 0.5f * Mathf.Sin(t * 1.25f);
-            BlendPelvis(new Vector3(0f, -0.008f * bow, 0f), 0.5f + bow * 1.5f, 0f, 0f, damp);
-            BlendBone(spine,  spineRest,  1.5f + bow * 2.5f, 0f, 0f, damp);
-            BlendBone(spine1, spine1Rest, 2.0f + bow * 3.5f, 0f, 0f, damp);
-            BlendBone(spine2, spine2Rest, 2.0f + bow * 3.5f, 0f, 0f, damp);
-            BlendBone(neck,   neckRest,   4.0f + bow * 6.0f, 0f, 0f, damp);
-            ApplyHeadLook(5.0f + bow * 7.0f, 0f, damp);
+            // Authentic upright Khmer Sompeah: pelvis, lower back, and belly stay straight upright
+            // (NO whole-body bending and NO waist/belly leaning forward!).
+            // Palms press neatly together at chest/chin level with only a subtle, graceful neck & head inclination.
+            float bow = 0.5f + 0.5f * Mathf.Sin(t * 1.15f);
+            float breath = Mathf.Sin(t * 1.6f * personalCadence);
+            BlendPelvis(new Vector3(0f, breath * 0.003f, 0f), 0f, 0f, 0f, damp);
+            BlendBone(spine,  spineRest,  0f, 0f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 0.5f + breath * 0.4f, 0f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 0.8f + bow * 1.0f, 0f, 0f, damp);
+            BlendBone(neck,   neckRest,   2.2f + bow * 3.5f, 0f, 0f, damp);
+            ApplyHeadLook(3.2f + bow * 4.5f, 0f, damp);
 
-            BlendBone(lClavicle, lClavRest, -3f,  5f, -2f, damp);
-            BlendBone(rClavicle, rClavRest, -3f, -5f,  2f, damp);
+            BlendBone(lClavicle, lClavRest, -2f,  4f, -2f, damp);
+            BlendBone(rClavicle, rClavRest, -2f, -4f,  2f, damp);
 
             // Exact 2-bone IK flat palms pressed cleanly together at upper chest / chin height!
-            ApplyAuthenticSompeahArms(chestLift: 0.045f + bow * 0.025f, forwardReach: 0.255f, damp: damp);
+            ApplyAuthenticSompeahArms(chestLift: 0.055f + bow * 0.018f, forwardReach: 0.252f, damp: damp);
 
-            BlendBone(lThigh, lThighRest, -2f, 0f, 0f, damp);
-            BlendBone(rThigh, rThighRest, -2f, 0f, 0f, damp);
-            BlendBone(lCalf,  lCalfRest,   4f, 0f, 0f, damp);
-            BlendBone(rCalf,  rCalfRest,   4f, 0f, 0f, damp);
+            BlendBone(lThigh, lThighRest, -1.5f, 0f, 0f, damp);
+            BlendBone(rThigh, rThighRest, -1.5f, 0f, 0f, damp);
+            BlendBone(lCalf,  lCalfRest,   3.0f, 0f, 0f, damp);
+            BlendBone(rCalf,  rCalfRest,   3.0f, 0f, 0f, damp);
             BlendBone(lFoot,  lFootRest,   0f, 0f, 0f, damp);
             BlendBone(rFoot,  rFootRest,   0f, 0f, 0f, damp);
         }
@@ -1160,13 +1378,6 @@ namespace ThatNight.ChapterOne
             BlendBone(rCalf,  rCalfRest,   18f,  0f, 0f, damp);
             BlendBone(lFoot,  lFootRest,  -8f,   0f, 0f, damp);
             BlendBone(rFoot,  rFootRest,   14f,  0f, 0f, damp);
-
-            // Open jaw slightly while shouting!
-            if (jawBone)
-            {
-                float shout = 0.5f + 0.5f * Mathf.Sin(t * 9.5f);
-                jawBone.localRotation = Quaternion.Slerp(jawBone.localRotation, jawRest * Quaternion.Euler(0f, 0f, -14f * shout), damp);
-            }
         }
 
         // =========================================================================
@@ -1197,20 +1408,22 @@ namespace ThatNight.ChapterOne
 
         void ApplyKneelSampeah(float t, float damp)
         {
-            // Graceful upper-body half-bow while kneeling (hips/lower back stay poised & upright!)
+            // Authentic upright kneeling Khmer Sompeah (pelvis, lower spine & belly stay straight upright;
+            // only gentle graceful head & neck inclination with palms pressed neatly at chest/chin level!)
             float bow = 0.5f + 0.5f * Mathf.Sin(t * 1.10f);
-            BlendPelvis(new Vector3(0f, -0.44f - bow * 0.008f, 0f), 1.5f + bow * 2.0f, 0f, 0f, damp);
-            BlendBone(spine,  spineRest,  2.0f + bow * 2.5f, 0f, 0f, damp);
-            BlendBone(spine1, spine1Rest, 2.0f + bow * 3.5f, 0f, 0f, damp);
-            BlendBone(spine2, spine2Rest, 2.0f + bow * 3.5f, 0f, 0f, damp);
-            BlendBone(neck,   neckRest,   4.0f + bow * 6.0f, 0f, 0f, damp);
-            ApplyHeadLook(5.0f + bow * 6.5f, 0f, damp);
+            float breath = Mathf.Sin(t * 1.55f * personalCadence);
+            BlendPelvis(new Vector3(0f, -0.44f + breath * 0.003f, 0f), 0f, 0f, 0f, damp);
+            BlendBone(spine,  spineRest,  0f, 0f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 0.5f + breath * 0.4f, 0f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 1.0f + bow * 1.2f, 0f, 0f, damp);
+            BlendBone(neck,   neckRest,   2.5f + bow * 3.5f, 0f, 0f, damp);
+            ApplyHeadLook(3.5f + bow * 4.5f, 0f, damp);
 
-            BlendBone(lClavicle, lClavRest, -3f,  5f, -2f, damp);
-            BlendBone(rClavicle, rClavRest, -3f, -5f,  2f, damp);
+            BlendBone(lClavicle, lClavRest, -2f,  4f, -2f, damp);
+            BlendBone(rClavicle, rClavRest, -2f, -4f,  2f, damp);
 
             // Exact 2-bone IK Sompeah palms pressed together cleanly at chest/chin level
-            ApplyAuthenticSompeahArms(chestLift: 0.042f + bow * 0.024f, forwardReach: 0.250f, damp: damp);
+            ApplyAuthenticSompeahArms(chestLift: 0.052f + bow * 0.018f, forwardReach: 0.250f, damp: damp);
             ApplyKneelingLegs(damp);
         }
 
@@ -1431,11 +1644,6 @@ namespace ThatNight.ChapterOne
             BlendBone(rThigh, rThighRest, -2f, 0f, 0f, damp);
             BlendBone(lCalf,  lCalfRest,   4f, 0f, 0f, damp);
             BlendBone(rCalf,  rCalfRest,   4f, 0f, 0f, damp);
-            if (jawBone)
-            {
-                float talk = 0.5f + 0.5f * Mathf.Sin(t * 8.5f);
-                jawBone.localRotation = Quaternion.Slerp(jawBone.localRotation, jawRest * Quaternion.Euler(0f, 0f, -6.5f * talk), damp);
-            }
         }
 
         void ApplySaravanDance(float t, float damp)
@@ -1631,47 +1839,244 @@ namespace ThatNight.ChapterOne
             }
         }
 
-        void ApplyNaturalEyeBlink(float dt)
-        {
-            if (jawBone && mode != KhmerAnimMode.DesperateCall && mode != KhmerAnimMode.McSpeech)
-                jawBone.localRotation = Quaternion.Slerp(jawBone.localRotation, jawRest, 1f - Mathf.Exp(-12f * dt));
+        static readonly RaycastHit[] FootRayHits = new RaycastHit[8];
 
-            if (!lBlinkTop && !rBlinkTop) return;
-            // Entranced / uneasy characters blink much more slowly for eerie stillness
-            float blinkRate = emotion == KhmerEmotion.Entranced ? 0.35f : (emotion == KhmerEmotion.Uneasy ? 0.6f : 1.0f);
-            blinkTimer -= dt * blinkRate;
-            if (blinkTimer <= 0f)
+        /// <summary>
+        /// Ground-contact & slope biomechanics:
+        /// - All walkers subtly lean into uphill mountain roads & pitch ankles to match slope normals.
+        /// - Actors with enableFootIK run exact 2-bone analytical Leg IK so stance feet plant 100% flat
+        ///   on sloped hill roads, house floors, and wooden veranda stair treads with zero floating/sinking!
+        /// </summary>
+        void ApplyFootGroundingAndSlopeIK(float dt, float damp, bool snapImmediate)
+        {
+            if (!lThigh || !rThigh || !lCalf || !rCalf || !lFoot || !rFoot) return;
+
+            bool isSeatedOrKneel = mode == KhmerAnimMode.SeatedChairCalm || mode == KhmerAnimMode.SeatedDining
+                                || mode == KhmerAnimMode.KneelSampeah || mode == KhmerAnimMode.TeaPourOffer
+                                || mode == KhmerAnimMode.PopilPass || mode == KhmerAnimMode.WristTieBless
+                                || mode == KhmerAnimMode.JumpLeap || mode == KhmerAnimMode.SprintRun;
+            if (isSeatedOrKneel) return;
+
+            bool isWalkMode = mode == KhmerAnimMode.WalkNatural || mode == KhmerAnimMode.CarryTrayWalk
+                           || mode == KhmerAnimMode.HoldPkaWalk;
+            bool isStairMode = mode == KhmerAnimMode.WalkStairsDown;
+
+            // Lightweight terrain slope pitch along forward direction (runs cheaply on all 80+ walkers!)
+            Vector3 hillN = SiteLayout.HillNormal(transform.position.x, transform.position.z);
+            float rawSlopeDeg = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(-Vector3.Dot(transform.forward, hillN), -0.55f, 0.55f)) * Mathf.Rad2Deg, -18f, 18f);
+            smoothedSlopePitch = snapImmediate ? rawSlopeDeg : Mathf.Lerp(smoothedSlopePitch, rawSlopeDeg, 1f - Mathf.Exp(-8f * dt));
+
+            // Uphill lean into mountain road slope when climbing (negative rawSlopeDeg = uphill climb!)
+            if (isWalkMode && smoothedSpeed > 0.1f && Mathf.Abs(smoothedSlopePitch) > 1.0f && spine)
             {
-                blinkDur = emotion == KhmerEmotion.Entranced ? 0.24f : 0.14f;
-                blinkTimer = 2.6f + Mathf.Repeat((animClock + phaseOffset) * 1.73f, 2.8f);
+                float uphillLean = Mathf.Clamp(-smoothedSlopePitch * 0.42f, -4f, 8f);
+                Quaternion leanWorld = Quaternion.AngleAxis(uphillLean, transform.right);
+                Quaternion leanLocal = Quaternion.Inverse(spine.parent.rotation) * leanWorld * spine.parent.rotation;
+                spine.localRotation = leanLocal * spine.localRotation;
             }
-            float closeAmt = emotion == KhmerEmotion.Reverent ? 0.42f : 0f;
-            if (blinkDur > 0f)
+
+            // Compute stance weight [0..1] for each foot so swinging feet lift cleanly without dragging
+            float stanceL, stanceR;
+            if (isWalkMode && smoothedSpeed > 0.05f)
             {
-                blinkDur = Mathf.Max(0f, blinkDur - dt);
-                float maxDur = emotion == KhmerEmotion.Entranced ? 0.24f : 0.14f;
-                closeAmt = Mathf.Max(closeAmt, Mathf.Sin((blinkDur / maxDur) * Mathf.PI));
+                float uL = Mathf.Repeat(gaitPhase / (Mathf.PI * 2f), 1f);
+                float uR = Mathf.Repeat((gaitPhase + Mathf.PI) / (Mathf.PI * 2f), 1f);
+                stanceL = EvalStanceWeight(uL);
+                stanceR = EvalStanceWeight(uR);
             }
-            // Gently lower upper eyelid along local X/Y blink travel
-            Vector3 blinkOffset = new Vector3(-0.0045f * closeAmt, 0f, 0f);
-            if (lBlinkTop) lBlinkTop.localPosition = lBlinkRestPos + blinkOffset;
-            if (rBlinkTop) rBlinkTop.localPosition = rBlinkRestPos + blinkOffset;
+            else if (isStairMode)
+            {
+                // Match EvaluateStairDescentLeg exact stance window (u = 0.00..0.55 support -> 0.55..0.85 swing clear!)
+                float uL = Mathf.Repeat(gaitPhase / (Mathf.PI * 2f), 1f);
+                float uR = Mathf.Repeat((gaitPhase + Mathf.PI) / (Mathf.PI * 2f), 1f);
+                stanceL = EvalStanceWeight(uL);
+                stanceR = EvalStanceWeight(uR);
+            }
+            else
+            {
+                stanceL = 1f;
+                stanceR = 1f;
+            }
+
+            if (!enableFootIK)
+            {
+                // Fast slope ankle conformance for distant background crowd walkers (high FPS at 80+ NPCs!)
+                if (Mathf.Abs(smoothedSlopePitch) > 1.0f)
+                {
+                    Quaternion slopeAlign = Quaternion.FromToRotation(transform.up, hillN);
+                    if (stanceL > 0.15f) lFoot.rotation = Quaternion.Slerp(lFoot.rotation, slopeAlign * lFoot.rotation, stanceL * 0.72f);
+                    if (stanceR > 0.15f) rFoot.rotation = Quaternion.Slerp(rFoot.rotation, slopeAlign * rFoot.rotation, stanceR * 0.72f);
+                }
+                return;
+            }
+
+            // On flat authored floors / plateau (|slope| < 2.2 deg and not on stairs), keep full straight-legged
+            // regal posture with ZERO knee crouching! Engage 2-bone Leg IK strictly on sloped hills & stairs.
+            if (!isStairMode && Mathf.Abs(smoothedSlopePitch) < 2.2f)
+                return;
+
+            // Verified exact Bip01 Foot bone height above standing soles (0.102m male, 0.097m female)
+            float ankleHeight = (isMale ? 0.102f : 0.097f) * Mathf.Max(0.5f, transform.lossyScale.y);
+            bool hitL = SampleGroundSurface(lFoot.position, out float gYL, out Vector3 nL);
+            bool hitR = SampleGroundSurface(rFoot.position, out float gYR, out Vector3 nR);
+
+            // Smoothly damped continuous Leg IK (ZERO binary on/off snapping or knee clicking!)
+            float footDamp = snapImmediate ? 1f : (1f - Mathf.Exp(-14f * dt));
+            float rawDeltaL = hitL ? Mathf.Clamp((gYL + ankleHeight) - lFoot.position.y, -0.22f, 0.22f) : 0f;
+            float rawDeltaR = hitR ? Mathf.Clamp((gYR + ankleHeight) - rFoot.position.y, -0.22f, 0.22f) : 0f;
+            smoothedFootDeltaL = Mathf.Lerp(smoothedFootDeltaL, rawDeltaL, footDamp);
+            smoothedFootDeltaR = Mathf.Lerp(smoothedFootDeltaR, rawDeltaR, footDamp);
+
+            // When standing/idling on sloped ground, gently lower pelvis only if downhill foot actually lacks reach
+            if (!isWalkMode && !isStairMode && hitL && hitR && pelvis && pelvis.parent)
+            {
+                float minDrop = Mathf.Clamp(Mathf.Min(smoothedFootDeltaL, smoothedFootDeltaR), -0.10f, 0.0f);
+                if (minDrop < -0.005f)
+                    pelvis.localPosition += pelvis.parent.InverseTransformVector(transform.up * minDrop);
+            }
+
+            if (hitL && stanceL > 0.02f)
+            {
+                float absL = Mathf.Abs(smoothedFootDeltaL);
+                float smoothFadeL = Mathf.SmoothStep(0.003f, 0.028f, absL) * (1f - Mathf.SmoothStep(0.18f, 0.26f, absL));
+                float wL = stanceL * smoothFadeL * 0.80f;
+                if (wL > 0.01f)
+                {
+                    Vector3 tgtL = new Vector3(lFoot.position.x, lFoot.position.y + smoothedFootDeltaL, lFoot.position.z);
+                    Vector3 kneeHintL = lThigh.position + transform.forward * 0.45f - transform.up * 0.35f - transform.right * 0.04f;
+                    SolveTwoBoneLegIK(lThigh, lCalf, lFoot, tgtL, kneeHintL, nL, wL);
+                }
+            }
+            if (hitR && stanceR > 0.02f)
+            {
+                float absR = Mathf.Abs(smoothedFootDeltaR);
+                float smoothFadeR = Mathf.SmoothStep(0.003f, 0.028f, absR) * (1f - Mathf.SmoothStep(0.18f, 0.26f, absR));
+                float wR = stanceR * smoothFadeR * 0.80f;
+                if (wR > 0.01f)
+                {
+                    Vector3 tgtR = new Vector3(rFoot.position.x, rFoot.position.y + smoothedFootDeltaR, rFoot.position.z);
+                    Vector3 kneeHintR = rThigh.position + transform.forward * 0.45f - transform.up * 0.35f + transform.right * 0.04f;
+                    SolveTwoBoneLegIK(rThigh, rCalf, rFoot, tgtR, kneeHintR, nR, wR);
+                }
+            }
+        }
+
+        static float EvalStanceWeight(float u01)
+        {
+            if (u01 < 0.08f) return Mathf.SmoothStep(0f, 1f, u01 / 0.08f);
+            if (u01 < 0.46f) return 1f;
+            if (u01 < 0.60f) return 1f - Mathf.SmoothStep(0f, 1f, (u01 - 0.46f) / 0.14f);
+            return 0f;
+        }
+
+        bool SampleGroundSurface(Vector3 footWorldPos, out float groundY, out Vector3 normal)
+        {
+            Vector3 origin = new Vector3(footWorldPos.x, footWorldPos.y + 0.48f, footWorldPos.z);
+            int hits = Physics.RaycastNonAlloc(origin, Vector3.down, FootRayHits, 1.05f, ~0, QueryTriggerInteraction.Ignore);
+            float bestY = float.MinValue;
+            Vector3 bestN = Vector3.up;
+            bool found = false;
+
+            for (int i = 0; i < hits; i++)
+            {
+                var col = FootRayHits[i].collider;
+                if (!col) continue;
+                if (col.transform.IsChildOf(transform) || col.GetComponentInParent<KhmerHumanAnimator>() != null) continue;
+                if (FootRayHits[i].normal.y < 0.55f) continue;
+                if (FootRayHits[i].point.y > bestY)
+                {
+                    bestY = FootRayHits[i].point.y;
+                    bestN = FootRayHits[i].normal;
+                    found = true;
+                }
+            }
+            if (found)
+            {
+                groundY = bestY;
+                normal = bestN;
+                return true;
+            }
+
+            // Analytical hill surface fallback when distant terrain colliders aren't hit
+            groundY = SiteLayout.HillHeight(footWorldPos.x, footWorldPos.z);
+            normal = SiteLayout.HillNormal(footWorldPos.x, footWorldPos.z);
+            return Mathf.Abs(groundY - transform.position.y) < 0.65f;
+        }
+
+        void SolveTwoBoneLegIK(
+            Transform thigh, Transform calf, Transform foot,
+            Vector3 targetFootWorld, Vector3 kneeHintWorld,
+            Vector3 groundNormal, float weight)
+        {
+            Vector3 hipPos = thigh.position;
+            float l1 = Vector3.Distance(hipPos, calf.position);
+            float l2 = Vector3.Distance(calf.position, foot.position);
+            if (l1 < 0.05f || l2 < 0.05f) return;
+
+            Vector3 toTarget = targetFootWorld - hipPos;
+            float dist = Mathf.Clamp(toTarget.magnitude, Mathf.Abs(l1 - l2) + 0.02f, (l1 + l2) - 0.008f);
+            Vector3 dir = toTarget.sqrMagnitude > 1e-5f ? toTarget.normalized : -transform.up;
+
+            float cosA = Mathf.Clamp((l1 * l1 + dist * dist - l2 * l2) / (2f * l1 * dist), -1f, 1f);
+            float sinA = Mathf.Sqrt(Mathf.Max(0f, 1f - cosA * cosA));
+
+            Vector3 hintVec = kneeHintWorld - hipPos;
+            Vector3 bendDir = hintVec - Vector3.Dot(hintVec, dir) * dir;
+            bendDir = bendDir.sqrMagnitude > 1e-4f ? bendDir.normalized : transform.forward;
+
+            Vector3 desiredKnee = hipPos + dir * (l1 * cosA) + bendDir * (l1 * sinA);
+
+            Quaternion tgtThigh = Quaternion.FromToRotation((calf.position - hipPos).normalized, (desiredKnee - hipPos).normalized) * thigh.rotation;
+            thigh.rotation = Quaternion.Slerp(thigh.rotation, tgtThigh, weight);
+
+            Quaternion tgtCalf = Quaternion.FromToRotation((foot.position - calf.position).normalized, (targetFootWorld - calf.position).normalized) * calf.rotation;
+            calf.rotation = Quaternion.Slerp(calf.rotation, tgtCalf, weight);
+
+            Quaternion slopeAlign = Quaternion.FromToRotation(transform.up, groundNormal);
+            foot.rotation = Quaternion.Slerp(foot.rotation, slopeAlign * foot.rotation, weight * 0.85f);
+        }
+
+        void UpdateFaceSync(float dt, float clock, bool snapImmediate)
+        {
+            Vector3? lookPos = lookTarget ? (Vector3?)lookTarget.position : lookWorldPos;
+            float ambientTalk = mode == KhmerAnimMode.McSpeech ? 0.95f
+                              : (mode == KhmerAnimMode.SeatedDining ? 0.55f : 0f);
+            float shoutWeight = mode == KhmerAnimMode.DesperateCall ? 1.0f : 0f;
+            faceRig.UpdateFace(dt, clock, emotion, dialogueRole, lookPos, curHeadYawDeg, ambientTalk, shoutWeight, snapImmediate);
         }
 
         void BlendFingers(float curlDeg, float damp)
         {
-            if (lFingers == null || rFingers == null) return;
-            Quaternion curlQ = Quaternion.Euler(0f, 0f, -curlDeg);
-            for (int i = 0; i < lFingers.Length; i++)
+            BlendHandFingers(isLeft: true, curlDeg: curlDeg, damp: damp);
+            BlendHandFingers(isLeft: false, curlDeg: curlDeg, damp: damp);
+        }
+
+        void BlendHandFingers(bool isLeft, float curlDeg, float damp)
+        {
+            var fingers = isLeft ? lFingers : rFingers;
+            var rests   = isLeft ? lFingerRests : rFingerRests;
+            var thumbs  = isLeft ? lThumbJoints : rThumbJoints;
+            var tRests  = isLeft ? lThumbRests : rThumbRests;
+            if (fingers == null || rests == null) return;
+
+            for (int i = 0; i < fingers.Length; i++)
             {
-                if (lFingers[i])
-                    lFingers[i].localRotation = Quaternion.Slerp(lFingers[i].localRotation, lFingerRests[i] * curlQ, damp);
-                if (rFingers[i])
-                    rFingers[i].localRotation = Quaternion.Slerp(rFingers[i].localRotation, rFingerRests[i] * curlQ, damp);
+                if (!fingers[i]) continue;
+                float scale = (fingerCurlScale != null && i < fingerCurlScale.Length) ? fingerCurlScale[i] : 1f;
+                Quaternion target = rests[i] * Quaternion.Euler(0f, 0f, -curlDeg * scale);
+                fingers[i].localRotation = damp >= 0.999f ? target : Quaternion.Slerp(fingers[i].localRotation, target, damp);
             }
-            float thumbCurl = Mathf.Clamp(curlDeg * 0.45f, -8f, 26f);
-            if (lThumb) lThumb.localRotation = Quaternion.Slerp(lThumb.localRotation, lThumbRest * Quaternion.Euler(0f, 0f, -thumbCurl), damp);
-            if (rThumb) rThumb.localRotation = Quaternion.Slerp(rThumb.localRotation, rThumbRest * Quaternion.Euler(0f, 0f, -thumbCurl), damp);
+            if (thumbs != null && tRests != null)
+            {
+                float thumbCurl = Mathf.Clamp(curlDeg * 0.48f, -8f, 28f);
+                for (int j = 0; j < thumbs.Length; j++)
+                {
+                    if (!thumbs[j]) continue;
+                    float jScale = j == 0 ? 1.0f : (j == 1 ? 0.75f : 0.55f);
+                    Quaternion target = tRests[j] * Quaternion.Euler(0f, 0f, -thumbCurl * jScale);
+                    thumbs[j].localRotation = damp >= 0.999f ? target : Quaternion.Slerp(thumbs[j].localRotation, target, damp);
+                }
+            }
         }
 
         void ApplyHeadLook(float defaultPitch, float defaultYaw, float damp)
@@ -1694,6 +2099,7 @@ namespace ThatNight.ChapterOne
                     }
                 }
             }
+            curHeadYawDeg = Mathf.Lerp(curHeadYawDeg, yaw, damp);
             BlendBone(head, headRest, pitch, yaw, 0f, damp);
         }
 
