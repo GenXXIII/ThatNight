@@ -29,12 +29,19 @@ namespace ThatNight.ChapterOne
                 float u = Mathf.Clamp01(elapsed / duration);
                 float smooth = Mathf.SmoothStep(0f, 1f, u);
                 Vector3 pos = Vector3.Lerp(startPos, targetEyePos, smooth);
-                float bob = Mathf.Sin(elapsed * 8.5f) * 0.018f * (1f - u * 0.6f);
-                pos.y += bob;
+
+                // Realistic human stride head-bob + lateral hip weight shift + subtle natural stride roll!
+                float stepEnvelope = Mathf.Sin(u * Mathf.PI); // Smooth ramp up from standstill & settle at stop
+                float bob  = Mathf.Sin(elapsed * 8.6f) * 0.022f * stepEnvelope;
+                float sway = Mathf.Cos(elapsed * 4.3f) * 0.016f * stepEnvelope;
+                float roll = Mathf.Cos(elapsed * 4.3f) * 0.65f * stepEnvelope;
+                Vector3 moveDir = (targetEyePos - startPos); moveDir.y = 0f;
+                Vector3 sideVec = moveDir.sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, moveDir.normalized) : cam.transform.right;
+                pos += Vector3.up * bob + sideVec * sway;
 
                 Vector3 lookDir = lookAtWorld - pos;
                 Quaternion targetRot = lookDir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(lookDir.normalized) : startRot;
-                Quaternion rot = Quaternion.Slerp(startRot, targetRot, smooth);
+                Quaternion rot = Quaternion.Slerp(startRot, targetRot, smooth) * Quaternion.Euler(bob * 24f, 0f, roll);
 
                 if (explorer != null && explorer.Walking)
                     explorer.MoveRigAndCamera(pos, rot, seated: false);

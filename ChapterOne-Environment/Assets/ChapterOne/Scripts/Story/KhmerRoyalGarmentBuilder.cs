@@ -79,12 +79,15 @@ namespace ThatNight.ChapterOne
                 var bodyVerts = ExtractModelSpaceVerts(baseSmr.sharedMesh, smrToM);
                 var boneMap = BuildBoneIndexMap(baseSmr.bones);
                 BuildBrideRoyalSbaiAndBelt(baseSmr, modelRoot, mToSmr, boneMap, bodyVerts, tempMats);
+                AttachSkinnedWeddingShoes(baseSmr, smrToM, mToSmr, boneMap, isFemale: true, new Color(0.95f, 0.78f, 0.26f), gloss: 0.82f, metal: 0.65f, tempMats, skinTone: new Color(0.84f, 0.63f, 0.48f));
             }
             else if (style == KhmerCharacterStyle.SubBride)
             {
                 if (!cachedSmoothSubBrideBodyMesh)
                     cachedSmoothSubBrideBodyMesh = BuildSmoothFemaleBodyMesh(baseSmr.sharedMesh, smrToM, mToSmr, removeCollarAndPockets: false);
                 baseSmr.sharedMesh = cachedSmoothSubBrideBodyMesh;
+                var boneMap = BuildBoneIndexMap(baseSmr.bones);
+                AttachSkinnedWeddingShoes(baseSmr, smrToM, mToSmr, boneMap, isFemale: true, new Color(0.86f, 0.72f, 0.38f), gloss: 0.68f, metal: 0.42f, tempMats, skinTone: new Color(0.80f, 0.59f, 0.44f));
             }
             else if (style == KhmerCharacterStyle.RoyalGroom || style == KhmerCharacterStyle.SubGroom)
             {
@@ -96,7 +99,46 @@ namespace ThatNight.ChapterOne
                 var boneMap = BuildBoneIndexMap(baseSmr.bones);
                 bool isRoyal = style == KhmerCharacterStyle.RoyalGroom;
                 BuildGroomRoyalGarments(baseSmr, modelRoot, smrToM, mToSmr, boneMap, bodyVerts, isRoyal, tempMats);
+                AttachSkinnedWeddingShoes(baseSmr, smrToM, mToSmr, boneMap, isFemale: false, isRoyal ? new Color(0.06f, 0.05f, 0.045f) : new Color(0.09f, 0.075f, 0.065f), gloss: 0.68f, metal: 0.14f, tempMats);
             }
+            else
+            {
+                // Ensure EVERY single wedding guest (female = Kaeng heels, male = formal oxfords) wears proper wedding shoes!
+                bool isFemaleGuest = style == KhmerCharacterStyle.ChildJerngPeanGirl
+                                  || style == KhmerCharacterStyle.PkaBearerFemale
+                                  || style == KhmerCharacterStyle.GuestFemale1_EmeraldBridesmaid
+                                  || style == KhmerCharacterStyle.GuestFemale2_LotusPinkCousin
+                                  || style == KhmerCharacterStyle.GuestFemale3_PeacockBobFriend
+                                  || style == KhmerCharacterStyle.GuestFemale4_MarigoldAuntKrama
+                                  || style == KhmerCharacterStyle.GuestFemale5_PurpleElderAunt;
+                var boneMap = BuildBoneIndexMap(baseSmr.bones);
+                Color shoeCol = isFemaleGuest ? new Color(0.76f, 0.58f, 0.30f) : new Color(0.08f, 0.07f, 0.065f);
+                AttachSkinnedWeddingShoes(baseSmr, smrToM, mToSmr, boneMap, isFemale: isFemaleGuest, shoeCol, gloss: isFemaleGuest ? 0.62f : 0.60f, metal: isFemaleGuest ? 0.32f : 0.10f, tempMats, skinTone: new Color(0.74f, 0.54f, 0.39f));
+            }
+        }
+
+        /// <summary>
+        /// Attaches sculpted 3D skinned Cambodian Kaeng wedding high heels onto MotherNPC during ceremony shots.
+        /// </summary>
+        public static void AttachWeddingShoesOnly(GameObject characterRoot, bool isFemale, Color shoeColor, List<Material> tempMats)
+        {
+            if (!characterRoot) return;
+            SkinnedMeshRenderer baseSmr = null;
+            foreach (var smr in characterRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (smr && smr.sharedMesh && smr.bones != null && smr.bones.Length >= 40)
+                {
+                    baseSmr = smr;
+                    break;
+                }
+            }
+            if (!baseSmr) return;
+
+            Transform modelRoot = baseSmr.transform.parent ? baseSmr.transform.parent : characterRoot.transform;
+            Matrix4x4 smrToM = modelRoot.worldToLocalMatrix * baseSmr.transform.localToWorldMatrix;
+            Matrix4x4 mToSmr = baseSmr.transform.worldToLocalMatrix * modelRoot.localToWorldMatrix;
+            var boneMap = BuildBoneIndexMap(baseSmr.bones);
+            AttachSkinnedWeddingShoes(baseSmr, smrToM, mToSmr, boneMap, isFemale, shoeColor, gloss: 0.64f, metal: 0.34f, tempMats, skinTone: new Color(0.62f, 0.41f, 0.28f));
         }
 
         // =========================================================================
@@ -158,9 +200,11 @@ namespace ThatNight.ChapterOne
                     bool isPoloCollar = cnt <= 190 && bMax.y >= 1.44f && bMin.y >= 1.24f && maxAbsX <= 0.16f;
                     // 2. Chest pocket flaps & buttons (Islands #16, #17, #30: cnt <= 24, y=[1.29..1.35], zMin >= 0.02)
                     bool isChestPocket = cnt <= 24 && bMin.y >= 1.28f && bMax.y <= 1.355f && bMin.z >= 0.02f && maxAbsX <= 0.16f;
-                    // 3. Rolled sleeve cuffs & straps (Islands #18..21, #28, #29: cnt in [26..48], arm zone |x|=[0.24..0.40], y=[1.16..1.35])
-                    bool isSleeveCuff = cnt >= 26 && cnt <= 48 && minAbsX >= 0.24f && maxAbsX <= 0.40f && bMin.y >= 1.16f && bMax.y <= 1.35f;
-                    if (isPoloCollar || isChestPocket || isSleeveCuff)
+                    // CRITICAL ARM FIX: Do NOT delete the sleeve cuff ring (cnt 26..48)! On Female_Adult_01 that ring
+                    // bridges the upper arm to the forearm; deleting it created a hollow black gap through her arm!
+                    // Only remove tiny decorative button tabs (cnt <= 14) on the outer sleeve, and smooth the ring below.
+                    bool isTinySleeveTab = cnt <= 14 && minAbsX >= 0.25f && maxAbsX <= 0.40f && bMin.y >= 1.18f && bMax.y <= 1.35f;
+                    if (isPoloCollar || isChestPocket || isTinySleeveTab)
                         for (int k = 0; k < island.Count; k++) stripVert[island[k]] = true;
                 }
                 var kept = new List<int>(tris0.Length);
@@ -181,8 +225,8 @@ namespace ThatNight.ChapterOne
                 Vector3 p = smrToM.MultiplyPoint3x4(verts[i]);
                 bool mod = false;
 
-                // Smooth out sleeve cylinder transition into slender bare arms (Bride) or neat sleeves (SubBride)
-                if (p.y > 1.06f && p.y < 1.46f && Mathf.Abs(p.x) > 0.172f && Mathf.Abs(p.x) < 0.40f)
+                // Smooth out sleeve & cuff cylinder seamlessly into unbroken slender bare arms (Bride) or neat sleeves (SubBride)
+                if (p.y > 1.04f && p.y < 1.46f && Mathf.Abs(p.x) > 0.165f && Mathf.Abs(p.x) < 0.43f)
                 {
                     bool isLeft = p.x < 0f;
                     Vector3 a = isLeft ? lShoulder : rShoulder;
@@ -193,12 +237,12 @@ namespace ThatNight.ChapterOne
                     Vector3 radial = p - axisPt;
                     float r = radial.magnitude;
                     float maxR = removeCollarAndPockets
-                        ? Mathf.Lerp(0.043f, 0.032f, segT)
+                        ? Mathf.Lerp(0.044f, 0.033f, segT)
                         : Mathf.Lerp(0.047f, 0.036f, segT);
                     if (r > maxR && r > 1e-4f)
                     {
-                        float blend = Mathf.SmoothStep(0.04f, 0.18f, segT) * Mathf.SmoothStep(1.0f, 0.88f, segT);
-                        p = axisPt + radial * (Mathf.Lerp(r, maxR, blend * 0.96f) / r);
+                        float blend = Mathf.SmoothStep(0.02f, 0.14f, segT) * Mathf.SmoothStep(1.0f, 0.94f, segT);
+                        p = axisPt + radial * (Mathf.Lerp(r, maxR, blend * 0.98f) / r);
                         mod = true;
                     }
                 }
@@ -309,24 +353,24 @@ namespace ThatNight.ChapterOne
             Material goldBeltMat = MakeSilkPbrMat(null, new Color(0.95f, 0.77f, 0.22f), gloss: 0.82f, metal: 0.76f, tempMats);
             Material fanMat = MakeSilkPbrMat(sampotTex, new Color(1.0f, 0.96f, 0.86f), gloss: 0.44f, metal: 0.16f, tempMats);
 
-            // --- A. FITTED STRAPLESS GOLDEN SATIN INNER BUSTIER BODICE (y = 1.305 -> 0.892, zero belly gap!) ---
+            // --- A. FITTED STRAPLESS GOLDEN SATIN INNER BUSTIER BODICE (y = 1.280 -> 0.892, cleanly underneath Sbai!) ---
             {
                 const int rows = 14, segs = 36;
                 var pts = new Vector3[rows + 1, segs + 1];
                 var bw  = new BoneWeight[rows + 1, segs + 1];
-                float[,] radGrid = SampleSmoothTorsoRadii(bodyVerts, rows, segs, 1.302f, 0.892f, centerZ: -0.014f, maxXExtent: 0.150f);
+                float[,] radGrid = SampleSmoothTorsoRadii(bodyVerts, rows, segs, 1.280f, 0.892f, centerZ: -0.014f, maxXExtent: 0.148f);
 
                 for (int r = 0; r <= rows; r++)
                 {
                     float u = r / (float)rows;
-                    float yBase = Mathf.Lerp(1.302f, 0.892f, u);
+                    float yBase = Mathf.Lerp(1.280f, 0.892f, u);
                     for (int s = 0; s <= segs; s++)
                     {
                         int si = s % segs;
                         float a = si * (Mathf.PI * 2f / segs);
                         float backDip = Mathf.Clamp01(-Mathf.Sin(a) * 0.5f + 0.5f) * 0.014f * (1f - u);
                         float y = yBase - backDip;
-                        float rad = radGrid[r, si] + 0.010f + (r == 0 ? -0.004f : 0f);
+                        float rad = radGrid[r, si] + 0.0085f;
                         pts[r, s] = new Vector3(Mathf.Cos(a) * rad, y, Mathf.Sin(a) * rad - 0.014f);
                         bw[r, s] = ComputeSpineWeight(y, bPelvis, bSpine, bSpine1, bSpine2);
                     }
@@ -336,16 +380,15 @@ namespace ThatNight.ChapterOne
                 AttachSkinnedMesh(GarmentTagPrefix + "BrideBustier", baseSmr, verts, uvs, tris, weights, satinInnerMat);
             }
 
-            // --- B. EXACT IMAGE-3 ONE-SHOULDER GOLDEN LACE SBAI: HIGH ON LEFT SHOULDER CREST (NOT ARM!) + PLEATED TRAIN ---
+            // --- B. SILKY-SMOOTH ONE-SHOULDER GOLDEN LACE SBAI: CLOSE-HUGGING LEFT SHOULDER DRAPE + SOFT PLEATED TRAIN ---
             {
                 var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>(); var weights = new List<BoneWeight>();
 
-                // B1: Diagonal Embroidered Golden Lace Bodice sweeping from RIGHT upper chest (+X, y = 1.338)
-                //     cleanly UP across her chest to her LEFT shoulder top (-X, y = 1.466) and ALL THE WAY DOWN into waist belt (y = 0.898)!
-                const int rows = 18, segs = 36;
+                // B1: Smooth Diagonal Embroidered Golden Lace Bodice sweeping cleanly OUTSIDE chest & bustier (zero skin striping/z-fighting!)
+                const int rows = 20, segs = 40;
                 var pts = new Vector3[rows + 1, segs + 1];
                 var bw  = new BoneWeight[rows + 1, segs + 1];
-                float[,] radGrid = SampleSmoothTorsoRadii(bodyVerts, rows, segs, 1.445f, 0.898f, centerZ: -0.014f, maxXExtent: 0.158f);
+                float[,] radGrid = SampleSmoothTorsoRadii(bodyVerts, rows, segs, 1.425f, 0.898f, centerZ: -0.014f, maxXExtent: 0.154f);
 
                 for (int r = 0; r <= rows; r++)
                 {
@@ -353,84 +396,129 @@ namespace ThatNight.ChapterOne
                     for (int s = 0; s <= segs; s++)
                     {
                         int si = s % segs;
-                        float a = si * (Mathf.PI * 2f / segs); // 0 = +X (Right), PI/2 = +Z (Front), PI = -X (Left shoulder!), 3PI/2 = -Z (Back)
-                        float leftFactor = Mathf.SmoothStep(0f, 1f, (-Mathf.Cos(a) + 1f) * 0.5f); // 1 on LEFT (-X), 0 on RIGHT (+X)
-                        // High regal Image-3 diagonal neckline (covers chest cleanly; right shoulder & collarbone remain 100% bare!)
-                        float topY = Mathf.Lerp(1.338f, 1.466f, Mathf.Pow(leftFactor, 0.88f));
-                        // Tucks cleanly INTO the golden waist belt (y = 0.898 -> ZERO bare belly strip!)
+                        float a = si * (Mathf.PI * 2f / segs);
+                        float leftFactor = Mathf.SmoothStep(0f, 1f, (-Mathf.Cos(a) + 1f) * 0.5f);
+                        float topY = Mathf.Lerp(1.330f, 1.422f, Mathf.SmoothStep(0f, 1f, leftFactor));
                         float botY = 0.898f;
                         float y = Mathf.Lerp(topY, botY, u);
 
-                        float fold = Mathf.Sin(u * Mathf.PI * 5f + a * 1.5f) * 0.0038f * Mathf.Sin(u * Mathf.PI);
-                        float rad = radGrid[r, si] + 0.015f + fold;
-                        float px = Mathf.Clamp(Mathf.Cos(a) * rad, -0.158f, 0.156f);
+                        // Always stay comfortably OUTSIDE bare chest & inner bustier (minimum +15mm) so ZERO skin pokes through!
+                        float fold = Mathf.Sin(u * Mathf.PI * 4f + a * 1.5f) * 0.0020f * Mathf.Sin(u * Mathf.PI);
+                        float rad = radGrid[r, si] + 0.0175f + fold;
+                        float px = Mathf.Clamp(Mathf.Cos(a) * rad, -0.154f, 0.154f);
                         float pz = Mathf.Sin(a) * rad - 0.014f;
                         pts[r, s] = new Vector3(px, y, pz);
 
-                        if (leftFactor > 0.68f && u < 0.30f)
-                            bw[r, s] = MakeWeight2(bSpine2, 0.68f, bLClav, 0.32f);
+                        if (leftFactor > 0.65f && u < 0.28f)
+                            bw[r, s] = MakeWeight2(bSpine2, 0.72f, bLClav, 0.28f);
                         else
                             bw[r, s] = ComputeSpineWeight(y, bPelvis, bSpine, bSpine1, bSpine2);
                     }
                 }
                 AddGridToLists(verts, uvs, tris, weights, pts, bw, rows, segs, 1.6f, 1f, flipWinding: false, mToSmr);
-                AddOffsetBackGridToLists(verts, uvs, tris, weights, pts, bw, 0, rows, segs, -0.004f, 1.6f, 1f, mToSmr);
+                AddOffsetBackGridToLists(verts, uvs, tris, weights, pts, bw, 0, rows, segs, -0.003f, 1.6f, 1f, mToSmr);
 
-                // B2: SMOOTH OVER-THE-LEFT-SHOULDER SADDLE DRAPE (x = -0.068 .. -0.154, hugging the shoulder curve cleanly — ZERO wing spikes!)
-                const int sRows = 16, sCols = 10;
+                // B2: SILKY-SMOOTH BODY-HUGGING LEFT-SHOULDER DRAPE STRAP
+                // Samples actual top-of-shoulder skin surface from bodyVerts + multi-pass Laplacian smoothing + soft rounded edges!
+                const int sRows = 22, sCols = 14;
                 var sPts = new Vector3[sRows + 1, sCols + 1];
                 var sBw  = new BoneWeight[sRows + 1, sCols + 1];
+
+                // Measure real shoulder crest heights across cu [0..1] from actual body mesh vertices
+                float[] measuredCrestY = new float[sCols + 1];
+                for (int c = 0; c <= sCols; c++)
+                {
+                    float cu = c / (float)sCols;
+                    float xTarget = Mathf.Lerp(-0.072f, -0.146f, cu);
+                    float bestY = 0f;
+                    for (int vi = 0; vi < bodyVerts.Length; vi++)
+                    {
+                        Vector3 bv = bodyVerts[vi];
+                        if (bv.y < 1.34f || bv.y > 1.50f) continue;
+                        if (Mathf.Abs(bv.x - xTarget) > 0.022f) continue;
+                        if (bv.z < -0.10f || bv.z > 0.04f) continue;
+                        if (bv.y > bestY) bestY = bv.y;
+                    }
+                    // Natural anatomical slope from inner trapezius (~1.448) smoothly down onto outer deltoid (~1.404)
+                    float fallbackY = Mathf.Lerp(1.448f, 1.404f, cu * cu * 0.55f + cu * 0.45f);
+                    measuredCrestY[c] = bestY > 1.36f ? Mathf.Min(bestY, fallbackY + 0.008f) : fallbackY;
+                }
+                // 3-pass smoothing across shoulder width for zero bumps
+                for (int pass = 0; pass < 3; pass++)
+                {
+                    var tmpY = (float[])measuredCrestY.Clone();
+                    for (int c = 1; c < sCols; c++)
+                        tmpY[c] = measuredCrestY[c - 1] * 0.25f + measuredCrestY[c] * 0.50f + measuredCrestY[c + 1] * 0.25f;
+                    measuredCrestY = tmpY;
+                }
+
                 for (int r = 0; r <= sRows; r++)
                 {
-                    float t = r / (float)sRows; // 0 = front chest blend, 0.48 = exact top of LEFT shoulder crest, 1 = upper back
-                    float zCenter = Mathf.Lerp(0.088f, -0.135f, t);
-                    float arch = Mathf.Sin(t * Mathf.PI);
+                    float t = r / (float)sRows; // 0 = front chest tuck, 0.48 = exact rounded shoulder top, 1 = back shoulder blend
+                    // Smooth elliptical front-over-top-to-back shoulder arc (no flat box slab!)
+                    float arcAng = Mathf.Lerp(-0.42f * Mathf.PI, 0.44f * Mathf.PI, t);
+                    float cosArc = Mathf.Cos(arcAng); // 1 at shoulder crest, ~0.22 at front/back blends
+                    float sinArc = Mathf.Sin(arcAng); // -0.97 front, +0.98 back
+                    // Gently taper strap slightly narrower at exact shoulder crest so it hugs gracefully
+                    float widthEnv = Mathf.Lerp(1.0f, 0.88f, cosArc);
+
                     for (int c = 0; c <= sCols; c++)
                     {
-                        float cu = c / (float)sCols; // 0 = inner shoulder beside neck (-0.068), 1 = outer shoulder curve (-0.154)
-                        float x = Mathf.Lerp(-0.068f, -0.154f, cu);
-                        float crestY = Mathf.Lerp(1.494f, 1.442f, cu * cu * 0.6f + cu * 0.4f);
-                        float endY   = Mathf.Lerp(1.425f, 1.382f, cu);
-                        float y = Mathf.Lerp(endY, crestY, Mathf.Pow(arch, 0.78f)) + 0.005f;
-                        float z = zCenter;
+                        float cu = c / (float)sCols;
+                        float cuCentered = (cu - 0.5f) * widthEnv + 0.5f;
+                        float x = Mathf.Lerp(-0.072f, -0.146f, cuCentered);
+                        // Soft rounded cross-section tucking side edges 4mm closer to skin (eliminates boxy rim!)
+                        float edgeRoll = Mathf.Sin(cu * Mathf.PI);
+                        float skinClearance = 0.0045f + 0.0045f * edgeRoll;
+
+                        float crestY = measuredCrestY[c];
+                        float frontBackDrop = Mathf.Lerp(0.068f, 0.056f, cuCentered);
+                        float y = crestY - (1f - cosArc) * frontBackDrop + skinClearance * cosArc;
+
+                        // Smooth front-to-back contour hugging chest (+0.078) over shoulder (-0.025) to upper back (-0.116)
+                        float zCenter = -0.022f - sinArc * 0.094f;
+                        float z = zCenter - (1f - edgeRoll) * 0.005f * Mathf.Sign(sinArc);
+
                         sPts[r, c] = new Vector3(x, y, z);
-                        sBw[r, c] = MakeWeight2(bSpine2, Mathf.Lerp(0.78f, 0.56f, cu), bLClav, Mathf.Lerp(0.22f, 0.44f, cu));
+                        sBw[r, c] = MakeWeight2(bSpine2, Mathf.Lerp(0.80f, 0.58f, cuCentered), bLClav, Mathf.Lerp(0.20f, 0.42f, cuCentered));
                     }
                 }
                 AddGridToLists(verts, uvs, tris, weights, sPts, sBw, sRows, sCols, 0.85f, 0.85f, flipWinding: true, mToSmr);
-                AddOffsetBackGridToLists(verts, uvs, tris, weights, sPts, sBw, 0, sRows, sCols, 0.004f, 0.85f, 0.85f, mToSmr, flipWinding: true);
+                AddOffsetBackGridToLists(verts, uvs, tris, weights, sPts, sBw, 0, sRows, sCols, 0.003f, 0.85f, 0.85f, mToSmr, flipWinding: true);
 
-                // B3: Flowing Accordion-Pleated Golden Silk Sbai Train anchored cleanly to the BACK OF HER LEFT SHOULDER CREST!
-                const int pRows = 26, pCols = 12;
+                // B3: Silky Flowing Sbai Train emerging FLAT from the back edge of B2 (zero sawtooth spikes on shoulder!),
+                //     then developing soft vertical silk waves smoothly below the shoulder blade!
+                const int pRows = 28, pCols = 14;
                 var pPts = new Vector3[pRows + 1, pCols + 1];
                 var pBw  = new BoneWeight[pRows + 1, pCols + 1];
                 for (int r = 0; r <= pRows; r++)
                 {
                     float t = r / (float)pRows;
-                    float y = Mathf.Lerp(1.448f, 0.28f, t);
-                    float centerX = Mathf.Lerp(-0.118f, -0.188f, t) - Mathf.Sin(t * Mathf.PI) * 0.014f;
-                    float centerZ = Mathf.Lerp(-0.125f, -0.195f, t);
-                    float widthX  = Mathf.Lerp(0.092f, 0.175f, t);
-                    float widthZ  = Mathf.Lerp(0.048f, 0.108f, t);
-                    float pleatAmp = 0.012f * Mathf.Sin(Mathf.Clamp01(t * 1.15f) * Mathf.PI * 0.88f + 0.12f);
-                    float pleatZig = (r % 2 == 0 ? 1f : -1f) * pleatAmp;
+                    float y = Mathf.Lerp(1.388f, 0.30f, t);
+                    float centerX = Mathf.Lerp(-0.109f, -0.172f, t) - Mathf.Sin(t * Mathf.PI) * 0.010f;
+                    float centerZ = Mathf.Lerp(-0.114f, -0.185f, t);
+                    float widthX  = Mathf.Lerp(0.074f, 0.165f, Mathf.SmoothStep(0f, 1f, t));
+                    float widthZ  = Mathf.Lerp(0.028f, 0.095f, Mathf.SmoothStep(0f, 1f, t));
+                    // Zero pleats at the shoulder seam (t < 0.12) -> smooth vertical silk drape waves below!
+                    float waveEnv = Mathf.SmoothStep(0.10f, 0.38f, t) * Mathf.SmoothStep(1.0f, 0.90f, t);
 
                     for (int c = 0; c <= pCols; c++)
                     {
                         float cu = (c / (float)pCols) - 0.5f;
+                        float smoothSilkWave = Mathf.Sin(cu * Mathf.PI * 6f) * 0.0075f * waveEnv;
                         float x = centerX - cu * widthX;
-                        float z = centerZ + cu * widthZ + pleatZig;
+                        float z = centerZ + cu * widthZ + smoothSilkWave;
                         pPts[r, c] = new Vector3(x, y, z);
-                        if (t < 0.22f)
-                            pBw[r, c] = MakeWeight2(bSpine2, 0.70f, bLClav, 0.30f);
-                        else if (t < 0.54f)
+                        if (t < 0.24f)
+                            pBw[r, c] = MakeWeight2(bSpine2, 0.72f, bLClav, 0.28f);
+                        else if (t < 0.56f)
                             pBw[r, c] = MakeWeight2(bSpine1, 0.55f, bSpine, 0.45f);
                         else
                             pBw[r, c] = MakeWeight1(bPelvis);
                     }
                 }
                 AddGridToLists(verts, uvs, tris, weights, pPts, pBw, pRows, pCols, 0.9f, 2.4f, flipWinding: false, mToSmr);
-                AddOffsetBackGridToLists(verts, uvs, tris, weights, pPts, pBw, 0, pRows, pCols, -0.004f, 0.9f, 2.4f, mToSmr);
+                AddOffsetBackGridToLists(verts, uvs, tris, weights, pPts, pBw, 0, pRows, pCols, -0.003f, 0.9f, 2.4f, mToSmr);
 
                 AttachSkinnedMesh(GarmentTagPrefix + "BrideRoyalSbai", baseSmr, verts, uvs, tris, weights, sbaiMat);
             }
@@ -826,6 +914,325 @@ namespace ThatNight.ChapterOne
             // while v = 1 -> 0 maps the ornate embroidered bottom border cleanly around each ceremonial bell cuff!
             AddGridToLists(verts, uvs, tris, weights, pts, bw, rows, segs, 1.0f, 1.0f, flipWinding: false, mToSmr, uMin: 0.22f, uMax: 0.78f);
             AddOffsetBackGridToLists(verts, uvs, tris, weights, pts, bw, rows - 2, rows, segs, -0.004f, 1.0f, 1.0f, mToSmr, flipWinding: false, uMin: 0.22f, uMax: 0.78f);
+        }
+
+        // =========================================================================
+        // 3B. SCULPTED 3D SKINNED TRADITIONAL CAMBODIAN WEDDING SHOES (ALL CAST!)
+        // =========================================================================
+
+        static void AttachSkinnedWeddingShoes(
+            SkinnedMeshRenderer baseSmr,
+            Matrix4x4 smrToM,
+            Matrix4x4 mToSmr,
+            Dictionary<string, int> boneMap,
+            bool isFemale,
+            Color shoeColor,
+            float gloss,
+            float metal,
+            List<Material> tempMats,
+            Color? skinTone = null)
+        {
+            if (!baseSmr || !baseSmr.sharedMesh || baseSmr.sharedMesh.bindposes == null) return;
+            int bLFoot = GetBone(boneMap, "Bip01 L Foot");
+            int bRFoot = GetBone(boneMap, "Bip01 R Foot");
+            int bLToe  = GetBone(boneMap, "Bip01 L Toe0");
+            int bRToe  = GetBone(boneMap, "Bip01 R Toe0");
+
+            var bindposes = baseSmr.sharedMesh.bindposes;
+            Vector3 RestPos(int idx)
+            {
+                if (idx < 0 || idx >= bindposes.Length) return Vector3.zero;
+                return smrToM.MultiplyPoint3x4(bindposes[idx].inverse.MultiplyPoint3x4(Vector3.zero));
+            }
+
+            Vector3 lFoot = RestPos(bLFoot);
+            Vector3 rFoot = RestPos(bRFoot);
+            Vector3 lToe  = RestPos(bLToe);
+            Vector3 rToe  = RestPos(bRToe);
+
+            var shoeVerts = new List<Vector3>(640);
+            var shoeUvs   = new List<Vector2>(640);
+            var shoeTris  = new List<int>(1800);
+            var shoeWeights = new List<BoneWeight>(640);
+
+            if (isFemale)
+            {
+                // Authentic Cambodian Sbaek Cheung Kaeng (open-top bridal high-heel pump + slender 5.6cm heel post + delicate ankle strap + smooth arched skin instep!)
+                var skinVerts = new List<Vector3>(360);
+                var skinUvs   = new List<Vector2>(360);
+                var skinTris  = new List<int>(900);
+                var skinWeights = new List<BoneWeight>(360);
+
+                BuildFemaleKaengHeelShoe(shoeVerts, shoeUvs, shoeTris, shoeWeights, skinVerts, skinUvs, skinTris, skinWeights, lFoot, lToe, bLFoot, bLToe, mToSmr);
+                BuildFemaleKaengHeelShoe(shoeVerts, shoeUvs, shoeTris, shoeWeights, skinVerts, skinUvs, skinTris, skinWeights, rFoot, rToe, bRFoot, bRToe, mToSmr);
+
+                var shoeMat = MakeSilkPbrMat(null, shoeColor, gloss, metal, tempMats);
+                AttachSkinnedMesh(GarmentTagPrefix + "WeddingKaengShoes", baseSmr, shoeVerts, shoeUvs, shoeTris, shoeWeights, shoeMat);
+
+                var skinMat = MakeSilkPbrMat(null, skinTone ?? new Color(0.80f, 0.59f, 0.44f), gloss: 0.22f, metal: 0.0f, tempMats);
+                AttachSkinnedMesh(GarmentTagPrefix + "KaengFootInstep", baseSmr, skinVerts, skinUvs, skinTris, skinWeights, skinMat);
+            }
+            else
+            {
+                BuildMaleFormalOxford(shoeVerts, shoeUvs, shoeTris, shoeWeights, lFoot, lToe, bLFoot, bLToe, mToSmr);
+                BuildMaleFormalOxford(shoeVerts, shoeUvs, shoeTris, shoeWeights, rFoot, rToe, bRFoot, bRToe, mToSmr);
+
+                var mat = MakeSilkPbrMat(null, shoeColor, gloss, metal, tempMats);
+                AttachSkinnedMesh(GarmentTagPrefix + "WeddingShoes", baseSmr, shoeVerts, shoeUvs, shoeTris, shoeWeights, mat);
+            }
+        }
+
+        /// <summary>
+        /// Builds a true Cambodian Sbaek Cheung Kaeng (ស្បែកជើងកែង) high-heel wedding shoe:
+        /// 1. Thin S-curved arched golden sole/footbed with clear OPEN AIR beneath the mid-arch,
+        /// 2. Slender 5.6 cm tapered stiletto/dress heel post ("Kaeng") directly under the heel,
+        /// 3. Low pointed/almond bridal toe-cap vamp + sleek back heel counter cup (leaving top instep OPEN!),
+        /// 4. Delicate thin golden strap across the upper instep/ankle,
+        /// 5. Smooth arched bare-skin foot nested seamlessly inside the open-top Kaeng shoe!
+        /// </summary>
+        static void BuildFemaleKaengHeelShoe(
+            List<Vector3> shoeVerts, List<Vector2> shoeUvs, List<int> shoeTris, List<BoneWeight> shoeWeights,
+            List<Vector3> skinVerts, List<Vector2> skinUvs, List<int> skinTris, List<BoneWeight> skinWeights,
+            Vector3 anklePos, Vector3 toePos, int bFoot, int bToe, Matrix4x4 mToSmr)
+        {
+            Vector3 fwd = toePos - anklePos;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
+            else fwd.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
+            Vector3 origin = new(anklePos.x, 0f, anklePos.z);
+
+            const float heelBack = -0.052f;
+            const float toeTip   =  0.198f;
+            const float maxHalfW =  0.043f;
+            const float floorY   =  0.002f;
+
+            // Helper: exact S-curve sole bottom height at normalized length t [0..1]
+            // Elevated 5.5cm at the heel, curving gracefully down an open arch to the grounded forefoot (0.003m)!
+            static float SoleBottomY(float t)
+            {
+                if (t < 0.14f) return 0.055f;
+                if (t < 0.62f)
+                {
+                    float u = (t - 0.14f) / 0.48f;
+                    return Mathf.Lerp(0.055f, 0.003f, Mathf.SmoothStep(0f, 1f, u));
+                }
+                return t > 0.85f ? Mathf.Lerp(0.003f, 0.011f, (t - 0.85f) / 0.15f) : 0.003f;
+            }
+
+            static float ShoeWidthAt(float t)
+            {
+                if (t < 0.16f) return maxHalfW * Mathf.Lerp(0.42f, 0.72f, t / 0.16f);
+                if (t < 0.46f) return maxHalfW * Mathf.Lerp(0.72f, 0.66f, (t - 0.16f) / 0.30f); // Slim waist at arch!
+                if (t < 0.72f) return maxHalfW * Mathf.Lerp(0.66f, 1.00f, (t - 0.46f) / 0.26f); // Ball of foot
+                return maxHalfW * Mathf.Lerp(1.00f, 0.10f, Mathf.Pow((t - 0.72f) / 0.28f, 1.25f)); // Sleek pointed bridal toe!
+            }
+
+            BoneWeight WeightAt(float t)
+            {
+                float tw = Mathf.SmoothStep(0.58f, 0.84f, t);
+                return (tw > 0.02f && bToe > 0) ? MakeWeight2(bFoot, 1f - tw, bToe, tw) : MakeWeight1(bFoot);
+            }
+
+            // 1. THIN S-CURVED ARCHED GOLDEN SOLE / FOOTBED (7mm thick — open air cleanly visible under arch!)
+            {
+                const int lenSegs = 16, ringSegs = 12;
+                var pts = new Vector3[lenSegs + 1, ringSegs + 1];
+                var bw  = new BoneWeight[lenSegs + 1, ringSegs + 1];
+                for (int r = 0; r <= lenSegs; r++)
+                {
+                    float t = r / (float)lenSegs;
+                    float z = Mathf.Lerp(heelBack, toeTip, t);
+                    float yBot = SoleBottomY(t);
+                    float yTop = yBot + 0.0075f;
+                    float yMid = 0.5f * (yBot + yTop);
+                    float hh = 0.0038f;
+                    float hw = ShoeWidthAt(t);
+                    var w = WeightAt(t);
+                    Vector3 c = origin + fwd * z;
+                    for (int s = 0; s <= ringSegs; s++)
+                    {
+                        float a = (s % ringSegs) * (Mathf.PI * 2f / ringSegs);
+                        pts[r, s] = c + right * (Mathf.Cos(a) * hw) + Vector3.up * (yMid + Mathf.Sin(a) * hh);
+                        bw[r, s] = w;
+                    }
+                }
+                AddGridToLists(shoeVerts, shoeUvs, shoeTris, shoeWeights, pts, bw, lenSegs, ringSegs, 1f, 1f, flipWinding: false, mToSmr);
+            }
+
+            // 2. SLENDER SCULPTED 5.6 CM CAMBODIAN "KAENG" STILETTO/DRESS HEEL POST
+            {
+                const int hRows = 6, hSegs = 12;
+                var hPts = new Vector3[hRows + 1, hSegs + 1];
+                var hBw  = new BoneWeight[hRows + 1, hSegs + 1];
+                Vector3 heelTopCenter = origin + fwd * (heelBack + 0.020f);
+                for (int r = 0; r <= hRows; r++)
+                {
+                    float u = r / (float)hRows;
+                    float y = Mathf.Lerp(0.058f, floorY, u);
+                    // Graceful slight inward stiletto curve + slender tapered post (1.6cm top -> 0.8cm heel tip!)
+                    float zCurve = Mathf.Lerp(0f, -0.005f, u * u);
+                    float rx = Mathf.Lerp(0.017f, 0.0075f, Mathf.Pow(u, 0.72f));
+                    float rz = Mathf.Lerp(0.019f, 0.0085f, Mathf.Pow(u, 0.72f));
+                    for (int s = 0; s <= hSegs; s++)
+                    {
+                        float a = (s % hSegs) * (Mathf.PI * 2f / hSegs);
+                        hPts[r, s] = heelTopCenter + right * (Mathf.Cos(a) * rx) + fwd * (zCurve + Mathf.Sin(a) * rz) + Vector3.up * y;
+                        hBw[r, s] = MakeWeight1(bFoot);
+                    }
+                }
+                AddGridToLists(shoeVerts, shoeUvs, shoeTris, shoeWeights, hPts, hBw, hRows, hSegs, 0.4f, 0.4f, flipWinding: false, mToSmr);
+            }
+
+            // 3. SLEEK POINTED FRONT TOE-CAP VAMP (t = 0.56 .. 1.00 — leaves the top instep OPEN!)
+            {
+                const int vRows = 8, vSegs = 12;
+                var vPts = new Vector3[vRows + 1, vSegs + 1];
+                var vBw  = new BoneWeight[vRows + 1, vSegs + 1];
+                for (int r = 0; r <= vRows; r++)
+                {
+                    float vt = r / (float)vRows;
+                    float t = Mathf.Lerp(0.56f, 1.00f, vt);
+                    float z = Mathf.Lerp(heelBack, toeTip, t);
+                    float yBase = SoleBottomY(t) + 0.004f;
+                    float archH = Mathf.Lerp(0.036f, 0.010f, Mathf.Pow(vt, 1.15f)) * Mathf.SmoothStep(0f, 0.14f, vt);
+                    float hw = ShoeWidthAt(t) * 1.02f;
+                    var w = WeightAt(t);
+                    Vector3 c = origin + fwd * z;
+                    for (int s = 0; s <= vSegs; s++)
+                    {
+                        // Upper dome arc from right sole edge (0) over top of toes (PI/2) to left sole edge (PI)
+                        float a = (s / (float)vSegs) * Mathf.PI;
+                        vPts[r, s] = c + right * (Mathf.Cos(a) * hw) + Vector3.up * (yBase + Mathf.Sin(a) * archH);
+                        vBw[r, s] = w;
+                    }
+                }
+                AddGridToLists(shoeVerts, shoeUvs, shoeTris, shoeWeights, vPts, vBw, vRows, vSegs, 0.8f, 0.8f, flipWinding: false, mToSmr);
+                AddOffsetBackGridToLists(shoeVerts, shoeUvs, shoeTris, shoeWeights, vPts, vBw, 0, vRows, vSegs, -0.0025f, 0.8f, 0.8f, mToSmr);
+            }
+
+            // 4. SLEEK LOW BACK HEEL CUP + DELICATE GOLDEN ANKLE/INSTEP STRAP (classic Khmer wedding Kaeng!)
+            {
+                const int cRows = 5, cSegs = 12;
+                var cPts = new Vector3[cRows + 1, cSegs + 1];
+                var cBw  = new BoneWeight[cRows + 1, cSegs + 1];
+                for (int r = 0; r <= cRows; r++)
+                {
+                    float u = r / (float)cRows;
+                    float y = Mathf.Lerp(0.056f, 0.106f, u);
+                    float hw = Mathf.Lerp(0.032f, 0.035f, u);
+                    float backZ = Mathf.Lerp(heelBack + 0.002f, heelBack + 0.008f, u);
+                    for (int s = 0; s <= cSegs; s++)
+                    {
+                        // Wrap cleanly around back of heel (-PI*0.85 .. -PI*0.15)
+                        float a = Mathf.Lerp(-Mathf.PI * 0.92f, -Mathf.PI * 0.08f, s / (float)cSegs);
+                        cPts[r, s] = origin + right * (Mathf.Cos(a) * hw) + fwd * (backZ + 0.028f + Mathf.Sin(a) * 0.030f) + Vector3.up * y;
+                        cBw[r, s] = MakeWeight1(bFoot);
+                    }
+                }
+                AddGridToLists(shoeVerts, shoeUvs, shoeTris, shoeWeights, cPts, cBw, cRows, cSegs, 0.5f, 0.5f, flipWinding: false, mToSmr);
+                AddOffsetBackGridToLists(shoeVerts, shoeUvs, shoeTris, shoeWeights, cPts, cBw, 0, cRows, cSegs, -0.0025f, 0.5f, 0.5f, mToSmr);
+
+                // Delicate slim golden strap across ankle/upper instep!
+                const int stRows = 3, stSegs = 16;
+                var stPts = new Vector3[stRows + 1, stSegs + 1];
+                var stBw  = new BoneWeight[stRows + 1, stSegs + 1];
+                Vector3 strapCenter = new(anklePos.x, 0.102f, anklePos.z + 0.008f);
+                for (int r = 0; r <= stRows; r++)
+                {
+                    float y = strapCenter.y + (r / (float)stRows - 0.5f) * 0.011f;
+                    for (int s = 0; s <= stSegs; s++)
+                    {
+                        float a = (s % stSegs) * (Mathf.PI * 2f / stSegs);
+                        stPts[r, s] = new Vector3(strapCenter.x, y, strapCenter.z) + right * (Mathf.Cos(a) * 0.039f) + fwd * (Mathf.Sin(a) * 0.044f);
+                        stBw[r, s] = MakeWeight1(bFoot);
+                    }
+                }
+                AddGridToLists(shoeVerts, shoeUvs, shoeTris, shoeWeights, stPts, stBw, stRows, stSegs, 0.6f, 0.2f, flipWinding: false, mToSmr);
+            }
+
+            // 5. SMOOTH ARCHED BARE-SKIN FOOT INSTEP NESTED CLEANLY INSIDE THE OPEN-TOP KAENG SHOE!
+            //    Bridges seamlessly from lower ankle down across the arched instep right into the pointed toe-cap!
+            {
+                const int fRows = 12, fSegs = 14;
+                var fPts = new Vector3[fRows + 1, fSegs + 1];
+                var fBw  = new BoneWeight[fRows + 1, fSegs + 1];
+                for (int r = 0; r <= fRows; r++)
+                {
+                    float u = r / (float)fRows; // 0 = lower shin/ankle (y=0.175), 1 = tucked cleanly inside toe-cap (t=0.72)
+                    float t = Mathf.Lerp(0.06f, 0.72f, Mathf.Pow(u, 1.15f));
+                    float z = Mathf.Lerp(heelBack + 0.025f, toeTip, t);
+                    float ySole = SoleBottomY(t) + 0.008f;
+                    float yTop = u < 0.32f
+                        ? Mathf.Lerp(0.175f, 0.108f, u / 0.32f) // Seamless lower shin/ankle bridge into Sampot hem!
+                        : Mathf.Lerp(0.108f, ySole + 0.025f, (u - 0.32f) / 0.68f); // Graceful sloped bare instep!
+                    float yBot = u < 0.24f ? Mathf.Lerp(0.145f, ySole, u / 0.24f) : ySole;
+                    float hw = u < 0.28f ? 0.036f : ShoeWidthAt(t) * 0.88f;
+                    float yMid = 0.5f * (yBot + yTop);
+                    float hh = Mathf.Max(0.006f, 0.5f * (yTop - yBot));
+                    var w = WeightAt(t);
+                    Vector3 c = origin + fwd * z;
+                    for (int s = 0; s <= fSegs; s++)
+                    {
+                        float a = (s % fSegs) * (Mathf.PI * 2f / fSegs);
+                        fPts[r, s] = c + right * (Mathf.Cos(a) * hw) + Vector3.up * (yMid + Mathf.Sin(a) * hh);
+                        fBw[r, s] = w;
+                    }
+                }
+                AddGridToLists(skinVerts, skinUvs, skinTris, skinWeights, fPts, fBw, fRows, fSegs, 1f, 1f, flipWinding: false, mToSmr);
+            }
+        }
+
+        static void BuildMaleFormalOxford(
+            List<Vector3> verts, List<Vector2> uvs, List<int> tris, List<BoneWeight> weights,
+            Vector3 anklePos, Vector3 toePos, int bFoot, int bToe, Matrix4x4 mToSmr)
+        {
+            Vector3 fwd = toePos - anklePos;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
+            else fwd.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
+
+            const float heelBack = -0.068f;
+            const float toeTip   =  0.224f;
+            const float maxHalfW =  0.058f;
+            const float maxH     =  0.082f;
+            const float floorY   =  0.002f;
+
+            const int lenSegs = 12, ringSegs = 14;
+            var pts = new Vector3[lenSegs + 1, ringSegs + 1];
+            var bw  = new BoneWeight[lenSegs + 1, ringSegs + 1];
+
+            for (int r = 0; r <= lenSegs; r++)
+            {
+                float t = r / (float)lenSegs;
+                float zAlong = Mathf.Lerp(heelBack, toeTip, t);
+                float wEnv = t < 0.14f
+                    ? Mathf.Lerp(0.46f, 0.88f, t / 0.14f)
+                    : (t < 0.68f ? Mathf.Lerp(0.88f, 1.00f, (t - 0.14f) / 0.54f) : Mathf.Lerp(1.00f, 0.18f, Mathf.Pow((t - 0.68f) / 0.32f, 1.35f)));
+                float halfW = maxHalfW * wEnv;
+                float soleLift = t > 0.82f ? Mathf.Lerp(0f, 0.008f, (t - 0.82f) / 0.18f) : 0f;
+                float yBot = floorY + soleLift;
+                float hTop = t < 0.22f ? Mathf.Lerp(maxH * 0.82f, maxH, t / 0.22f)
+                           : (t < 0.55f ? Mathf.Lerp(maxH, maxH * 0.86f, (t - 0.22f) / 0.33f)
+                                        : Mathf.Lerp(maxH * 0.86f, 0.014f, Mathf.Pow((t - 0.55f) / 0.45f, 1.2f)));
+
+                float yMid = 0.5f * (yBot + hTop);
+                float halfH = Mathf.Max(0.005f, 0.5f * (hTop - yBot));
+                float toeWeight = Mathf.SmoothStep(0.54f, 0.82f, t);
+                BoneWeight w = (toeWeight > 0.02f && bToe > 0) ? MakeWeight2(bFoot, 1f - toeWeight, bToe, toeWeight) : MakeWeight1(bFoot);
+
+                Vector3 baseCenter = new Vector3(anklePos.x, 0f, anklePos.z) + fwd * zAlong;
+                for (int s = 0; s <= ringSegs; s++)
+                {
+                    float a = (s % ringSegs) * (Mathf.PI * 2f / ringSegs);
+                    float sa = Mathf.Sin(a);
+                    float yOff = sa < 0f ? (-halfH * Mathf.Pow(-sa, 0.45f)) : (halfH * sa);
+                    pts[r, s] = baseCenter + right * (Mathf.Cos(a) * halfW) + Vector3.up * Mathf.Max(yBot, yMid + yOff);
+                    bw[r, s] = w;
+                }
+            }
+            AddGridToLists(verts, uvs, tris, weights, pts, bw, lenSegs, ringSegs, 1f, 1f, flipWinding: false, mToSmr);
         }
 
         // =========================================================================

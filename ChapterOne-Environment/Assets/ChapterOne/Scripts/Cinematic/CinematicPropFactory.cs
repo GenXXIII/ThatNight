@@ -374,47 +374,105 @@ namespace ThatNight.ChapterOne.Cinematic
         }
 
         /// <summary>
-        /// Traditional trailing golden silk Sbai sash draped from Bride's shoulder/back backward
-        /// so Groom can gently grab and hold the end (grabPoint) while walking behind her in Tong Sbai!
+        /// Real-time dynamically draped golden silk Sbai sash for Tong Sbai:
+        /// Smoothly connects Bride's actual left shoulder (Bip01 Spine2) in a natural gravity catenary curve
+        /// straight through Groom's actual left hand (Bip01 L Hand) with a graceful trailing tassel below his grip!
         /// </summary>
-        public GameObject CreateBrideSbaiSash(Transform brideRoot, out Transform grabPoint)
+        public GameObject CreateBrideSbaiSash(Transform brideRoot, Transform groomRoot)
         {
             var root = new GameObject("Ceremonial Bride Golden Sbai Sash");
-            root.transform.SetParent(brideRoot, false);
-            root.transform.localPosition = new Vector3(0f, 1.04f, 0f);
-            root.transform.localRotation = Quaternion.identity;
+            var mf = root.AddComponent<MeshFilter>();
+            var mr = root.AddComponent<MeshRenderer>();
+            Texture2D sbaiTex = Resources.Load<Texture2D>("Characters/Bride_RoyalSbaiLace");
+            var sbaiMat = MakeMat(new Color(0.98f, 0.84f, 0.34f), 0.50f, 0.24f);
+            if (sbaiTex) sbaiMat.mainTexture = sbaiTex;
+            mr.sharedMaterial = sbaiMat;
+            mr.shadowCastingMode = ShadowCastingMode.On;
 
-            // Graceful curved 3D catenary silk ribbon draping from Bride's left shoulder back to Groom's holding hand
-            AddMeshPart(root.transform, "SbaiSilkRibbon", Vector3.zero, Vector3.one, BrightGold, KhmerMeshLibrary.SculptedSbaiRibbon());
+            var tether = root.AddComponent<DynamicSbaiHoldRibbon>();
+            tether.Init(
+                mf,
+                brideRoot,
+                FindDeep(brideRoot, "Bip01 Spine2"),
+                groomRoot,
+                FindDeep(groomRoot, "Bip01 L Hand"),
+                FindDeep(groomRoot, "Bip01 L Finger2"));
 
-            // Embroidered gold tassel & exact grip target at the trailing tip where Groom's hand closes around it
-            var endTip = AddPart(root.transform, "SbaiGoldTrimEnd", new Vector3(0.020f, -0.05f, -0.58f), new Vector3(0.088f, 0.016f, 0.058f), Gold, PrimitiveType.Sphere);
-            grabPoint = endTip;
             AllCreated.Add(root);
             return root;
         }
 
         /// <summary>
-        /// Traditional Royal Golden Ceremonial Khmer Sword (Dav / Preah Khan) in its sculpted filigree scabbard
-        /// (matches Reference Photo 8!). Exposes a HiltGrip handle so Groom's RIGHT hand physically clasps the hilt
-        /// while his LEFT hand grabs Bride's trailing golden Sbai during Tong Sbai!
+        /// Traditional Royal Golden Ceremonial Khmer Sword (Dav / Preah Khan) in its sculpted filigree scabbard.
+        /// Locks the ornate hilt directly inside Groom's actual RIGHT PALM CENTER (between wrist &amp; middle knuckle)
+        /// at a natural regal upright-forward carry angle along his right hip (never floating or twisting awkwardly!).
         /// </summary>
-        public GameObject CreateRoyalKhmerDav(Transform groomRoot, out Transform hiltGrip)
+        public GameObject CreateRoyalKhmerDav(Transform groomRoot)
         {
             var root = new GameObject("Royal Golden Khmer Dav Sword");
-            root.transform.SetParent(groomRoot, false);
-            // Positioned gracefully along Groom's RIGHT hip/thigh angled diagonally forward-outward (EXACT Photo 8 carry & camera-facing side in Tong Sbai!)
-            root.transform.localPosition = new Vector3(0.21f, 0.98f, 0.22f);
-            root.transform.localRotation = Quaternion.Euler(-26f, -14f, 16f);
-
             AddMeshPart(root.transform, "DavScabbard", Vector3.zero, Vector3.one, Gold, KhmerMeshLibrary.SculptedKhmerDavScabbard());
             AddMeshPart(root.transform, "DavHilt",     Vector3.zero, Vector3.one, BrightGold, KhmerMeshLibrary.SculptedKhmerDavHilt());
 
-            var grip = new GameObject("DavHiltGrip");
-            grip.transform.SetParent(root.transform, false);
-            grip.transform.localPosition = new Vector3(0f, 0.095f, 0f);
-            hiltGrip = grip.transform;
+            var mount = root.AddComponent<GroomHandSwordMount>();
+            mount.Init(groomRoot, FindDeep(groomRoot, "Bip01 R Hand"), FindDeep(groomRoot, "Bip01 R Finger2"));
 
+            AllCreated.Add(root);
+            return root;
+        }
+
+        /// <summary>
+        /// Spawns joyful parabolic arcs of golden-white Pka Sla blossoms launched directly from every seated
+        /// guest's throwing hand toward Bride &amp; Groom during the Bach Pka moment!
+        /// </summary>
+        public GameObject CreateBachPkaThrownPetals(Transform[] throwerRoots, Vector3 coupleTarget)
+        {
+            var go = new GameObject("Cinematic Bach Pka Thrown Petals");
+            go.transform.position = coupleTarget;
+            var burst = go.AddComponent<BachPkaThrowPetalBurst>();
+            burst.Init(throwerRoots, coupleTarget);
+            AllCreated.Add(go);
+            return go;
+        }
+
+        /// <summary>
+        /// Attaches a realistic handheld villager search flashlight directly to Bip01 R Hand,
+        /// complete with dark body, silver reflector bezel, glowing lens, subtle visible light cone,
+        /// and a real sweeping SpotLight beam for dark forest searches!
+        /// </summary>
+        public GameObject AttachVillagerFlashlight(Transform actorRoot, bool addSpotLight = true)
+        {
+            Transform rHand = FindDeep(actorRoot, "Bip01 R Hand") ?? actorRoot;
+            var root = new GameObject("Villager Search Flashlight");
+            root.transform.SetParent(actorRoot, false);
+
+            var bodyMat = MakeMat(new Color(0.08f, 0.09f, 0.11f), 0.35f, 0.65f);
+            var lensMat = MakeMat(new Color(0.95f, 0.98f, 1.0f), 0.95f, 0.10f);
+            lensMat.EnableKeyword("_EMISSION");
+            lensMat.SetColor("_EmissionColor", new Color(1.6f, 1.75f, 1.9f));
+
+            var handle = AddPart(root.transform, "Handle", new Vector3(0f, 0f, 0.04f), new Vector3(0.032f, 0.105f, 0.032f), bodyMat, PrimitiveType.Cylinder);
+            handle.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var head = AddPart(root.transform, "Head", new Vector3(0f, 0f, 0.155f), new Vector3(0.052f, 0.032f, 0.052f), Silver, PrimitiveType.Cylinder);
+            head.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var lens = AddPart(root.transform, "Lens", new Vector3(0f, 0f, 0.188f), new Vector3(0.044f, 0.008f, 0.044f), lensMat, PrimitiveType.Cylinder);
+            lens.localRotation = Quaternion.Euler(90f, 0f, 0f);
+
+            if (addSpotLight)
+            {
+                var lGo = new GameObject("FlashlightSpot");
+                lGo.transform.SetParent(root.transform, false);
+                lGo.transform.localPosition = new Vector3(0f, 0f, 0.20f);
+                var lt = lGo.AddComponent<Light>();
+                lt.type = LightType.Spot;
+                lt.color = new Color(0.96f, 0.95f, 0.88f);
+                lt.intensity = 5.4f;
+                lt.range = 30f;
+                lt.spotAngle = 40f;
+                lt.shadows = LightShadows.None;
+            }
+
+            var tracker = root.AddComponent<DynamicFlashlightBeam>();
+            tracker.Init(actorRoot, rHand);
             AllCreated.Add(root);
             return root;
         }
@@ -437,6 +495,319 @@ namespace ThatNight.ChapterOne.Cinematic
                 if (found) return found;
             }
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Keeps Groom's royal golden Dav sword hilt seated directly inside his right palm while orienting the
+    /// scabbard smoothly along his natural right-hip carry angle (immune to FBX hand-bone axis twist!).
+    /// </summary>
+    [DefaultExecutionOrder(50)]
+    public sealed class GroomHandSwordMount : MonoBehaviour
+    {
+        Transform groomRoot, rightHand, rightMidKnuckle;
+
+        public void Init(Transform groom, Transform rHand, Transform rFinger2)
+        {
+            groomRoot = groom;
+            rightHand = rHand;
+            rightMidKnuckle = rFinger2;
+        }
+
+        void LateUpdate()
+        {
+            if (!groomRoot) return;
+            // Regal upright-forward ceremonial Khmer Dav carry: hilt rises cleanly above Groom's closed right fist,
+            // golden scabbard hangs smoothly downward & slightly backward along his right hip/thigh!
+            Quaternion swordRot = groomRoot.rotation * Quaternion.Euler(26f, -10f, -8f);
+            Vector3 palmCenter;
+            if (rightHand && rightMidKnuckle)
+                palmCenter = Vector3.Lerp(rightHand.position, rightMidKnuckle.position, 0.58f);
+            else if (rightHand)
+                palmCenter = rightHand.position - rightHand.right * 0.058f;
+            else
+                palmCenter = groomRoot.position + groomRoot.TransformVector(new Vector3(0.24f, 1.02f, 0.26f));
+
+            // Offset along -up by 0.082m so the exact center of the sculpted Dav hilt grip sits INSIDE his curled fingers!
+            transform.SetPositionAndRotation(palmCenter - (swordRot * Vector3.up) * 0.082f, swordRot);
+        }
+    }
+
+    /// <summary>
+    /// Dynamically updates a smooth double-sided golden silk Sbai ribbon every frame from Bride's actual
+    /// left shoulder -> gentle gravity sag -> straight through Groom's closed left PALM -> trailing 16cm tassel.
+    /// </summary>
+    [DefaultExecutionOrder(50)]
+    public sealed class DynamicSbaiHoldRibbon : MonoBehaviour
+    {
+        const int SpanSegs = 16;
+        const int TailSegs = 5;
+        const int TotalSegs = SpanSegs + TailSegs;
+
+        MeshFilter meshFilter;
+        Mesh dynMesh;
+        Transform brideRoot, brideChest, groomRoot, groomLeftHand, groomLeftMidKnuckle;
+        Vector3[] verts;
+        Vector2[] uvs;
+        int[] tris;
+
+        public void Init(MeshFilter mf, Transform bride, Transform bChest, Transform groom, Transform gLHand, Transform gLFinger2)
+        {
+            meshFilter = mf;
+            brideRoot = bride;
+            brideChest = bChest;
+            groomRoot = groom;
+            groomLeftHand = gLHand;
+            groomLeftMidKnuckle = gLFinger2;
+
+            int rowVerts = (TotalSegs + 1) * 2;
+            verts = new Vector3[rowVerts * 2];
+            uvs   = new Vector2[rowVerts * 2];
+            tris  = new int[TotalSegs * 12];
+
+            int backBase = rowVerts;
+            for (int i = 0; i <= TotalSegs; i++)
+            {
+                float v = i / (float)TotalSegs;
+                uvs[i * 2] = new Vector2(0f, v * 2.2f);
+                uvs[i * 2 + 1] = new Vector2(1f, v * 2.2f);
+                uvs[backBase + i * 2] = new Vector2(0f, v * 2.2f);
+                uvs[backBase + i * 2 + 1] = new Vector2(1f, v * 2.2f);
+            }
+            int ti = 0;
+            for (int i = 0; i < TotalSegs; i++)
+            {
+                int a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+                tris[ti++] = a; tris[ti++] = b; tris[ti++] = c;
+                tris[ti++] = b; tris[ti++] = d; tris[ti++] = c;
+                int ba = backBase + a, bb = backBase + b, bc = backBase + c, bd = backBase + d;
+                tris[ti++] = ba; tris[ti++] = bc; tris[ti++] = bb;
+                tris[ti++] = bb; tris[ti++] = bc; tris[ti++] = bd;
+            }
+
+            dynMesh = new Mesh { name = "DynamicTongSbaiRibbon" };
+            dynMesh.MarkDynamic();
+            dynMesh.vertices = verts;
+            dynMesh.uv = uvs;
+            dynMesh.triangles = tris;
+            meshFilter.sharedMesh = dynMesh;
+        }
+
+        void OnDestroy()
+        {
+            if (dynMesh) Destroy(dynMesh);
+        }
+
+        void LateUpdate()
+        {
+            if (!dynMesh || !brideRoot || !groomRoot) return;
+
+            // Anchor seamlessly on Bride's back-left shoulder crest -> smooth catenary -> Groom's left palm -> soft dangling end!
+            Vector3 pStart = brideChest
+                ? brideChest.position + brideRoot.TransformVector(new Vector3(-0.115f, 0.135f, -0.095f))
+                : brideRoot.position + brideRoot.TransformVector(new Vector3(-0.12f, 1.36f, -0.10f));
+
+            Vector3 pGrip;
+            if (groomLeftHand && groomLeftMidKnuckle)
+                pGrip = Vector3.Lerp(groomLeftHand.position, groomLeftMidKnuckle.position, 0.58f);
+            else if (groomLeftHand)
+                pGrip = groomLeftHand.position - groomLeftHand.right * 0.058f;
+            else
+                pGrip = groomRoot.position + groomRoot.TransformVector(new Vector3(-0.16f, 1.04f, 0.34f));
+
+            // Quadratic Bezier midpoint with natural silk gravity droop
+            Vector3 pMid = Vector3.Lerp(pStart, pGrip, 0.52f) + Vector3.down * 0.11f;
+            Vector3 pTailEnd = pGrip + Vector3.down * 0.17f - groomRoot.forward * 0.04f;
+            Vector3 pTailMid = Vector3.Lerp(pGrip, pTailEnd, 0.5f) - groomRoot.forward * 0.02f;
+
+            int backBase = (TotalSegs + 1) * 2;
+            Vector3 worldRightRef = brideRoot.right;
+
+            for (int i = 0; i <= TotalSegs; i++)
+            {
+                Vector3 center, tangent;
+                float halfW;
+                if (i <= SpanSegs)
+                {
+                    float t = i / (float)SpanSegs;
+                    float omt = 1f - t;
+                    center = omt * omt * pStart + 2f * omt * t * pMid + t * t * pGrip;
+                    tangent = (2f * omt * (pMid - pStart) + 2f * t * (pGrip - pMid)).normalized;
+                    // Smooth silk width: ~5.2cm at shoulder, tapering neatly to ~2.4cm pinched inside Groom's closed fingers!
+                    halfW = Mathf.Lerp(0.052f, 0.022f, Mathf.SmoothStep(0.35f, 1f, t));
+                }
+                else
+                {
+                    float t = (i - SpanSegs) / (float)TailSegs;
+                    float omt = 1f - t;
+                    center = omt * omt * pGrip + 2f * omt * t * pTailMid + t * t * pTailEnd;
+                    tangent = (2f * omt * (pTailMid - pGrip) + 2f * t * (pTailEnd - pTailMid)).normalized;
+                    // Soft flared golden end below Groom's fingers!
+                    halfW = Mathf.Lerp(0.022f, 0.044f, t);
+                }
+
+                if (tangent.sqrMagnitude < 1e-5f) tangent = -brideRoot.forward;
+                Vector3 side = Vector3.Cross(tangent, Vector3.up);
+                if (side.sqrMagnitude < 1e-4f) side = worldRightRef;
+                else side.Normalize();
+                Vector3 upN = Vector3.Cross(side, tangent).normalized;
+
+                Vector3 vL = center - side * halfW;
+                Vector3 vR = center + side * halfW;
+                Vector3 thickOff = upN * 0.0025f;
+
+                verts[i * 2]            = vL + thickOff;
+                verts[i * 2 + 1]        = vR + thickOff;
+                verts[backBase + i * 2]     = vL - thickOff;
+                verts[backBase + i * 2 + 1] = vR - thickOff;
+            }
+
+            transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            dynMesh.vertices = verts;
+            dynMesh.RecalculateNormals();
+            dynMesh.RecalculateBounds();
+        }
+    }
+
+    /// <summary>
+    /// Launches real parabolic arcs of golden-white Pka Sla blossoms directly from each seated guest's throwing hand
+    /// toward Bride &amp; Groom during the Bach Pka celebration!
+    /// </summary>
+    public sealed class BachPkaThrowPetalBurst : MonoBehaviour
+    {
+        struct ThrownPetal
+        {
+            public Transform Tr;
+            public Vector3 Start;
+            public Vector3 Control;
+            public Vector3 End;
+            public float Phase;
+            public float Speed;
+            public Vector3 Spin;
+        }
+
+        readonly List<ThrownPetal> petals = new();
+        readonly List<Material> mats = new();
+
+        public void Init(Transform[] throwerRoots, Vector3 coupleTarget)
+        {
+            if (throwerRoots == null || throwerRoots.Length == 0) return;
+
+            Color[] colors =
+            {
+                new(0.99f, 0.96f, 0.84f), // Creamy Pka Sla palm blossom
+                new(0.98f, 0.88f, 0.42f), // Warm golden blossom
+                new(0.99f, 0.98f, 0.94f), // White jasmine petal
+                new(0.97f, 0.80f, 0.56f), // Soft marigold petal
+            };
+            foreach (var c in colors)
+            {
+                var m = new Material(Shader.Find("Standard")) { color = c };
+                m.SetFloat("_Glossiness", 0.35f);
+                mats.Add(m);
+            }
+
+            for (int tIdx = 0; tIdx < throwerRoots.Length; tIdx++)
+            {
+                var root = throwerRoots[tIdx];
+                if (!root) continue;
+                Transform hand = FindHand(root, "Bip01 R Hand");
+                Vector3 origin = hand ? hand.position : (root.position + Vector3.up * 0.72f + root.forward * 0.30f);
+
+                // 10 crisp blossoms per seated thrower arcing smoothly toward Bride & Groom!
+                for (int k = 0; k < 10; k++)
+                {
+                    var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    go.name = $"BachPkaPetal_{tIdx}_{k}";
+                    go.transform.SetParent(transform, false);
+                    go.transform.localScale = new Vector3(Random.Range(0.036f, 0.062f), Random.Range(0.026f, 0.048f), 1f);
+                    var col = go.GetComponent<Collider>();
+                    if (col) Destroy(col);
+                    var mr = go.GetComponent<MeshRenderer>();
+                    if (mr) mr.sharedMaterial = mats[(tIdx + k) % mats.Count];
+
+                    Vector3 start = origin + new Vector3(Random.Range(-0.14f, 0.14f), Random.Range(-0.06f, 0.10f), Random.Range(-0.14f, 0.14f));
+                    Vector3 end = coupleTarget + new Vector3(Random.Range(-0.75f, 0.75f), Random.Range(0.18f, 0.92f), Random.Range(-0.55f, 0.55f));
+                    Vector3 ctrl = Vector3.Lerp(start, end, 0.48f) + Vector3.up * Random.Range(0.85f, 1.45f);
+
+                    petals.Add(new ThrownPetal
+                    {
+                        Tr = go.transform,
+                        Start = start,
+                        Control = ctrl,
+                        End = end,
+                        Phase = Random.Range(0f, 1f),
+                        Speed = Random.Range(0.55f, 0.92f),
+                        Spin = new Vector3(Random.Range(-220f, 220f), Random.Range(-240f, 240f), Random.Range(-180f, 180f))
+                    });
+                }
+            }
+        }
+
+        static Transform FindHand(Transform p, string n)
+        {
+            if (p.name == n) return p;
+            for (int i = 0; i < p.childCount; i++)
+            {
+                var f = FindHand(p.GetChild(i), n);
+                if (f) return f;
+            }
+            return null;
+        }
+
+        void OnDestroy()
+        {
+            foreach (var m in mats) if (m) Destroy(m);
+        }
+
+        void Update()
+        {
+            float dt = Time.deltaTime;
+            for (int i = 0; i < petals.Count; i++)
+            {
+                var p = petals[i];
+                if (!p.Tr) continue;
+                p.Phase = (p.Phase + dt * p.Speed) % 1f;
+                float u = p.Phase;
+                float omt = 1f - u;
+                Vector3 pos = omt * omt * p.Start + 2f * omt * u * p.Control + u * u * p.End;
+                // Gentle flutter on descent
+                pos.x += Mathf.Sin(Time.time * 4.5f + i) * 0.045f * u;
+                pos.z += Mathf.Cos(Time.time * 4.0f + i * 1.3f) * 0.045f * u;
+                p.Tr.position = pos;
+                p.Tr.Rotate(p.Spin * dt, Space.Self);
+                petals[i] = p;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Anchors a villager's 3D flashlight cleanly inside Bip01 R Hand and aims the beam smoothly forward
+    /// with natural sweeping search motion across dark forest trees and mist.
+    /// </summary>
+    public sealed class DynamicFlashlightBeam : MonoBehaviour
+    {
+        Transform actorRoot;
+        Transform rightHand;
+        float phase;
+
+        public void Init(Transform actor, Transform rHand)
+        {
+            actorRoot = actor;
+            rightHand = rHand;
+            phase = actor ? (actor.GetInstanceID() * 0.37f) : 0f;
+        }
+
+        void LateUpdate()
+        {
+            if (!actorRoot) return;
+            Vector3 handPos = rightHand
+                ? rightHand.position - rightHand.right * 0.045f
+                : actorRoot.position + actorRoot.forward * 0.38f + actorRoot.right * 0.18f + Vector3.up * 1.18f;
+            float sweepYaw = Mathf.Sin(Time.time * 1.95f + phase) * 26f;
+            float sweepPitch = 4f + Mathf.Cos(Time.time * 1.35f + phase) * 5f;
+            Quaternion aim = actorRoot.rotation * Quaternion.Euler(sweepPitch, sweepYaw, 0f);
+            transform.SetPositionAndRotation(handPos, aim);
         }
     }
 }

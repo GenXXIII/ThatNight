@@ -166,6 +166,12 @@ namespace ThatNight.ChapterOne
                 }
                 speechClock += dt;
                 EvaluateSpeechViseme(txt, speechClock, out speechJaw, out speechSpread, out speechPucker, out speechBrowPulse);
+                if (narrative.IsVoiceAudioPlaying)
+                {
+                    float amp = narrative.CurrentVoiceAmplitude;
+                    speechJaw = Mathf.Lerp(speechJaw * 0.35f, Mathf.Clamp01(amp * 1.15f), 0.72f);
+                    speechBrowPulse = Mathf.Max(speechBrowPulse, amp * 0.45f);
+                }
             }
             else if (ambientTalkWeight > 0.01f)
             {

@@ -46,20 +46,60 @@ namespace ThatNight.ChapterOne
             isWashing = true;
             washCount++;
 
-            // Brief eyelid blink / wipe splash effect
+            var cam = Camera.main;
+            var explorer = cam ? cam.GetComponent<ForestExploration>() : null;
+            bool prevMoveLock = explorer != null && explorer.MovementLocked;
+            bool prevOverride = explorer != null && explorer.CinematicOverride;
+            Vector3 startPos = cam ? cam.transform.position : Vector3.zero;
+            Quaternion startRot = cam ? cam.transform.rotation : Quaternion.identity;
+
+            if (explorer != null)
+            {
+                explorer.MovementLocked = true;
+                explorer.CinematicOverride = true;
+            }
+
+            // Physical first-person water-basin dip -> splash blink -> refreshed head lift!
             var eyelids = FindFirstObjectByType<EyelidOverlay>();
+            const float dipDur = 0.32f;
+            for (float t = 0f; t < dipDur; t += Time.deltaTime)
+            {
+                float s = Mathf.SmoothStep(0f, 1f, t / dipDur);
+                if (cam)
+                {
+                    Vector3 dipPos = startPos + Vector3.down * (0.14f * s) + cam.transform.forward * (0.06f * s);
+                    Quaternion dipRot = startRot * Quaternion.Euler(16f * s, 0f, Mathf.Sin(s * Mathf.PI) * 1.8f);
+                    cam.transform.SetPositionAndRotation(dipPos, dipRot);
+                }
+                yield return null;
+            }
+
             if (eyelids != null)
-            {
-                eyelids.Blink(0.40f);
-            }
+                eyelids.Blink(0.42f);
 
-            // Update Director objective
             if (ChapterOneDirector.Instance != null)
-            {
                 ChapterOneDirector.Instance.objective = $"Go to the kitchen to wash your face ({washCount}/{RequiredWashes})";
-            }
 
-            yield return new WaitForSeconds(0.45f);
+            const float riseDur = 0.42f;
+            for (float t = 0f; t < riseDur; t += Time.deltaTime)
+            {
+                float s = Mathf.SmoothStep(0f, 1f, t / riseDur);
+                if (cam)
+                {
+                    Vector3 risePos = Vector3.Lerp(startPos + Vector3.down * 0.14f, startPos, s);
+                    // Subtle cold-water refresh shiver as head lifts back upright!
+                    float shiverYaw = Mathf.Sin(s * Mathf.PI * 2f) * 2.4f * (1f - s);
+                    Quaternion riseRot = Quaternion.Slerp(startRot * Quaternion.Euler(16f, 0f, 0f), startRot, s) * Quaternion.Euler(0f, shiverYaw, 0f);
+                    cam.transform.SetPositionAndRotation(risePos, riseRot);
+                }
+                yield return null;
+            }
+            if (cam) cam.transform.SetPositionAndRotation(startPos, startRot);
+            if (explorer != null)
+            {
+                explorer.CinematicOverride = prevOverride;
+                explorer.MovementLocked = prevMoveLock;
+            }
 
             // Monologue thought based on wash count
             string thought = washCount switch

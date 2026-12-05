@@ -19,6 +19,15 @@ namespace ThatNight.ChapterOne.Cinematic
 
         public bool CaptureFramesEnabled;
         public string CaptureOutputDir;
+        public float MotionScale = 1.0f;
+        public float HandheldScale = 1.0f;
+
+        // Damped spring-physics visceral camera impulse (screams, gasps, door knocks, horror snaps!)
+        float impulsePosAmp;
+        float impulseRollDeg;
+        float impulseFovMm;
+        float impulseStartTime = -99f;
+        float lastFocalMm = 35f;
 
         public CinematicCameraRig(Camera cam, EnvironmentCamera envCam)
         {
@@ -69,7 +78,9 @@ namespace ThatNight.ChapterOne.Cinematic
 
         public void SetLens(float focalMm, float focusDist = 8f, float focusRange = 5f, float bokehStrength = 0f)
         {
-            if (Cam) Cam.fieldOfView = FocalLengthToFov(focalMm);
+            lastFocalMm = focalMm;
+            float fovPunch = EvaluateImpulseFovPunch(Time.time);
+            if (Cam) Cam.fieldOfView = FocalLengthToFov(Mathf.Max(14f, focalMm + fovPunch));
             if (EnvCam)
             {
                 EnvCam.cinematicFocusDist = Mathf.Max(0.25f, focusDist);
@@ -84,6 +95,40 @@ namespace ThatNight.ChapterOne.Cinematic
             SetLens(focalMm, Vector3.Distance(eye, subjectPos), focusRange, bokehStrength);
         }
 
+        /// <summary>Smooth cinema Rack Focus pull shifting sharp focus from one subject distance to another.</summary>
+        public void SetRackFocus(float focalMm, Vector3 eye, Vector3 fromSubject, Vector3 toSubject, float blend01, float focusRange = 2.0f, float bokehStrength = 0.44f)
+        {
+            float dA = Vector3.Distance(eye, fromSubject);
+            float dB = Vector3.Distance(eye, toSubject);
+            float focusD = Mathf.Lerp(dA, dB, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(blend01)));
+            SetLens(focalMm, focusD, focusRange, bokehStrength);
+        }
+
+        /// <summary>Rule-of-Thirds looking-room helper: offsets look target subtly toward the character's gaze/travel direction.</summary>
+        public static Vector3 OffsetLookForThirds(Vector3 subjectPos, Vector3 gazeTargetPos, float leadMeters = 0.22f)
+        {
+            Vector3 d = gazeTargetPos - subjectPos;
+            d.y = 0f;
+            if (d.sqrMagnitude < 1e-4f) return subjectPos;
+            return subjectPos + d.normalized * leadMeters;
+        }
+
+        /// <summary>Triggers a crisp damped visceral camera impulse (screams, gasps, sudden shock reveals).</summary>
+        public void TriggerImpulse(float posMeters = 0.042f, float rollDeg = 2.4f, float fovPunchMm = 5.0f)
+        {
+            impulsePosAmp = Mathf.Max(impulsePosAmp, posMeters);
+            impulseRollDeg = rollDeg;
+            impulseFovMm = fovPunchMm;
+            impulseStartTime = Time.time;
+        }
+
+        float EvaluateImpulseFovPunch(float time)
+        {
+            float dt = time - impulseStartTime;
+            if (dt < 0f || dt > 1.2f) return 0f;
+            return impulseFovMm * Mathf.Exp(-4.8f * dt) * Mathf.Sin(Mathf.Min(1f, dt / 0.16f) * Mathf.PI * 0.5f);
+        }
+
         public void SetGrade(float horrorBlend, float warmthShift, float exposure = 1f, float flashBoost = 0f)
         {
             if (!EnvCam) return;
@@ -94,24 +139,114 @@ namespace ThatNight.ChapterOne.Cinematic
         }
 
         /// <summary>
-        /// Resident-Evil / AAA cinema camera placement: analytical Bezier/orbit tracking with zero lag whip
-        /// and 2-octave organic Perlin-noise Steadicam breathing instead of mechanical sine-wave wobble.
+        /// Resident-Evil / AAA cinema camera placement: analytical Bezier/orbit tracking with zero lag whip,
+        /// 2-octave organic Steadicam breathing, psychological Dutch tilt, and damped visceral shock impulses.
         /// </summary>
         public void SetCinemaPose(Vector3 baseEye, Vector3 lookTarget, float time, float swayAmp = 0.010f, float rollAmp = 0.22f, float dutchDeg = 0f)
         {
             if (!Cam) return;
-            // Two-octave organic Steadicam micro-drift (smooth cinema operator breathing, zero mechanical oscillation)
             float nx = (Mathf.PerlinNoise(time * 0.38f, 1.7f) - 0.5f) * 1.4f + (Mathf.PerlinNoise(time * 1.05f, 7.3f) - 0.5f) * 0.45f;
             float ny = (Mathf.PerlinNoise(3.1f, time * 0.44f) - 0.5f) * 1.4f + (Mathf.PerlinNoise(9.4f, time * 1.15f) - 0.5f) * 0.40f;
             float nz = (Mathf.PerlinNoise(time * 0.31f, 14.2f) - 0.5f) * 1.0f;
             float nr = (Mathf.PerlinNoise(time * 0.35f, 21.8f) - 0.5f) * 1.6f;
 
-            Vector3 desiredEye = baseEye + new Vector3(nx * swayAmp, ny * swayAmp * 0.72f, nz * swayAmp * 0.55f);
+            // Damped harmonic impulse decay for visceral horror jolts (auto-decays smoothly to zero!)
+            float impDt = time - impulseStartTime;
+            Vector3 impOff = Vector3.zero;
+            float impRoll = 0f;
+            if (impDt >= 0f && impDt < 1.1f)
+            {
+                float env = Mathf.Exp(-5.8f * impDt);
+                impOff = new Vector3(
+                    Mathf.Sin(impDt * 31f) * impulsePosAmp * env,
+                    Mathf.Cos(impDt * 25f) * impulsePosAmp * 0.85f * env,
+                    0f);
+                impRoll = Mathf.Sin(impDt * 22f) * impulseRollDeg * env;
+            }
+
+            float sAmp = swayAmp * Mathf.Clamp(MotionScale, 0.2f, 2.0f);
+            float rAmp = rollAmp * Mathf.Clamp(MotionScale, 0.2f, 2.0f);
+            Vector3 desiredEye = baseEye + new Vector3(nx * sAmp, ny * sAmp * 0.72f, nz * sAmp * 0.55f) + impOff;
             Vector3 dir = lookTarget - desiredEye;
             if (dir.sqrMagnitude < 0.0001f) dir = Cam.transform.forward;
             Quaternion lookRot = Quaternion.LookRotation(dir.normalized);
-            Quaternion microRoll = Quaternion.Euler(ny * rollAmp * 0.22f, 0f, dutchDeg + nr * rollAmp);
+            Quaternion microRoll = Quaternion.Euler(ny * rAmp * 0.22f, 0f, dutchDeg + nr * rAmp + impRoll);
             Cam.transform.SetPositionAndRotation(desiredEye, lookRot * microRoll);
+        }
+
+        /// <summary>
+        /// Shoulder-mounted AAA chase &amp; search handheld camera rig: real running footstep-cadence bounce,
+        /// bilateral operator stride weight shift, turn banking, and raw horror adrenaline tremor!
+        /// </summary>
+        public void SetChaseHandheldPose(
+            Vector3 baseEye, Vector3 lookTarget, float time,
+            float strideSpeed = 4.2f, float bankDeg = 0f, float dutchDeg = 0f, float panicAmp = 1.0f)
+        {
+            float p = panicAmp * Mathf.Clamp(HandheldScale, 0f, 1.8f);
+            float stepFreq = Mathf.Clamp(strideSpeed * 2.55f, 4.2f, 12.5f);
+            float stepBounce = Mathf.Abs(Mathf.Sin(time * stepFreq)) * 0.042f * p;
+            float strideSide = Mathf.Cos(time * stepFreq * 0.5f) * 0.032f * p;
+            float strideRoll = Mathf.Cos(time * stepFreq * 0.5f) * 1.15f * p;
+            Vector3 fwd = (lookTarget - baseEye); fwd.y = 0f;
+            Vector3 right = fwd.sqrMagnitude > 1e-4f ? Vector3.Cross(Vector3.up, fwd.normalized) : Vector3.right;
+            Vector3 chaseEye = baseEye + Vector3.up * stepBounce + right * strideSide;
+            SetCinemaPose(chaseEye, lookTarget, time, swayAmp: 0.018f * p, rollAmp: 0.45f * p, dutchDeg: dutchDeg + bankDeg + strideRoll);
+        }
+
+        /// <summary>
+        /// Computes dynamic Over-the-Shoulder (OTS) dialogue camera framing past the listener's foreground shoulder
+        /// onto the speaker's face (automatically respects the 180-degree cinematic eyeline rule).
+        /// </summary>
+        public static Vector3 ComputeOTSPose(
+            Vector3 speakerHead, Vector3 listenerHead, float sideSign = 1f,
+            float backFromListener = 0.72f, float sideOffset = 0.46f, float heightOffset = 0.04f)
+        {
+            Vector3 line = speakerHead - listenerHead;
+            line.y = 0f;
+            if (line.sqrMagnitude < 1e-4f) line = Vector3.forward;
+            line.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, line).normalized;
+            Vector3 eye = listenerHead - line * backFromListener + right * (sideOffset * Mathf.Sign(sideSign == 0f ? 1f : sideSign));
+            eye.y = listenerHead.y + heightOffset;
+            return eye;
+        }
+
+        /// <summary>
+        /// Motivated horror Whip-Pan: rapid exponential snap turn from one focal point to another
+        /// with a natural subtle human settle (zero robotic linear swivel!).
+        /// </summary>
+        public static Vector3 EvaluateWhipPan(Vector3 fromLook, Vector3 toLook, float u, float sharpness = 4.8f)
+        {
+            float c = Mathf.Clamp01(u);
+            float snap = 1f - Mathf.Exp(-sharpness * c) * (1f - c);
+            return Vector3.Lerp(fromLook, toLook, Mathf.Clamp01(snap));
+        }
+
+        /// <summary>
+        /// Classic Hitchcock / Vertigo Dolly-Zoom horror reveal: physically dollies camera distance while
+        /// proportionally compensating lens focal length so the foreground subject stays locked in size
+        /// while the dark background visibly stretches or looms inward!
+        /// </summary>
+        public void SetDollyZoomPose(
+            Vector3 subjectAnchor, Vector3 lookTarget, Vector3 cameraForwardFromSubject,
+            float startDist, float endDist, float startFocalMm, float u, float time,
+            float heightOffset = 0.14f, float sideOffset = 0f, float swayAmp = 0.008f,
+            float rollAmp = 0.20f, float dutchDeg = 0f, float focusRange = 4.5f, float bokehStrength = 0.28f)
+        {
+            float e = CinemaEase(u, 0.24f);
+            float dist = Mathf.Lerp(startDist, endDist, e);
+            float ratio = dist / Mathf.Max(0.25f, startDist);
+            float focalMm = Mathf.Clamp(startFocalMm * ratio, 18f, 95f);
+
+            Vector3 fwd = cameraForwardFromSubject;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
+            fwd.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
+
+            Vector3 eye = subjectAnchor + fwd * dist + right * sideOffset + Vector3.up * heightOffset;
+            SetLensTrack(focalMm, eye, lookTarget, focusRange, bokehStrength);
+            SetCinemaPose(eye, lookTarget, time, swayAmp, rollAmp, dutchDeg);
         }
 
         public void ApplyPose(Vector3 baseEye, Vector3 lookTarget, float time, float swayAmp = 0.010f, float rollAmp = 0.22f)

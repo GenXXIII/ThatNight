@@ -1,0 +1,535 @@
+[
+  {
+    "id": "S02_MomDark_01",
+    "scene": "WakeUp",
+    "speaker": "Mother",
+    "style": "Warm, urgent middle-aged Cambodian mother calling from outside bedroom door at dawn",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "បុប្ផាកូន! ក្រោកឡើងកូន! ទូរស័ព្ទកូនកំពុងរោទ៍ហើយ!",
+    "english": "Bopha!! Wake up, daughter! Your phone is ringing!"
+  },
+  {
+    "id": "S02_Wake_01",
+    "scene": "WakeUp",
+    "speaker": "Bride",
+    "style": "Breathless, startled young Cambodian woman waking up in shock from a nightmare",
+    "cfg_value": 2.2,
+    "inference_timesteps": 10,
+    "text": "ហាស... ហាស... បន្ទប់ខ្ញុំទេតើ? វាគ្រាន់តែជាសុបិន្តអាក្រក់ប៉ុណ្ណោះ...",
+    "english": "Hah...! Hah...! My room...?! It was just a nightmare..."
+  },
+  {
+    "id": "S02_Wake_02",
+    "scene": "WakeUp",
+    "speaker": "Mother",
+    "style": "Warm, cheerful middle-aged Cambodian mother calling lovingly through door",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "បុប្ផាកូន! ក្រោកហើយឬនៅ? ថ្ងៃនេះជាថ្ងៃរៀបការរបស់កូនហើយ ប្រញាប់លើកទូរស័ព្ទទៅកូន!",
+    "english": "Bopha!! Are you awake?! Today is your wedding day—hurry up and answer your phone!"
+  },
+  {
+    "id": "S02_Wake_03",
+    "scene": "WakeUp",
+    "speaker": "Bride",
+    "style": "Gentle young Cambodian woman replying slightly breathless to her mother",
+    "cfg_value": 2.0,
+    "inference_timesteps": 10,
+    "text": "កូនក្រោកហើយម៉ាក់! កូនឮហើយ កូនកំពុងក្រោកឥឡូវនេះហើយ!",
+    "english": "I'm awake, Mom! I hear it—I'm getting up right now!"
+  },
+  {
+    "id": "S02_OutBed_01",
+    "scene": "WakeUp",
+    "speaker": "Bride",
+    "style": "Soft, uneasy young Cambodian woman murmuring to herself",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ហេតុអ្វីបានជាខ្ញុំយល់សប្តិប្លែកបែបនេះ...?",
+    "english": "Why did I have a dream like that...?"
+  },
+  {
+    "id": "S02_OutBed_02",
+    "scene": "WakeUp",
+    "speaker": "Bride",
+    "style": "Curious, gentle young Cambodian woman noticing ringing phone",
+    "cfg_value": 2.0,
+    "inference_timesteps": 10,
+    "text": "អ្នកណាតេមកពីព្រលឹមម្ល៉េះ? បងប្រុសឬ...?",
+    "english": "Who is calling me? Brother...?"
+  },
+  {
+    "id": "S04_Phone_01",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "style": "Gentle young Cambodian woman answering phone",
+    "text": "អាឡូ?"
+  },
+  {
+    "id": "S04_Phone_02",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "style": "Warm, caring older Cambodian brother voice speaking kindly on phone",
+    "text": "អាឡូប្អូនស្រី! ក្រោកហើយឬនៅ?"
+  },
+  {
+    "id": "S04_Phone_03",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "style": "Excited, affectionate young Cambodian woman talking to her older brother",
+    "text": "បងប្រុស! ប្អូនចាំទូរស័ព្ទបងយូរហើយ! ឥឡូវបងនៅឯណា?"
+  },
+  {
+    "id": "S04_Phone_04",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "style": "Warm, heartfelt older Cambodian brother congratulating his sister",
+    "text": "សូមអបអរសាទរថ្ងៃរៀបការណាបុប្ផា។"
+  },
+  {
+    "id": "S04_Phone_05",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "style": "Slightly pouty, disappointed young Cambodian woman talking to brother",
+    "text": "តែប៉ុណ្ណឹងទេឬ? បងមិនទាន់មកដល់ផ្ទះទៀត! បងបានសន្យាថានឹងមកមុនកម្មវិធីចាប់ផ្តើម!"
+  },
+  {
+    "id": "S04_Phone_06",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "style": "Sincere, apologetic older Cambodian brother voice",
+    "text": "បងសុំទោសបុប្ផា... បងពិតជាចង់ទៅចូលរួមខ្លាំងណាស់។"
+  },
+  {
+    "id": "S04_Phone_07",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "style": "Worried, questioning young Cambodian woman",
+    "text": "ចុះហេតុអ្វីបងមិនមក? ម៉ាក់ និងអ្នកគ្រប់គ្នាសួររកបងគ្រប់គ្នាហើយ។"
+  },
+  {
+    "id": "S04_Phone_08",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "style": "Regretful, warm older Cambodian brother explaining work emergency",
+    "text": "ការងារនៅភ្នំពេញមានរឿងបន្ទាន់។ ឥឡូវបងមិនទាន់អាចចេញមកបានទេ ប៉ុន្តែបងសន្យាថានឹងប្រញាប់ទៅជួបប្អូនឱ្យលឿនបំផុត។"
+  },
+  {
+    "id": "S04_Phone_09",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "style": "Soft, sad young Cambodian woman missing her brother",
+    "text": "បងតែងតែមានរឿងបន្ទាន់រហូត។ ថ្ងៃរៀបការគ្មានបងប្រុស វាដូចជាខ្វះអ្វីម្យ៉ាងអ៊ីចឹង។"
+  },
+  {
+    "id": "S04_Phone_10",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "style": "Loving, encouraging older Cambodian brother comforting sister",
+    "text": "បងដឹងថាបងធ្វើឱ្យប្អូនខកចិត្ត។ កុំឱ្យរឿងបងធ្វើឱ្យខូចថ្ងៃល្អរបស់ប្អូនណា ញញឹមឡើងបុប្ផា ប្អូននឹងក្លាយជាកូនក្រមុំដ៏ស្អាតបំផុត។"
+  },
+  {
+    "id": "S04_Phone_11",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "style": "Tender, wistful young Cambodian woman",
+    "text": "ប្អូនពិតជាចង់ឱ្យបងនៅទីនេះណាស់បងប្រុស។"
+  },
+  {
+    "id": "S04_Phone_12",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "style": "Gentle, affectionate older Cambodian brother saying goodbye",
+    "text": "បងក៏ចង់នៅទីនោះដែរ។ ថែរក្សាខ្លួនណាប្អូនស្រី... អបអរសាទរថ្ងៃមង្គលការរបស់ប្អូន។"
+  },
+  {
+    "id": "S03_Living_01",
+    "scene": "LivingRoom",
+    "speaker": "Bride",
+    "style": "Gentle, caring young Cambodian daughter talking to mother at 4 AM",
+    "text": "ម៉ាក់? ហេតុអ្វីម៉ាក់ក្រោកពីព្រលឹមម្ល៉េះ? ទើបតែម៉ោងបួនភ្លឺទេណាម៉ាក់។"
+  },
+  {
+    "id": "S03_Living_02",
+    "scene": "LivingRoom",
+    "speaker": "Mother",
+    "style": "Warm, loving middle-aged Cambodian mother smiling softly",
+    "text": "ព្រោះថ្ងៃនេះជាថ្ងៃរៀបការរបស់កូនស្រីម៉ាក់ណាកូន។ តើម៉ាក់ដេកលក់យ៉ាងម៉េចបាន ពេលកូនស្រីជិតចូលរោងការ?"
+  },
+  {
+    "id": "S03_Living_03",
+    "scene": "LivingRoom",
+    "speaker": "Bride",
+    "style": "Concerned, affectionate young Cambodian daughter",
+    "text": "ចុះហេតុអ្វីម៉ាក់អង្គុយលើកៅអី? ម៉ាក់មិនស្រួលខ្លួនមែនទេ?"
+  },
+  {
+    "id": "S03_Living_04",
+    "scene": "LivingRoom",
+    "speaker": "Mother",
+    "style": "Warm, slightly tired middle-aged Cambodian mother speaking calmly",
+    "text": "ម៉ាក់ក្រោករៀបចំតាំងពីម៉ោងបីភ្លឺម្ល៉េះ មើលផ្ទះបាយ ថាសផ្លែឈើ និងផ្កាភ្ញី។ ម៉ាក់រាងហត់បន្តិច ទើបអង្គុយសម្រាកមួយភ្លែត។"
+  },
+  {
+    "id": "S03_Living_05",
+    "scene": "LivingRoom",
+    "speaker": "Bride",
+    "style": "Loving, gentle young Cambodian daughter",
+    "text": "ម៉ាក់នឿយហត់ច្រើនពេកហើយ... សូមម៉ាក់សម្រាកឱ្យបានស្រួលចុះណាម៉ាក់។"
+  },
+  {
+    "id": "S03_Living_06",
+    "scene": "LivingRoom",
+    "speaker": "Mother",
+    "style": "Warm, encouraging middle-aged Cambodian mother",
+    "text": "កុំបារម្ភពីម៉ាក់អីបុប្ផា។ កូនទៅផ្ទះបាយលុបលាងមុខឱ្យស្រស់ស្រាយសិនទៅ រួចត្រឡប់ទៅតុសម្អាងវិញ ចាំម៉ាក់ធូរហត់បន្តិច ម៉ាក់ទៅជួយតែងខ្លួនឱ្យកូន។"
+  },
+  {
+    "id": "S03_Living_07",
+    "scene": "LivingRoom",
+    "speaker": "Bride",
+    "style": "Warm, obedient young Cambodian daughter",
+    "text": "ចាសម៉ាក់ កូនទៅលាងមុខឥឡូវនេះហើយ។"
+  },
+  {
+    "id": "S05_Prep_01",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "style": "Deeply affectionate, proud Cambodian mother admiring her bride daughter",
+    "text": "មើលកូនស្រីម៉ាក់មើល៍... ថ្ងៃនេះកូនស្អាតខ្លាំងណាស់។"
+  },
+  {
+    "id": "S05_Prep_02",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "style": "Warm, emotional Cambodian mother voice",
+    "text": "ថ្ងៃនេះជាថ្ងៃដែលមានសុភមង្គលបំផុតរបស់កូនហើយបុប្ផា។ អ្វីៗដែលយើងធ្លាប់ស្រមៃបានមកដល់ហើយ។"
+  },
+  {
+    "id": "S05_Prep_03",
+    "scene": "DressingTable",
+    "speaker": "Bride",
+    "style": "Tender, noticing young Cambodian daughter",
+    "text": "អរគុណម៉ាក់... ឈប់សិន ម៉ាក់រលីងរលោងទឹកភ្នែកហើយ។ ម៉ាក់ពិបាកចិត្តមែនទេ?"
+  },
+  {
+    "id": "S05_Prep_04",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "style": "Soft, nostalgic tearful Cambodian mother",
+    "text": "អូ កូនសម្លាញ់... ដូចជាទើបតែម្សិលមិញទេ ដែលកូននៅក្មេងតូចរត់លេងពេញផ្ទះនេះ។"
+  },
+  {
+    "id": "S05_Prep_05",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "style": "Gentle, bittersweet loving Cambodian mother",
+    "text": "ក្រោយថ្ងៃនេះទៅ កូននឹងមានគ្រួសារផ្ទាល់ខ្លួនហើយ... ផ្ទះនេះច្បាស់ជាស្ងាត់ណាស់ពេលគ្មានកូន។"
+  },
+  {
+    "id": "S05_Prep_06",
+    "scene": "DressingTable",
+    "speaker": "Bride",
+    "style": "Comforting, deeply loving young Cambodian daughter",
+    "text": "ម៉ាក់ កុំពិបាកចិត្តអីណា... កូននៅតែជាកូនស្រីតូចរបស់ម៉ាក់ជានិច្ច។"
+  },
+  {
+    "id": "S05_Prep_07",
+    "scene": "DressingTable",
+    "speaker": "Bride",
+    "style": "Warm, promising young Cambodian daughter",
+    "text": "កូនមិនទុកម៉ាក់ចោលទេ។ កូនសន្យាថានឹងមកលេងម៉ាក់រៀងរាល់សប្តាហ៍។"
+  },
+  {
+    "id": "S05_Prep_08",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "style": "Touched, happy Cambodian mother smiling through tears",
+    "text": "ឮកូននិយាយបែបនេះ ម៉ាក់កក់ក្តៅក្នុងចិត្តណាស់បុប្ផា។"
+  },
+  {
+    "id": "S05_Prep_09",
+    "scene": "DressingTable",
+    "speaker": "Bride",
+    "style": "Sweet, bright young Cambodian bride",
+    "text": "ញញឹមឱ្យកូនមើលបន្តិចណាម៉ាក់ ថ្ងៃនេះជាថ្ងៃសប្បាយបំផុតរបស់យើង។"
+  },
+  {
+    "id": "S05_Prep_10",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "style": "Warm, cheerful Cambodian mother wiping tears",
+    "text": "ត្រូវហើយកូនសម្លាញ់... លែងយំទៀតហើយ។ តោះ រៀបចំខ្លួនឱ្យហើយទៅកូន។"
+  },
+  {
+    "id": "S05_Prep_11",
+    "scene": "DressingTable",
+    "speaker": "Bride",
+    "style": "Warm, heartfelt young Cambodian daughter",
+    "text": "កូនស្រឡាញ់ម៉ាក់ខ្លាំងណាស់។"
+  },
+  {
+    "id": "S05_Prep_12",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "style": "Tender, loving Cambodian mother",
+    "text": "ម៉ាក់ក៏ស្រឡាញ់កូនដែរ កូនស្រីរបស់ម៉ាក់។"
+  },
+  {
+    "id": "S26_Groom_01",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "style": "Warm, relaxed young Cambodian groom smiling softly in quiet bedroom",
+    "text": "ទីបំផុតបានសម្រាកដកដង្ហើមបន្តិចហើយ... ជើងបងហាក់ដូចជាដើរដប់គីឡូម៉ែត្រអ៊ីចឹងថ្ងៃនេះ។"
+  },
+  {
+    "id": "S26_Bride_02",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "style": "Playful, amused young Cambodian bride teasing her husband gently",
+    "text": "ហាហា បងហ្នឹងហើយដែលឈរញញឹមនៅមុខខ្លោងទ្វារពីរម៉ោងមិនព្រមអង្គុយសោះ។"
+  },
+  {
+    "id": "S26_Groom_03",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "style": "Romantic, sincere young Cambodian groom voice",
+    "text": "តើបងអង្គុយយ៉ាងម៉េចបាន ពេលកំពុងចាំមើលអូនដើរចុះតាមជណ្តើរនោះ?"
+  },
+  {
+    "id": "S27_Bride_01",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "style": "Soft, heartfelt young Cambodian bride reflecting at her vanity mirror",
+    "text": "បេះដូងអូនលោតញាប់ខ្លាំងណាស់ ពេលពិធីសែនដូនតា និងពិធីចងដៃ..."
+  },
+  {
+    "id": "S27_Bride_02",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "style": "Touched, gentle young Cambodian bride",
+    "text": "បងឃើញភ្នែកម៉ាក់ពេលគាត់ចងអំបោះក្រហមលើដៃអូនទេ? គាត់ខំទប់ទឹកភ្នែកខ្លាំងណាស់។"
+  },
+  {
+    "id": "S27_Groom_03",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "style": "Warm, gentle young Cambodian groom",
+    "text": "បងឃើញតើ។ ម៉ាក់ស្រឡាញ់អូនលើសអ្វីទាំងអស់នៅលើលោកនេះបុប្ផា។"
+  },
+  {
+    "id": "S28_Groom_01",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "style": "Earnest, devoted young Cambodian groom making a promise",
+    "text": "បងបានសន្យាជាមួយម៉ាក់អូនហើយ ថាបងនឹងមើលថែអូនជារៀងរាល់ថ្ងៃ មិនថាមានរឿងអ្វីកើតឡើងឡើយ។"
+  },
+  {
+    "id": "S28_Bride_02",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "style": "Lighthearted, smiling young Cambodian bride joking playfully",
+    "text": "បងនិយាយម៉ឺងម៉ាត់ពេកហើយវណ្ណា។ មើលគ្រឿងមាសទាំងអស់នេះទៅ អូនស្ទើរតែកម្រើកស្មាមិនរួចហើយ!"
+  },
+  {
+    "id": "S28_Groom_03",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "style": "Playful, cheerful young Cambodian groom laughing lightly",
+    "text": "ហេ បងមិនបានរអ៊ូសូម្បីមួយម៉ាត់ផង ពេលពាក់អាវសូត្រធ្ងន់នេះកណ្តាលថ្ងៃក្តៅ!"
+  },
+  {
+    "id": "S29_Bride_01",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "style": "Dreamy, happy young Cambodian bride",
+    "text": "ទោះយ៉ាងណា... ថ្ងៃនេះអ្វីៗហាក់ដូចជាសុបិន្តអ៊ីចឹង។ អ្នកភូមិទាំងមូលមកជូនពរយើង។"
+  },
+  {
+    "id": "S29_Groom_02",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "style": "Soft, deeply loving young Cambodian groom",
+    "text": "វាមិនមែនជាសុបិន្តទៀតទេបុប្ផា។ ឥឡូវអូនជាភរិយារបស់បងពិតប្រាកដហើយ។"
+  },
+  {
+    "id": "S29_Bride_03",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "style": "Alert, warm young Cambodian bride hearing a knock",
+    "text": "ឈប់សិន មានអ្នកគោះទ្វារខាងក្រៅ។ ប្រហែលជាម៉ាក់ហើយ!"
+  },
+  {
+    "id": "S30_Mother_01",
+    "scene": "BridalRoom",
+    "speaker": "Mother",
+    "style": "Warm, playful Cambodian mother walking into bedroom smiling",
+    "text": "កូនទាំងពីរនៅលាក់ខ្លួនក្នុងបន្ទប់នេះទៀតឬ?"
+  },
+  {
+    "id": "S31_Mother_01",
+    "scene": "BridalRoom",
+    "speaker": "Mother",
+    "style": "Joyful, affectionate Cambodian mother talking to bride and groom",
+    "text": "ថ្ងៃនេះកូនទាំងពីរល្អឥតខ្ចោះណាស់។ ភ្ញៀវគ្រប់គ្នាសរសើរមិនដាច់ពីមាត់ទេ!"
+  },
+  {
+    "id": "S31_Mother_02",
+    "scene": "BridalRoom",
+    "speaker": "Mother",
+    "style": "Warm, encouraging Cambodian mother",
+    "text": "ប្រញាប់ដូរសម្លៀកបំពាក់ឱ្យស្រួលខ្លួនទៅកូន រួចចុះមករាំរាំវង់លេងជាមួយភ្ញៀវណា!"
+  },
+  {
+    "id": "S31_Couple_03",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "style": "Cheerful, warm young Cambodian bride agreeing happily",
+    "text": "ចាសម៉ាក់! ពួកកូននឹងដូរខោអាវ រួចចុះទៅភ្លាម!"
+  },
+  {
+    "id": "S31_Mother_04",
+    "scene": "BridalRoom",
+    "speaker": "Mother",
+    "style": "Smiling, loving Cambodian mother heading back to party",
+    "text": "ល្អណាស់កូន។ ម៉ាក់ចុះទៅចាំខាងក្រោមជាមួយមីងស្រីមុំសិនណា កុំយូរពេក!"
+  },
+  {
+    "id": "S32_Couple_01",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "style": "Happy, amused young Cambodian groom chuckling softly",
+    "text": "ហាហា ឮម៉ាក់និយាយទេ? បើពួកយើងមិនប្រញាប់ចុះទៅទេ គាត់ច្បាស់ជាឡើងមកទាញដៃយើងហើយ!"
+  },
+  {
+    "id": "S32_Couple_02",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "style": "Radiant, laughing young Cambodian bride",
+    "text": "ហិហិ តោះ ប្រញាប់ដូរសម្លៀកបំពាក់ទៅ... យប់នេះជាយប់របស់យើងហើយវណ្ណា!"
+  },
+  {
+    "id": "S33_Friend_01",
+    "scene": "NightParty",
+    "speaker": "Guest",
+    "style": "Warm, lively Cambodian middle-aged auntie praising her friend's wedding",
+    "text": "បងស្រីអើយ ពិធីមង្គលការនេះអស្ចារ្យណាស់! បុប្ផាស្អាតដូចទេពអប្សរ ហើយវណ្ណាក៏សុភាពរាបសារណាស់!"
+  },
+  {
+    "id": "S33_Mother_02",
+    "scene": "NightParty",
+    "speaker": "Mother",
+    "style": "Proud, joyful Cambodian mother chatting warmly at wedding party",
+    "text": "អរគុណណាស់ស្រីមុំ! ឃើញកូនទាំងពីរញញឹមពេញមួយថ្ងៃបែបនេះ ខ្ញុំរំភើបចិត្តស្ទើរតែស្រក់ទឹកភ្នែក។"
+  },
+  {
+    "id": "S33_Friend_03",
+    "scene": "NightParty",
+    "speaker": "Guest",
+    "style": "Happy, warm Cambodian auntie",
+    "text": "កូនទាំងពីរពិតជាសមគ្នាខ្លាំងណាស់។ ពួកគេនឹងមានជីវិតដ៏មានសុភមង្គល!"
+  },
+  {
+    "id": "S34_Guest_01",
+    "scene": "NightParty",
+    "speaker": "Guest",
+    "style": "Energetic, festive Cambodian wedding guest calling out over music",
+    "text": "បងស្រី! មីងស្រីមុំ! កុំឈរនៅត្រង់នោះអី មករាំរាំវង់ជាមួយពួកយើងមក!"
+  },
+  {
+    "id": "S34_Friend_02",
+    "scene": "NightParty",
+    "speaker": "Guest",
+    "style": "Cheerful, laughing Cambodian auntie nudging Mother",
+    "text": "ហាហា ឮគេហៅពួកយើងទេ! តោះបងស្រី ទៅរាំលេង!"
+  },
+  {
+    "id": "S34_Mother_03",
+    "scene": "NightParty",
+    "speaker": "Mother",
+    "style": "Happy, festive Cambodian mother",
+    "text": "ចាស ចាស ទៅហើយៗ! ទុកកន្លែងឱ្យពួកខ្ញុំផង!"
+  },
+  {
+    "id": "S36_FriendAlert_01",
+    "scene": "ForestHorror",
+    "speaker": "Guest",
+    "style": "Suddenly shocked, alarmed Cambodian woman shouting urgently pointing at the house",
+    "cfg_value": 2.3,
+    "inference_timesteps": 12,
+    "text": "ឈប់សិន បងស្រី! កូនស្រីបងកើតអ្វីហ្នឹង?! មើលទៅផ្ទះមើល៍!"
+  },
+  {
+    "id": "S37_GroomChase_01",
+    "scene": "ForestHorror",
+    "speaker": "Groom",
+    "style": "Panicked, desperate young Cambodian man shouting while running after his wife",
+    "cfg_value": 2.3,
+    "inference_timesteps": 12,
+    "text": "បុប្ផា! ឈប់សិន! អូនចង់រត់ទៅណា?!"
+  },
+  {
+    "id": "S37_MotherScream_02",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "style": "Terrified, frantic Cambodian mother screaming at the top of her lungs in shock",
+    "cfg_value": 2.4,
+    "inference_timesteps": 12,
+    "text": "កូនទាំងពីរធ្វើអ្វីហ្នឹង?! បុប្ផា! វណ្ណា!"
+  },
+  {
+    "id": "S38_MotherRun_01",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "style": "Breathless, panicked Cambodian mother shouting while sprinting at full speed",
+    "cfg_value": 2.3,
+    "inference_timesteps": 12,
+    "text": "បុប្ផា! វណ្ណា! ចាំម៉ាក់ផង! ឈប់រត់ទៅកូន!"
+  },
+  {
+    "id": "S39_MotherForest_01",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "style": "Horrified, desperate Cambodian mother screaming toward the dark forest",
+    "cfg_value": 2.4,
+    "inference_timesteps": 12,
+    "text": "ទេ! កុំរត់ចូលក្នុងព្រៃ!"
+  },
+  {
+    "id": "S39_MotherForest_02",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "style": "Frantic, crying Cambodian mother calling villagers for help",
+    "cfg_value": 2.4,
+    "inference_timesteps": 12,
+    "text": "ជួយផងអ្នកទាំងអស់គ្នា! ពួកគេរត់ចូលទៅក្នុងព្រៃបាត់ហើយ!"
+  },
+  {
+    "id": "S40_MotherSearch_01",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "style": "Trembling, tearful Cambodian mother calling into the dark midnight jungle",
+    "cfg_value": 2.2,
+    "inference_timesteps": 12,
+    "text": "បុប្ផា! វណ្ណា! កូននៅឯណា?! ឆ្លើយម៉ាក់ផងកូន!"
+  },
+  {
+    "id": "S40_VillagerSearch_02",
+    "scene": "ForestHorror",
+    "speaker": "Guest",
+    "style": "Urgent, tense Cambodian villager shouting across dark forest with flashlight",
+    "cfg_value": 2.2,
+    "inference_timesteps": 12,
+    "text": "បំបែកគ្នាដើររកកណ្តាលព្រៃ! បំភ្លឺពិលរកឱ្យសព្វកន្លែង!"
+  },
+  {
+    "id": "S40_MotherSearch_03",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "style": "Broken, whispered desperate Cambodian mother calling into darkness",
+    "cfg_value": 2.2,
+    "inference_timesteps": 12,
+    "text": "បុប្ផាកូនសម្លាញ់... សូមមេត្តាឆ្លើយម៉ាក់ផង..."
+  }
+]

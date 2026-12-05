@@ -34,12 +34,12 @@ Material:
     - _FlashBoost: 0
     - _FocusDist: 12
     - _FocusRange: 8
-    - _Horror: 0
-    - _MistStrength: 0.07999997
+    - _Horror: 1
+    - _MistStrength: 0.15999994
     - _WarmthShift: 0
     m_Colors:
-    - _MistColor: {r: 0.115, g: 0.138, b: 0.18399999, a: 1.15}
-    - _MoonGlowColor: {r: 0.55, g: 0.58, b: 0.52, a: 1}
-    - _MoonScreenPos: {r: -0.3, g: 1.15, b: 0.40556934, a: 0}
+    - _MistColor: {r: 0.085, g: 0.165, b: 0.205, a: 1}
+    - _MoonGlowColor: {r: 0.36, g: 0.64, b: 0.74, a: 1}
+    - _MoonScreenPos: {r: 0.5136372, g: 1.15, b: 0.78285104, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -146,13 +146,23 @@ namespace ThatNight.ChapterOne
                 Quaternion startR = cam.transform.rotation;
                 Vector3 approachStand = new Vector3(-4.95f, 23.70f + ForestExploration.StandingEyeHeight, 23.62f);
 
-                const float sitDur = 1.65f;
+                const float sitDur = 1.75f;
                 for (float t = 0f; t < sitDur; t += Time.deltaTime)
                 {
                     float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / sitDur));
-                    Vector3 curP = u < 0.55f
-                        ? Vector3.Lerp(startP, approachStand, u / 0.55f)
-                        : Vector3.Lerp(approachStand, seatPos, (u - 0.55f) / 0.45f);
+                    Vector3 curP;
+                    if (u < 0.55f)
+                    {
+                        float wu = u / 0.55f;
+                        curP = Vector3.Lerp(startP, approachStand, wu);
+                        curP.y += Mathf.Sin(wu * Mathf.PI * 3f) * 0.016f; // Natural human steps approaching chair
+                    }
+                    else
+                    {
+                        float su = (u - 0.55f) / 0.45f;
+                        curP = Vector3.Lerp(approachStand, seatPos, Mathf.SmoothStep(0f, 1f, su));
+                        curP.y -= Mathf.Sin(su * Mathf.PI) * 0.025f; // Natural seated cushion settle dip!
+                    }
                     Quaternion curR = Quaternion.Slerp(startR, mirrorRot, u);
 
                     if (explorer != null)
@@ -227,8 +237,11 @@ namespace ThatNight.ChapterOne
             objective = "Talking with Mother at the dressing table";
             if (narrative) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene05_PreparationLines());
 
-            // 5. Launch the Full Traditional Khmer Wedding Opening Cinematic (Morning 6:00 AM -> Evening 10:00 PM
-            //    -> Romvong Dance -> Front of House Jump -> Groom Screams & Chases into Forest -> Top-Down Village Forest Search!)
+            // 5. Seamless golden-dawn fade bridge directly into the Full Opening Wedding & Disappearance Cinematic!
+            objective = "";
+            LockPlayer();
+            yield return FadeToBlack(1.05f);
+            yield return new WaitForSeconds(0.35f);
             yield return PlayFullKhmerWeddingOpeningCinematic();
         }
     }

@@ -79,9 +79,10 @@ namespace ThatNight.ChapterOne
         public bool showIntroMenu = true;
         public bool menuTransitioning = false;
 
-        [Header("Quick Preview")]
+        [Header("Quick Preview & Flexible Opening Config")]
         [Tooltip("Tick this (or press F6 anytime in Play Mode) to jump straight into the Full Khmer Wedding Opening Cinematic.")]
         public bool previewWeddingCinematicOnly = false;
+        public ThatNight.ChapterOne.Cinematic.OpeningFlowConfig openingConfig = ThatNight.ChapterOne.Cinematic.OpeningFlowConfig.Default();
 
         float fade;
         float shake;

@@ -21,17 +21,23 @@ namespace ThatNight.ChapterOne
         }
 
         /// <summary>
-        /// Launches the modular 5-act AAA Khmer Wedding Opening Cinematic immediately after
+        /// Launches the flexible, modular AAA Khmer Wedding Opening Cinematic immediately after
         /// Bopha finishes her makeup conversation with Mother (also previewable via F6 in Play Mode).
         /// </summary>
-        IEnumerator PlayFullKhmerWeddingOpeningCinematic(bool captureReviewFrames = false, string captureDir = null)
+        IEnumerator PlayFullKhmerWeddingOpeningCinematic(
+            bool captureReviewFrames = false,
+            string captureDir = null,
+            OpeningStartAct? startActOverride = null)
         {
+            var cfg = openingConfig;
+            if (cfg.cameraMotionScale <= 0.01f) cfg = OpeningFlowConfig.Default();
+            if (startActOverride.HasValue) cfg.startAct = startActOverride.Value;
             var orchestrator = new WeddingCinematicOrchestrator();
-            yield return orchestrator.RunFullOpeningCinematic(this, captureReviewFrames, captureDir);
+            yield return orchestrator.RunFullOpeningCinematic(this, cfg, captureReviewFrames, captureDir);
         }
 
-        /// <summary>Runs the full opening cinematic in fast visual-review capture mode, saving PNG frames for every shot.</summary>
-        public void RunWeddingCinematicVisualReviewCapture(string outputDir = null)
+        /// <summary>Runs the opening cinematic in fast visual-review capture mode, saving PNG frames for every shot.</summary>
+        public void RunWeddingCinematicVisualReviewCapture(string outputDir = null, OpeningStartAct startAct = OpeningStartAct.AllActs)
         {
             StopAllCoroutines();
             menuTourCoroutine = null;
@@ -48,12 +54,12 @@ namespace ThatNight.ChapterOne
             string dir = string.IsNullOrEmpty(outputDir)
                 ? Path.Combine(Path.GetDirectoryName(Application.dataPath), "Captures", "WeddingCinematicReview")
                 : outputDir;
-            StartCoroutine(RunCaptureThenLog(dir));
+            StartCoroutine(RunCaptureThenLog(dir, startAct));
         }
 
-        IEnumerator RunCaptureThenLog(string dir)
+        IEnumerator RunCaptureThenLog(string dir, OpeningStartAct startAct)
         {
-            yield return PlayFullKhmerWeddingOpeningCinematic(captureReviewFrames: true, captureDir: dir);
+            yield return PlayFullKhmerWeddingOpeningCinematic(captureReviewFrames: true, captureDir: dir, startActOverride: startAct);
             Debug.Log($"WEDDING_CINEMATIC_CAPTURE_COMPLETE dir={dir}");
         }
 

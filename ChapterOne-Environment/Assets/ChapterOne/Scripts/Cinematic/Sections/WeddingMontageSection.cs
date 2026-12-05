@@ -43,10 +43,12 @@ namespace ThatNight.ChapterOne.Cinematic
             new(13.70f, 21.00f, -4.50f),
         };
 
-        // Fast snappy Clayface-style black fades paired with calm, slow cinema camera & character speeds!
-        const float BeatBlack = 0.08f;
-        const float BeatFadeIn = 0.12f;
-        const float BeatFadeOut = 0.12f;
+        // Sharp horror-flashback memory snaps paired with calm golden-morning anchor walks!
+        const float BeatBlack = 0.11f;
+        const float BeatFadeIn = 0.16f;
+        const float BeatFadeOut = 0.10f;
+        const float FlashbackFadeIn = 0.14f;
+        const float FlashbackFadeOut = 0.11f;
 
         public IEnumerator Play(WeddingCinematicContext ctx)
         {
@@ -74,7 +76,7 @@ namespace ThatNight.ChapterOne.Cinematic
             indoorKeyGo.SetActive(false);
 
             // =====================================================================
-            // EVENT 1 — SIEN DOAN TAA (ANCESTOR CEREMONY INSIDE STILT HOUSE)
+            // EVENT 1 — SIEN DOAN TAA (HORROR-FLASHBACK MEMORY INSIDE STILT HOUSE)
             // =====================================================================
             yield return ctx.BlackBeat(BeatBlack, () =>
             {
@@ -83,8 +85,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 ctx.Light.ApplyLateMorning();
                 ctx.Audio.PlayPhlengKar(0.36f);
                 ctx.Audio.DuckAmbience(0.08f);
-                ctx.SetBanner("7:15 AM  ·  MORNING CEREMONY", "SIEN DOAN TAA — Honoring Ancestors",
-                    "Kneeling before the family altar, Bopha and Vanna honor their ancestors with an upright Sompeah.");
+                ctx.Audio.PlayFlashbackPulse(0.22f);
+                ctx.SetBanner("", "Sien Doan Taa", "");
 
                 indoorKeyGo.SetActive(true);
                 indoorKeyGo.transform.position = new Vector3(-1.35f, 25.65f, 19.85f);
@@ -114,15 +116,17 @@ namespace ThatNight.ChapterOne.Cinematic
                     cast.Mother.emotion = KhmerEmotion.Reverent;
                     cast.Mother.transform.SetPositionAndRotation(houseCenter + right * 0.65f - toAltar.normalized * 0.95f, faceAltar);
                 }
+                // Cleanly stagger seated guests around Mother (+0.65m) so nobody's head overlaps behind her!
+                float[] sienGuestLat = { -1.65f, -0.60f, 1.48f, 2.38f };
                 for (int i = 0; i < cast.CoreGuests.Count; i++)
                 {
-                    bool show = i < 4;
+                    bool show = i < sienGuestLat.Length;
                     cast.CoreGuests[i].gameObject.SetActive(show);
                     if (!show) continue;
-                    cast.CoreGuests[i].mode = KhmerAnimMode.KneelSampeah;
+                    cast.CoreGuests[i].mode = KhmerAnimMode.SeatedFloorNormal;
                     cast.CoreGuests[i].emotion = KhmerEmotion.Reverent;
-                    float lat = -1.35f + i * 0.90f;
-                    Vector3 ep = houseCenter + right * lat - toAltar.normalized * 1.90f; ep.y = 23.70f;
+                    float lat = sienGuestLat[i];
+                    Vector3 ep = houseCenter + right * lat - toAltar.normalized * 1.95f; ep.y = 23.70f;
                     cast.CoreGuests[i].transform.SetPositionAndRotation(ep, faceAltar);
                 }
             });
@@ -138,7 +142,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(s8P0, s8P1, s8P2, e);
                 cam.SetLensTrack(Mathf.Lerp(36f, 39f, e), eye, s8Look, focusRange: 2.5f, bokehStrength: 0.34f);
                 cam.SetCinemaPose(eye, s8Look, Time.time, swayAmp: 0.004f, rollAmp: 0.09f);
-            }, fadeInDur: BeatFadeIn, fadeOutDur: BeatFadeOut);
+            }, fadeInDur: FlashbackFadeIn, fadeOutDur: FlashbackFadeOut, horrorFlashback: true);
             indoorKeyGo.SetActive(false);
 
             // =====================================================================
@@ -176,8 +180,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 ctx.Light.ApplyLateMorning();
                 ctx.Audio.PlayPhlengKar(0.38f);
                 ctx.Audio.PlayCrowdAmbience(0.16f);
-                ctx.SetBanner("8:15 AM  ·  MORNING CEREMONY", "GAAT SAH — Hair-Cutting Blessing",
-                    "Flanked by six attendants on the ceremony stage, Mother and elders bless Bopha and Vanna with golden scissors and comb.");
+                ctx.Audio.PlayFlashbackPulse(0.22f);
+                ctx.SetBanner("", "Gaat Sah", "");
 
                 Vector3 groomChairPos = new(12.62f, 21.30f, 2.02f);
                 Vector3 brideChairPos = new(13.78f, 21.38f, 2.02f);
@@ -252,7 +256,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(s10P0, s10P1, s10P2, e);
                 cam.SetLensTrack(Mathf.Lerp(41f, 44f, e), eye, s10Look, focusRange: 3.6f, bokehStrength: 0.30f);
                 cam.SetCinemaPose(eye, s10Look, Time.time, swayAmp: 0.004f, rollAmp: 0.09f);
-            }, fadeInDur: BeatFadeIn, fadeOutDur: BeatFadeOut);
+            }, fadeInDur: FlashbackFadeIn, fadeOutDur: FlashbackFadeOut, horrorFlashback: true);
             foreach (var tool in gaatSahTools) if (tool) tool.SetActive(false);
 
             // =====================================================================
@@ -284,8 +288,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 cast.ClearAllLookTargets();
                 cast.ClearAllHandHolds();
                 ctx.Light.ApplyLateMorning();
-                ctx.SetBanner("9:45 AM  ·  MORNING CEREMONY", "TRADITIONAL TEA CEREMONY",
-                    "Bopha and Vanna serve ceremonial tea to Mother and elders inside the family home.");
+                ctx.Audio.PlayFlashbackPulse(0.22f);
+                ctx.SetBanner("", "Tea Ceremony", "");
 
                 indoorKeyGo.SetActive(true);
                 indoorKeyGo.transform.position = new Vector3(-1.35f, 25.65f, 19.60f);
@@ -312,7 +316,7 @@ namespace ThatNight.ChapterOne.Cinematic
                     cast.Mother.emotion = KhmerEmotion.Joyful;
                     cast.Mother.transform.SetPositionAndRotation(houseCenter + new Vector3(-0.10f, 0f, -1.10f), Quaternion.Euler(0f, 5f, 0f));
                 }
-                cast.PlaceCoreGuestsInIndoorCircle(houseCenter, floorY: 23.70f, radius: 2.35f, startDeg: -160f, endDeg: -20f, KhmerAnimMode.KneelSampeah, maxCount: 6);
+                cast.PlaceCoreGuestsInIndoorCircle(houseCenter, floorY: 23.70f, radius: 2.35f, startDeg: -160f, endDeg: -20f, KhmerAnimMode.SeatedFloorNormal, maxCount: 6);
             });
 
             // Clean elevated 3/4 side-over-shoulder arc (slow calm slide!)
@@ -326,7 +330,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(s12P0, s12P1, s12P2, e);
                 cam.SetLensTrack(46f, eye, s12Look, focusRange: 2.2f, bokehStrength: 0.38f);
                 cam.SetCinemaPose(eye, s12Look, Time.time, swayAmp: 0.004f, rollAmp: 0.09f);
-            }, fadeInDur: BeatFadeIn, fadeOutDur: BeatFadeOut);
+            }, fadeInDur: FlashbackFadeIn, fadeOutDur: FlashbackFadeOut, horrorFlashback: true);
             if (teaSet) teaSet.SetActive(false);
             indoorKeyGo.SetActive(false);
 
@@ -360,8 +364,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 cast.ClearAllLookTargets();
                 cast.ClearAllHandHolds();
                 ctx.Light.ApplyAfternoon();
-                ctx.SetBanner("1:30 PM  ·  AFTERNOON CEREMONY", "BONGVIL POPIL — Passing the Sacred Flame",
-                    "Seated elders pass the glowing brass Popil flame clockwise around Bopha and Vanna.");
+                ctx.Audio.PlayFlashbackPulse(0.22f);
+                ctx.SetBanner("", "Bongvil Popil", "");
 
                 indoorKeyGo.SetActive(true);
                 indoorKey.intensity = 0.45f; // Soft candlelight ambiance so golden silk & faces never blow out!
@@ -399,7 +403,8 @@ namespace ThatNight.ChapterOne.Cinematic
                     bool show = i < popilCircleAngs.Length;
                     cast.CoreGuests[i].gameObject.SetActive(show);
                     if (!show) continue;
-                    cast.CoreGuests[i].mode = KhmerAnimMode.PopilPass;
+                    // Front elder passes the Popil candle; other relatives sit calmly & respectfully watching!
+                    cast.CoreGuests[i].mode = (i == 0) ? KhmerAnimMode.PopilPass : KhmerAnimMode.SeatedFloorNormal;
                     cast.CoreGuests[i].emotion = KhmerEmotion.Reverent;
                     Vector3 dir = Quaternion.Euler(0f, popilCircleAngs[i], 0f) * senOut;
                     Vector3 ep = senChangDaiPos + dir * 2.50f; ep.y = 23.70f;
@@ -424,7 +429,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 Vector3 look = senChangDaiPos + Vector3.up * 0.85f;
                 cam.SetLensTrack(34f, eye, look, focusRange: 3.4f, bokehStrength: 0.28f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
-            }, fadeInDur: BeatFadeIn, fadeOutDur: BeatFadeOut);
+            }, fadeInDur: FlashbackFadeIn, fadeOutDur: FlashbackFadeOut, horrorFlashback: true);
             if (popilFlame) popilFlame.SetActive(false);
             indoorKey.intensity = 1.05f;
             indoorKeyGo.SetActive(false);
@@ -461,54 +466,67 @@ namespace ThatNight.ChapterOne.Cinematic
             // =====================================================================
             GameObject chongDaiBowl = null;
             GameObject chongDaiPillows = null;
+            Vector3 cdBrideSeatPos   = senChangDaiPos + senFwd * 0.24f + senRight * 0.48f; cdBrideSeatPos.y = 23.70f;
+            Vector3 cdGroomSeatPos   = senChangDaiPos + senFwd * 0.24f - senRight * 0.48f; cdGroomSeatPos.y = 23.70f;
+            Vector3 cdBridePillowPos = cdBrideSeatPos + senOut * 0.27f;
+            Vector3 cdGroomPillowPos = cdGroomSeatPos + senOut * 0.27f;
+            Vector3 brideLeftPillowWrist  = cdBridePillowPos + Vector3.up * 0.440f - senRight * 0.062f;
+            Vector3 brideRightPillowWrist = cdBridePillowPos + Vector3.up * 0.440f + senRight * 0.062f;
+            Vector3 groomLeftPillowWrist  = cdGroomPillowPos + Vector3.up * 0.440f - senRight * 0.064f;
+            Vector3 groomRightPillowWrist = cdGroomPillowPos + Vector3.up * 0.440f + senRight * 0.064f;
+            KhmerHumanAnimator chongDaiElder = (cast.CoreGuests.Count > 1) ? cast.CoreGuests[1] : null;
+
             yield return ctx.BlackBeat(BeatBlack, () =>
             {
                 cast.ClearAllLookTargets();
                 cast.ClearAllHandHolds();
                 ctx.Light.ApplyAfternoon();
-                ctx.SetBanner("2:30 PM  ·  AFTERNOON CEREMONY", "CHONG DAI — Sacred Wrist-Tying",
-                    "Kneeling beside Bopha and Vanna at the pillows, Mother and Elder tie crimson blessing threads onto their wrists.");
+                ctx.Audio.PlayFlashbackPulse(0.22f);
+                ctx.SetBanner("", "Chong Dai", "");
 
                 indoorKeyGo.SetActive(true);
                 indoorKey.intensity = 1.0f;
                 indoorKeyGo.transform.position = senChangDaiPos + senOut * 1.35f + Vector3.up * 2.15f;
 
                 Quaternion faceRoom = Quaternion.LookRotation(senOut);
-                Vector3 brideSeatPos = senChangDaiPos + senFwd * 0.28f + senRight * 0.48f; brideSeatPos.y = 23.70f;
-                Vector3 groomSeatPos = senChangDaiPos + senFwd * 0.28f - senRight * 0.48f; groomSeatPos.y = 23.70f;
-                Vector3 bridePillowPos = brideSeatPos + senOut * 0.34f;
-                Vector3 groomPillowPos = groomSeatPos + senOut * 0.34f;
-
                 if (cast.Bride)
                 {
                     cast.Bride.gameObject.SetActive(true);
                     cast.Bride.mode = KhmerAnimMode.ChongDaiReceive;
                     cast.Bride.emotion = KhmerEmotion.Joyful;
-                    cast.Bride.lookWorldPos = bridePillowPos + Vector3.up * 0.35f;
-                    cast.Bride.transform.SetPositionAndRotation(brideSeatPos, faceRoom);
+                    cast.Bride.lookWorldPos = cdBridePillowPos + Vector3.up * 0.44f;
+                    // Both open palms physically resting directly ON TOP OF the crimson bolster pillow in front of her!
+                    cast.Bride.holdLeftHandWorldPos  = brideLeftPillowWrist;
+                    cast.Bride.holdRightHandWorldPos = brideRightPillowWrist;
+                    cast.Bride.transform.SetPositionAndRotation(cdBrideSeatPos, faceRoom);
                 }
                 if (cast.Groom)
                 {
                     cast.Groom.gameObject.SetActive(true);
                     cast.Groom.mode = KhmerAnimMode.ChongDaiReceive;
                     cast.Groom.emotion = KhmerEmotion.Joyful;
-                    cast.Groom.lookWorldPos = groomPillowPos + Vector3.up * 0.35f;
-                    cast.Groom.transform.SetPositionAndRotation(groomSeatPos, faceRoom);
+                    cast.Groom.lookWorldPos = cdGroomPillowPos + Vector3.up * 0.44f;
+                    // Both open palms physically resting directly ON TOP OF the crimson bolster pillow in front of him!
+                    cast.Groom.holdLeftHandWorldPos  = groomLeftPillowWrist;
+                    cast.Groom.holdRightHandWorldPos = groomRightPillowWrist;
+                    cast.Groom.transform.SetPositionAndRotation(cdGroomSeatPos, faceRoom);
                 }
 
                 // Ornate gold-and-crimson Chong Dai wrist-tying bolster pillows + visible crimson silk threads + silver bowl!
-                chongDaiPillows = props.CreateChongDaiWristPillowsAndThreads(bridePillowPos, groomPillowPos, faceRoom);
+                chongDaiPillows = props.CreateChongDaiWristPillowsAndThreads(cdBridePillowPos, cdGroomPillowPos, faceRoom);
                 chongDaiBowl    = props.CreateChongDaiBowl(senChangDaiPos + senOut * 0.56f + Vector3.up * 0.01f);
 
-                // WOMAN (Mother) kneeling on the floor RIGHT BESIDE BRIDE tying her crimson wrist thread!
+                // WOMAN (Mother) kneeling on the floor RIGHT BESIDE BRIDE tying the crimson thread directly over Bride's wrist!
                 if (cast.Mother)
                 {
                     cast.Mother.gameObject.SetActive(true);
                     cast.Mother.mode = KhmerAnimMode.WristTieBless;
                     cast.Mother.emotion = KhmerEmotion.Joyful;
-                    Vector3 mp = bridePillowPos + senRight * 0.50f + senOut * 0.10f; mp.y = 23.70f;
-                    Vector3 toWr = bridePillowPos - mp; toWr.y = 0f;
-                    cast.Mother.lookWorldPos = bridePillowPos + Vector3.up * 0.44f;
+                    Vector3 mp = cdBridePillowPos + senRight * 0.48f + senOut * 0.12f; mp.y = 23.70f;
+                    Vector3 toWr = cdBridePillowPos - mp; toWr.y = 0f;
+                    cast.Mother.lookWorldPos = brideRightPillowWrist;
+                    cast.Mother.holdLeftHandWorldPos  = brideRightPillowWrist + Vector3.up * 0.036f - senOut * 0.028f;
+                    cast.Mother.holdRightHandWorldPos = brideRightPillowWrist + Vector3.up * 0.042f + senOut * 0.028f;
                     cast.Mother.transform.SetPositionAndRotation(mp, Quaternion.LookRotation(toWr.normalized));
                 }
 
@@ -525,15 +543,17 @@ namespace ThatNight.ChapterOne.Cinematic
                         g.gameObject.SetActive(true);
                         g.mode = KhmerAnimMode.WristTieBless;
                         g.emotion = KhmerEmotion.Joyful;
-                        Vector3 ep = groomPillowPos - senRight * 0.50f + senOut * 0.10f; ep.y = 23.70f;
-                        Vector3 toWr = groomPillowPos - ep; toWr.y = 0f;
-                        g.lookWorldPos = groomPillowPos + Vector3.up * 0.44f;
+                        Vector3 ep = cdGroomPillowPos - senRight * 0.48f + senOut * 0.12f; ep.y = 23.70f;
+                        Vector3 toWr = cdGroomPillowPos - ep; toWr.y = 0f;
+                        g.lookWorldPos = groomLeftPillowWrist;
+                        g.holdLeftHandWorldPos  = groomLeftPillowWrist + Vector3.up * 0.036f + senOut * 0.028f;
+                        g.holdRightHandWorldPos = groomLeftPillowWrist + Vector3.up * 0.042f - senOut * 0.028f;
                         g.transform.SetPositionAndRotation(ep, Quaternion.LookRotation(toWr.normalized));
                     }
                     else if (circleSlot < outerCircleAngs.Length)
                     {
                         g.gameObject.SetActive(true);
-                        g.mode = KhmerAnimMode.KneelSampeah;
+                        g.mode = KhmerAnimMode.SeatedFloorNormal;
                         g.emotion = KhmerEmotion.Joyful;
                         Vector3 dir = Quaternion.Euler(0f, outerCircleAngs[circleSlot++], 0f) * senOut;
                         Vector3 gp = senChangDaiPos + dir * 2.65f; gp.y = 23.70f;
@@ -548,18 +568,33 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
             });
 
-            // Clean unobstructed elevated 3/4 front arc (slow calm camera movement!)
-            Vector3 s16P0 = senChangDaiPos + senOut * 2.80f + senRight * 0.55f + Vector3.up * 1.58f;
-            Vector3 s16P1 = senChangDaiPos + senOut * 2.86f + Vector3.up * 1.60f;
-            Vector3 s16P2 = senChangDaiPos + senOut * 2.76f - senRight * 0.55f + Vector3.up * 1.58f;
-            Vector3 s16Look = senChangDaiPos + senOut * 0.18f + Vector3.up * 0.68f;
+            // Clean unobstructed elevated 3/4 front arc clearly showcasing hands resting on pillows & wrists being tied!
+            Vector3 s16P0 = senChangDaiPos + senOut * 2.68f + senRight * 0.52f + Vector3.up * 1.54f;
+            Vector3 s16P1 = senChangDaiPos + senOut * 2.74f + Vector3.up * 1.56f;
+            Vector3 s16P2 = senChangDaiPos + senOut * 2.64f - senRight * 0.52f + Vector3.up * 1.54f;
+            Vector3 s16Look = senChangDaiPos + senOut * 0.22f + Vector3.up * 0.62f;
             yield return ctx.RunShot("S16_Event_ChongDai", 3.8f, (u, dt) =>
             {
+                // Gentle live crimson-thread knotting motion directly over Bride & Groom's pillow-supported wrists!
+                float knot = Mathf.Sin(Time.time * 3.0f);
+                float knotCos = Mathf.Cos(Time.time * 3.0f);
+                if (cast.Mother)
+                {
+                    cast.Mother.holdLeftHandWorldPos  = brideRightPillowWrist + Vector3.up * (0.036f + knot * 0.008f) - senOut * (0.026f + knotCos * 0.010f);
+                    cast.Mother.holdRightHandWorldPos = brideRightPillowWrist + Vector3.up * (0.042f - knot * 0.008f) + senOut * (0.026f + knotCos * 0.012f);
+                }
+                if (chongDaiElder)
+                {
+                    chongDaiElder.holdLeftHandWorldPos  = groomLeftPillowWrist + Vector3.up * (0.036f - knot * 0.008f) + senOut * (0.026f + knotCos * 0.010f);
+                    chongDaiElder.holdRightHandWorldPos = groomLeftPillowWrist + Vector3.up * (0.042f + knot * 0.008f) - senOut * (0.026f + knotCos * 0.012f);
+                }
+
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(s16P0, s16P1, s16P2, e);
                 cam.SetLensTrack(Mathf.Lerp(37f, 40f, e), eye, s16Look, focusRange: 2.8f, bokehStrength: 0.30f);
                 cam.SetCinemaPose(eye, s16Look, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
-            }, fadeInDur: BeatFadeIn, fadeOutDur: BeatFadeOut);
+            }, fadeInDur: FlashbackFadeIn, fadeOutDur: FlashbackFadeOut, horrorFlashback: true);
+            cast.ClearAllHandHolds();
             if (chongDaiBowl) chongDaiBowl.SetActive(false);
             if (chongDaiPillows) chongDaiPillows.SetActive(false);
             indoorKeyGo.SetActive(false);
@@ -586,16 +621,21 @@ namespace ThatNight.ChapterOne.Cinematic
             }, fadeInDur: BeatFadeIn, fadeOutDur: BeatFadeOut);
 
             // =====================================================================
-            // EVENT 6 — PKA SLA FLOWER SHOWER (EVERYONE SEATED ON FLOOR IN WIDE RESPECTFUL CIRCLE!)
+            // EVENT 6 — PKA SLA -> BACH PKA FLOWER SHOWER
+            // Family sits calmly & normally first (SeatedFloorNormal, NO action),
+            // then at Bach Pka ALL seated guests joyfully throw Pka Sla blossoms toward Bride & Groom!
             // =====================================================================
             GameObject petalShower = null;
+            GameObject bachPkaThrowBurst = null;
+            var pkaThrowerRoots = new System.Collections.Generic.List<Transform>(6);
+            bool bachPkaTriggered = false;
             yield return ctx.BlackBeat(BeatBlack, () =>
             {
                 cast.ClearAllLookTargets();
                 cast.ClearAllHandHolds();
                 ctx.Light.ApplyGoldenHour();
-                ctx.SetBanner("3:30 PM  ·  AFTERNOON CEREMONY", "PKA SLA — Ceremonial Flower Shower",
-                    "Seated in a joyful circle around the couple, family showers golden-white Pka Sla blossoms over Bopha and Vanna.");
+                ctx.Audio.PlayFlashbackPulse(0.22f);
+                ctx.SetBanner("", "Pka Sla", "");
 
                 indoorKeyGo.SetActive(true);
                 indoorKey.intensity = 0.95f;
@@ -618,14 +658,15 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
                 if (cast.Mother)
                 {
-                    // Mother seated gracefully down on the wooden floor in the wide circle (radius 2.55m — NEVER standing in front of camera!)
+                    // Start sitting completely calmly (SeatedFloorNormal) — NO action until Bach Pka!
                     cast.Mother.gameObject.SetActive(true);
-                    cast.Mother.mode = KhmerAnimMode.BlessingReachSeated;
+                    cast.Mother.mode = KhmerAnimMode.SeatedFloorNormal;
                     cast.Mother.emotion = KhmerEmotion.Joyful;
                     Vector3 mDir = Quaternion.Euler(0f, 44f, 0f) * senOut;
                     Vector3 mp = senChangDaiPos + mDir * 2.55f; mp.y = 23.70f;
                     Vector3 toC = (senChangDaiPos + senFwd * 0.25f) - mp; toC.y = 0f;
                     cast.Mother.transform.SetPositionAndRotation(mp, Quaternion.LookRotation(toC.normalized));
+                    pkaThrowerRoots.Add(cast.Mother.transform);
                 }
                 float[] pkaCircleAngs = { -44f, -72f, 72f, -96f, 96f };
                 for (int i = 0; i < cast.CoreGuests.Count; i++)
@@ -633,28 +674,44 @@ namespace ThatNight.ChapterOne.Cinematic
                     bool show = i < pkaCircleAngs.Length;
                     cast.CoreGuests[i].gameObject.SetActive(show);
                     if (!show) continue;
-                    cast.CoreGuests[i].mode = KhmerAnimMode.BlessingReachSeated;
+                    // Start sitting completely calmly (SeatedFloorNormal) — NO action until Bach Pka!
+                    cast.CoreGuests[i].mode = KhmerAnimMode.SeatedFloorNormal;
                     cast.CoreGuests[i].emotion = KhmerEmotion.Joyful;
                     Vector3 dirOut = Quaternion.Euler(0f, pkaCircleAngs[i], 0f) * senOut;
                     Vector3 gp = senChangDaiPos + dirOut * 2.60f; gp.y = 23.70f;
                     Vector3 toC = (senChangDaiPos + senFwd * 0.25f) - gp; toC.y = 0f;
                     cast.CoreGuests[i].transform.SetPositionAndRotation(gp, Quaternion.LookRotation(toC.normalized));
+                    pkaThrowerRoots.Add(cast.CoreGuests[i].transform);
                 }
-                petalShower = props.CreatePkaSlaPetalShower(senChangDaiPos + Vector3.up * 1.75f);
             });
 
             Vector3 s18P0 = senChangDaiPos + senOut * 3.18f + senRight * 0.62f + Vector3.up * 1.58f;
             Vector3 s18P1 = senChangDaiPos + senOut * 3.26f + Vector3.up * 1.62f;
             Vector3 s18P2 = senChangDaiPos + senOut * 3.12f - senRight * 0.62f + Vector3.up * 1.60f;
             Vector3 s18Look = senChangDaiPos + Vector3.up * 0.92f;
-            yield return ctx.RunShot("S18_Event_PkaSlaShower", 3.7f, (u, dt) =>
+            yield return ctx.RunShot("S18_Event_PkaSlaShower", 4.4f, (u, dt) =>
             {
+                // At u >= 0.26 -> BACH PKA! Every seated family member throws Pka Sla blossoms toward Bride & Groom!
+                if (!bachPkaTriggered && u >= 0.26f)
+                {
+                    bachPkaTriggered = true;
+                    ctx.SetBanner("", "Bach Pka", "");
+                    if (cast.Mother) cast.Mother.mode = KhmerAnimMode.BachPkaThrowSeated;
+                    for (int i = 0; i < 5 && i < cast.CoreGuests.Count; i++)
+                        if (cast.CoreGuests[i] && cast.CoreGuests[i].gameObject.activeSelf)
+                            cast.CoreGuests[i].mode = KhmerAnimMode.BachPkaThrowSeated;
+
+                    bachPkaThrowBurst = props.CreateBachPkaThrownPetals(pkaThrowerRoots.ToArray(), senChangDaiPos + senFwd * 0.25f + Vector3.up * 0.65f);
+                    petalShower = props.CreatePkaSlaPetalShower(senChangDaiPos + Vector3.up * 1.75f);
+                }
+
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(s18P0, s18P1, s18P2, e);
                 cam.SetLensTrack(34f, eye, s18Look, focusRange: 3.4f, bokehStrength: 0.26f);
                 cam.SetCinemaPose(eye, s18Look, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
-            }, fadeInDur: BeatFadeIn, fadeOutDur: BeatFadeOut);
+            }, fadeInDur: FlashbackFadeIn, fadeOutDur: FlashbackFadeOut, horrorFlashback: true);
             if (petalShower) petalShower.SetActive(false);
+            if (bachPkaThrowBurst) bachPkaThrowBurst.SetActive(false);
             indoorKeyGo.SetActive(false);
 
             // =====================================================================
@@ -678,12 +735,10 @@ namespace ThatNight.ChapterOne.Cinematic
             }, fadeInDur: BeatFadeIn, fadeOutDur: BeatFadeOut);
 
             // =====================================================================
-            // EVENT 7 — TONG SBAI (SIT -> HALF CIRCLE ONLY! CALM, SHORT & GRACEFUL!)
+            // EVENT 7 — TONG SBAI (SIT -> HALF CIRCLE! NATURAL SWORD HOLD & LIVE DRAPED SBAI!)
             // =====================================================================
             GameObject brideSbai = null;
-            Transform sbaiGrabPoint = null;
             GameObject groomDav = null;
-            Transform davHiltGrip = null;
 
             // Short clean SIT -> HALF-CIRCLE arc starting RIGHT FROM their sitting cushions at Sen Chang Dai!
             Vector3[] tongSbaiPath =
@@ -701,18 +756,18 @@ namespace ThatNight.ChapterOne.Cinematic
                 Vector3 bPos = CinematicCameraRig.SampleSplineAtDistance(tongSbaiPath, brideDistS, out Vector3 bFwd);
                 bPos.y = 23.70f; bFwd.y = 0f; if (bFwd.sqrMagnitude < 1e-4f) bFwd = senOut; else bFwd.Normalize();
 
-                // Groom starts at his exact sitting spot (-0.75m behind Bride along the exact same departure path!)
-                float groomDistS = Mathf.Max(0.02f, brideDistS - 0.74f);
+                // Groom walks comfortably 0.62m behind Bride so his left hand naturally holds her draped golden Sbai!
+                float groomDistS = Mathf.Max(0.02f, brideDistS - 0.62f);
                 Vector3 gPos = CinematicCameraRig.SampleSplineAtDistance(tongSbaiPath, groomDistS, out Vector3 gFwd);
-                if (brideDistS < 0.74f)
+                if (brideDistS < 0.62f)
                 {
-                    // Smooth blend from Groom's exact sitting cushion (-senRight * 0.46) directly behind Bride!
-                    float joinT = Mathf.Clamp01(brideDistS / 0.74f);
+                    float joinT = Mathf.Clamp01(brideDistS / 0.62f);
                     Vector3 groomSeat = senChangDaiPos + senFwd * 0.25f - senRight * 0.46f;
                     gPos = Vector3.Lerp(groomSeat, gPos, Mathf.SmoothStep(0f, 1f, joinT));
                     gFwd = (bPos - gPos); gFwd.y = 0f;
                 }
                 gPos.y = 23.70f; gFwd.y = 0f; if (gFwd.sqrMagnitude < 1e-4f) gFwd = bFwd; else gFwd.Normalize();
+                Vector3 gRight = Vector3.Cross(Vector3.up, gFwd).normalized;
 
                 if (cast.Bride)
                 {
@@ -732,11 +787,14 @@ namespace ThatNight.ChapterOne.Cinematic
                     cast.Groom.dignifiedGait = true;
                     cast.Groom.mode = KhmerAnimMode.WalkNatural;
                     cast.Groom.emotion = KhmerEmotion.Joyful;
-                    cast.Groom.holdLeftHandWorldPos = null;
-                    cast.Groom.holdRightHandWorldPos = null;
-                    // EXACT Photo 8 carry: RIGHT hand holds golden Dav sword (camera-facing side!), LEFT hand grabs Bride's trailing golden Sbai!
-                    cast.Groom.holdRightHandTarget = davHiltGrip;
-                    cast.Groom.holdLeftHandTarget  = sbaiGrabPoint;
+                    cast.Groom.holdLeftHandTarget = null;
+                    cast.Groom.holdRightHandTarget = null;
+                    // Natural relaxed bent-elbow holds (NO over-reach or awkward arm twist!):
+                    // - RIGHT hand rests comfortably forward of right hip holding the royal golden Dav sword hilt!
+                    // - LEFT hand rests comfortably forward-left holding Bride's live gravity-draped golden Sbai!
+                    float walkBreath = Mathf.Sin(Time.time * 2.2f) * 0.010f;
+                    cast.Groom.holdRightHandWorldPos = gPos + gFwd * 0.28f + gRight * 0.24f + Vector3.up * (1.02f + walkBreath);
+                    cast.Groom.holdLeftHandWorldPos  = gPos + gFwd * 0.34f - gRight * 0.16f + Vector3.up * (1.05f - walkBreath);
                     cast.Groom.lookWorldPos = bPos + Vector3.up * 1.45f;
                     cast.Groom.transform.SetPositionAndRotation(gPos, Quaternion.LookRotation(gFwd));
                 }
@@ -747,22 +805,22 @@ namespace ThatNight.ChapterOne.Cinematic
                 cast.ClearAllLookTargets();
                 cast.ClearAllHandHolds();
                 ctx.Light.ApplyGoldenHour();
-                ctx.SetBanner("4:15 PM  ·  TONG SBAI CEREMONY", "HOLDING THE DAV & GOLDEN SBAI",
-                    "Rising from their ceremony mat, Vanna holds his golden Dav sword and Bopha's golden Sbai as she leads him in a joyful circle.");
+                ctx.Audio.PlayFlashbackPulse(0.22f);
+                ctx.SetBanner("", "Tong Sbai", "");
 
                 indoorKeyGo.SetActive(true);
                 indoorKey.intensity = 1.0f;
                 indoorKeyGo.transform.position = senChangDaiPos + senOut * 1.4f + Vector3.up * 2.10f;
-                if (cast.Bride)
-                    brideSbai = props.CreateBrideSbaiSash(cast.Bride.transform, out sbaiGrabPoint);
+                if (cast.Bride && cast.Groom)
+                    brideSbai = props.CreateBrideSbaiSash(cast.Bride.transform, cast.Groom.transform);
                 if (cast.Groom)
-                    groomDav = props.CreateRoyalKhmerDav(cast.Groom.transform, out davHiltGrip);
+                    groomDav = props.CreateRoyalKhmerDav(cast.Groom.transform);
 
-                // Family sits warmly down on the wooden floor in a wide respectful circle clapping & cheering!
+                // Family sits calmly & warmly on the wooden floor watching Tong Sbai!
                 if (cast.Mother)
                 {
                     cast.Mother.gameObject.SetActive(true);
-                    cast.Mother.mode = KhmerAnimMode.ClapCheerSeated;
+                    cast.Mother.mode = KhmerAnimMode.SeatedFloorNormal;
                     cast.Mother.emotion = KhmerEmotion.Joyful;
                     Vector3 mDir = Quaternion.Euler(0f, 52f, 0f) * senOut;
                     Vector3 mp = senChangDaiPos + mDir * 2.85f; mp.y = 23.70f;
@@ -775,7 +833,7 @@ namespace ThatNight.ChapterOne.Cinematic
                     bool show = i < cheerAngs.Length;
                     cast.CoreGuests[i].gameObject.SetActive(show);
                     if (!show) continue;
-                    cast.CoreGuests[i].mode = KhmerAnimMode.ClapCheerSeated;
+                    cast.CoreGuests[i].mode = KhmerAnimMode.SeatedFloorNormal;
                     cast.CoreGuests[i].emotion = KhmerEmotion.Joyful;
                     Vector3 d = Quaternion.Euler(0f, cheerAngs[i], 0f) * senOut;
                     Vector3 gp = senChangDaiPos + d * 2.90f; gp.y = 23.70f;
@@ -788,8 +846,15 @@ namespace ThatNight.ChapterOne.Cinematic
             Vector3 s20P0 = senChangDaiPos + senOut * 3.55f + senRight * 0.65f + Vector3.up * 1.56f;
             Vector3 s20P1 = senChangDaiPos + senOut * 3.65f + Vector3.up * 1.58f;
             Vector3 s20P2 = senChangDaiPos + senOut * 3.48f - senRight * 0.65f + Vector3.up * 1.56f;
+            bool s20ForeshadowFired = false;
             yield return ctx.RunShot("S20_Event_TongSbai_GroomGrabsBride", 4.2f, (u, dt) =>
             {
+                // Razor-subtle supernatural whisper foreshadowing right before the 90-degree Entrance Sompeah -> 4s dark hold!
+                if (!s20ForeshadowFired && u > 0.72f && ctx.Config.horrorForeshadowing > 0.05f)
+                {
+                    s20ForeshadowFired = true;
+                    ctx.Audio.PlayWhisper(0.22f * ctx.Config.horrorForeshadowing);
+                }
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
                 // Slow graceful walk starting right from their sitting mat -> half-circle (~0.55 m/s)!
                 PlaceTongSbaiCouple(Mathf.Lerp(0.18f, tongSbaiLen - 0.10f, e));
@@ -799,27 +864,31 @@ namespace ThatNight.ChapterOne.Cinematic
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(s20P0, s20P1, s20P2, e);
                 cam.SetLensTrack(Mathf.Lerp(33f, 35f, e), eye, mid, focusRange: 3.8f, bokehStrength: 0.24f);
                 cam.SetCinemaPose(eye, mid, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
-            }, fadeInDur: BeatFadeIn, fadeOutDur: BeatFadeOut);
+            }, fadeInDur: FlashbackFadeIn, fadeOutDur: FlashbackFadeOut, horrorFlashback: true);
             if (cast.Groom)
             {
                 cast.Groom.holdLeftHandTarget = null;
                 cast.Groom.holdRightHandTarget = null;
+                cast.Groom.holdLeftHandWorldPos = null;
+                cast.Groom.holdRightHandWorldPos = null;
             }
             if (groomDav) groomDav.SetActive(false);
             if (brideSbai) brideSbai.SetActive(false);
             indoorKeyGo.SetActive(false);
 
             // =====================================================================
-            // CLIMAX OF MONTAGE — BRIDE INSIDE & GROOM OUTSIDE ENTRANCE ARCHWAY SOMPEAH!
-            // Groom stands OUTSIDE the floral entrance archway (z = -14.85, facing North +Z)
-            // and Bride stands INSIDE the floral entrance archway (z = -13.15, facing South -Z),
-            // both upright (NO whole-body or belly bending) framed cleanly waist/belly-to-top!
+            // CLIMAX AT ENTRANCE — BRIDE & GROOM SOMPEAH EACH OTHER AT EXACT 90-DEGREE ANGLE!
+            // Placed right inside the wide-open red-carpet entrance corridor (z = -12.30, 1.70m clear
+            // of the front wooden archway columns at z = -14.00 and 2.50m clear of the welcome easel!).
+            // Camera locks at an EXACT 90.0-degree perpendicular side profile (z = -12.30, x = +2.40 -> +2.16),
+            // showing Groom cleanly on the LEFT and Bride cleanly on the RIGHT performing upright Sompeah
+            // directly to each other before cutting to a 4-second pure black hold into Evening!
             // =====================================================================
-            const float archThresholdZ = SiteLayout.RoofFront; // -14.0m exact entrance archway line
+            const float archThresholdZ = -12.30f; // Wide-open red-carpet entrance corridor (100% clear of z=-14.0 pillars!)
             float archY = CinematicCameraRig.GroundHeightAt(0.0f, archThresholdZ, SiteLayout.HillElevation) + 0.02f;
-            Vector3 sompeahCenter = new(0.0f, archY, archThresholdZ);
-            Vector3 groomOutsidePos = new(0.0f, CinematicCameraRig.GroundHeightAt(0.0f, archThresholdZ - 0.85f, SiteLayout.HillElevation) + 0.02f, archThresholdZ - 0.85f);
-            Vector3 brideInsidePos  = new(0.0f, CinematicCameraRig.GroundHeightAt(0.0f, archThresholdZ + 0.85f, SiteLayout.HillElevation) + 0.02f, archThresholdZ + 0.85f);
+            Vector3 sompeahCenter   = new(0.0f, archY, archThresholdZ);
+            Vector3 groomOutsidePos = new(0.0f, CinematicCameraRig.GroundHeightAt(0.0f, archThresholdZ - 0.74f, SiteLayout.HillElevation) + 0.02f, archThresholdZ - 0.74f);
+            Vector3 brideInsidePos  = new(0.0f, CinematicCameraRig.GroundHeightAt(0.0f, archThresholdZ + 0.74f, SiteLayout.HillElevation) + 0.02f, archThresholdZ + 0.74f);
 
             yield return ctx.BlackBeat(BeatBlack, () =>
             {
@@ -828,8 +897,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 ctx.Light.ApplySunrise();
                 ctx.Audio.PlayPhlengKar(0.42f);
                 ctx.Audio.DuckAmbience(0.10f);
-                ctx.SetBanner("UNITED AT THE THRESHOLD", "SOMPEAH — Bride & Groom",
-                    "Vanna stands outside the floral entrance archway and Bopha inside, offering a graceful upright Sompeah.");
+                ctx.SetBanner("", "Sompeah", "");
 
                 if (cast.Groom)
                 {
@@ -849,19 +917,20 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
                 if (cast.Mother)
                 {
+                    // Kept softly on the far (-X) side deeper inside marquee, completely clear of the +X 90-degree camera!
                     cast.Mother.gameObject.SetActive(true);
                     cast.Mother.mode = KhmerAnimMode.SampeahBow;
                     cast.Mother.emotion = KhmerEmotion.Joyful;
-                    Vector3 mp = new(1.25f, archY, archThresholdZ + 2.45f);
+                    Vector3 mp = new(-1.25f, archY, archThresholdZ + 2.65f);
                     cast.Mother.lookWorldPos = sompeahCenter + Vector3.up * 1.42f;
-                    cast.Mother.transform.SetPositionAndRotation(mp, Quaternion.Euler(0f, -162f, 0f));
+                    cast.Mother.transform.SetPositionAndRotation(mp, Quaternion.Euler(0f, 162f, 0f));
                 }
-                // 3 Sub-Brides standing gracefully inside the marquee behind Bopha in soft golden bokeh
+                // 3 Sub-Brides standing gracefully deeper inside the marquee on the far side in soft golden bokeh
                 Vector3[] sbPos =
                 {
-                    new( 0.85f, archY, archThresholdZ + 3.25f),
-                    new(-0.85f, archY, archThresholdZ + 3.30f),
-                    new( 0.05f, archY, archThresholdZ + 4.10f),
+                    new(-1.15f, archY, archThresholdZ + 3.55f),
+                    new(-0.35f, archY, archThresholdZ + 3.85f),
+                    new( 0.45f, archY, archThresholdZ + 4.25f),
                 };
                 for (int i = 0; i < cast.CoreGuests.Count; i++)
                 {
@@ -884,20 +953,21 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
             });
 
-            // Clean waist/belly-to-top curved hero arc strictly inside the wide-open red carpet aisle
-            // (100% clear of the left entrance photo easel & archway posts!):
-            // Left rule-of-thirds = Groom OUTSIDE entrance; Right rule-of-thirds = Bride INSIDE entrance!
-            Vector3 spP0 = new(-1.46f, archY + 1.38f, archThresholdZ - 2.05f);
-            Vector3 spP1 = new(-1.54f, archY + 1.40f, archThresholdZ - 1.55f);
-            Vector3 spP2 = new(-1.48f, archY + 1.41f, archThresholdZ - 1.05f);
-            Vector3 spLook = sompeahCenter + Vector3.up * 1.38f;
+            // EXACT 90.0-DEGREE PERPENDICULAR SIDE-PROFILE CAMERA AT THE WEDDING ENTRANCE!
+            // Strictly on z = archThresholdZ (-12.30), looking pure -X (100% clear of all archway columns!):
+            //   - Left third  = Groom (facing right/+Z) performing upright Sompeah
+            //   - Right third = Bride (facing left/-Z) performing upright Sompeah
+            Vector3 spP0 = new(2.40f, archY + 1.32f, archThresholdZ);
+            Vector3 spP1 = new(2.28f, archY + 1.33f, archThresholdZ);
+            Vector3 spP2 = new(2.16f, archY + 1.34f, archThresholdZ);
+            Vector3 spLook = sompeahCenter + Vector3.up * 1.32f;
             yield return ctx.RunShot("S21_Climax_BrideGroomSompeah", 4.6f, (u, dt) =>
             {
                 float e = CinematicCameraRig.CinemaEase(u, 0.20f);
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(spP0, spP1, spP2, e);
-                cam.SetLensTrack(Mathf.Lerp(41f, 44f, e), eye, spLook, focusRange: 2.2f, bokehStrength: 0.42f);
-                cam.SetCinemaPose(eye, spLook, Time.time, swayAmp: 0.003f, rollAmp: 0.07f);
-            }, fadeInDur: 0.14f, fadeOutDur: 0.18f);
+                cam.SetLensTrack(Mathf.Lerp(32f, 35f, e), eye, spLook, focusRange: 2.2f, bokehStrength: 0.36f);
+                cam.SetCinemaPose(eye, spLook, Time.time, swayAmp: 0.002f, rollAmp: 0.05f);
+            }, fadeInDur: 0.16f, fadeOutDur: 0.24f);
         }
     }
 }

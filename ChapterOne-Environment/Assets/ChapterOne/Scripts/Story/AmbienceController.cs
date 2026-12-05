@@ -85,75 +85,9 @@ namespace ThatNight.ChapterOne
             if (scene == current) return;
             current = scene;
 
-            switch (scene)
-            {
-                case AmbienceScene.Silent:
-                    targetBaseVolume = 0;
-                    targetMusicVolume = 0;
-                    break;
-
-                case AmbienceScene.Dawn:
-                    // Never play forest wind in the Intro menu or 4:00 AM Bedroom scene
-                    if (dawnAmbience && dawnAmbience.name != "ForestWind")
-                        PlayBase(dawnAmbience, 0.15f);
-                    else
-                        PlayBase(null, 0);
-                    StopMusic();
-                    break;
-
-                case AmbienceScene.Morning:
-                    PlayBase(morningBirds, 0.2f);
-                    StopMusic();
-                    break;
-
-                case AmbienceScene.Ceremony:
-                    PlayBase(null, 0);
-                    PlayMusic(ceremonyMusic, 0.25f);
-                    break;
-
-                case AmbienceScene.Reception:
-                    PlayBase(null, 0);
-                    PlayMusic(receptionMusic, 0.3f);
-                    break;
-
-                case AmbienceScene.Horror:
-                    PlayBase(horrorAmbience, 0.12f);
-                    StopMusic();
-                    break;
-            }
-        }
-
-        void PlayBase(AudioClip clip, float volume)
-        {
-            if (!baseLayer) return;
-            if (clip)
-            {
-                if (baseLayer.clip != clip) { baseLayer.clip = clip; baseLayer.Play(); }
-                targetBaseVolume = volume;
-            }
-            else
-            {
-                targetBaseVolume = 0;
-            }
-        }
-
-        void PlayMusic(AudioClip clip, float volume)
-        {
-            if (!musicLayer) return;
-            if (clip)
-            {
-                if (musicLayer.clip != clip) { musicLayer.clip = clip; musicLayer.Play(); }
-                targetMusicVolume = volume;
-            }
-            else
-            {
-                StopMusic();
-            }
-        }
-
-        void StopMusic()
-        {
-            targetMusicVolume = 0;
+            // Keep background ambient loops silent across the opening per user preference
+            targetBaseVolume = 0f;
+            targetMusicVolume = 0f;
         }
     }
 }

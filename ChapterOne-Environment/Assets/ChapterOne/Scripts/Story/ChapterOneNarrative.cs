@@ -33,15 +33,17 @@ namespace ThatNight.ChapterOne
         public string text;
         public float duration;
         public AudioClip audioClip;
+        public string voiceId;
 
         public DialogueLine(DialogueSpeaker speaker, string name, string text,
-                            float duration = 3.5f, AudioClip clip = null)
+                            float duration = 3.5f, AudioClip clip = null, string voiceId = null)
         {
             this.speaker = speaker;
             this.speakerName = name;
             this.text = text;
             this.duration = duration;
             this.audioClip = clip;
+            this.voiceId = voiceId;
         }
     }
 
@@ -52,12 +54,17 @@ namespace ThatNight.ChapterOne
 
         // ── State ──────────────────────────────────────────────────────────
         public bool ShowSubtitles { get; set; } = true;
+        public bool EnableKhmerVoiceAudio { get; set; } = true;
         public DialogueLine CurrentLine { get; private set; }
         public bool IsPlaying { get; private set; }
+        public bool IsVoiceAudioPlaying => voice != null && voice.isPlaying;
+        public float CurrentVoiceAmplitude { get; private set; }
 
         Coroutine activeSequence;
         float lineAlpha; // For fade in/out of subtitles
         readonly Queue<(List<DialogueLine> lines, Action complete)> pending = new();
+        readonly Dictionary<string, AudioClip> cachedVoiceClips = new();
+        readonly float[] voiceSamples = new float[128];
         AudioSource voice;
         Transform motherSpeaker, groomSpeaker, ghostSpeaker;
         bool advanceLine;
@@ -68,6 +75,19 @@ namespace ThatNight.ChapterOne
 
         void Update()
         {
+            if (voice != null && voice.isPlaying)
+            {
+                voice.GetOutputData(voiceSamples, 0);
+                float sumSq = 0f;
+                for (int i = 0; i < voiceSamples.Length; i++)
+                    sumSq += voiceSamples[i] * voiceSamples[i];
+                CurrentVoiceAmplitude = Mathf.Clamp01(Mathf.Sqrt(sumSq / voiceSamples.Length) * 4.5f);
+            }
+            else
+            {
+                CurrentVoiceAmplitude = 0f;
+            }
+
             if (IsPlaying)
             {
                 // Clicking Space does NOT skip: only holding Space skips the sequence!
@@ -97,6 +117,19 @@ namespace ThatNight.ChapterOne
             else if (Instance != this) { Destroy(this); return; }
         }
 
+        AudioClip ResolveVoiceClip(DialogueLine line)
+        {
+            if (!EnableKhmerVoiceAudio) return null;
+            if (line.audioClip != null) return line.audioClip;
+            if (string.IsNullOrEmpty(line.voiceId)) return null;
+            if (!cachedVoiceClips.TryGetValue(line.voiceId, out var clip))
+            {
+                clip = Resources.Load<AudioClip>("Audio/Voices/" + line.voiceId);
+                cachedVoiceClips[line.voiceId] = clip;
+            }
+            return clip;
+        }
+
         // ================================================================
         // PLAY DIALOGUE
         // ================================================================
@@ -120,6 +153,35 @@ namespace ThatNight.ChapterOne
             yield return new WaitUntil(() => done || generation != playbackGeneration);
         }
 
+        /// <summary>
+        /// Directly displays a timed cinematic subtitle line without blocking coroutines,
+        /// automatically playing matching VoxCPM2 Khmer voice audio (when generated in Resources/Audio/Voices/)
+        /// and driving KhmerFaceSyncRig real-time lip-sync &amp; speaking hand gestures.
+        /// </summary>
+        public void SetCinematicSubtitle(DialogueSpeaker speaker, string speakerName, string text, string voiceId = null)
+        {
+            ShowSubtitles = true;
+            if (string.IsNullOrEmpty(text))
+            {
+                ClearCinematicSubtitle();
+                return;
+            }
+            var line = new DialogueLine(speaker, speakerName, text, 99f, null, voiceId);
+            CurrentLine = line;
+            IsPlaying = true;
+            lineAlpha = 1f;
+            PlayVoice(line, force2D: true);
+        }
+
+        public void ClearCinematicSubtitle()
+        {
+            if (voice && voice.isPlaying) voice.Stop();
+            CurrentVoiceAmplitude = 0f;
+            IsPlaying = false;
+            CurrentLine = default;
+            lineAlpha = 0f;
+        }
+
         IEnumerator RunQueue()
         {
             while (pending.Count > 0)
@@ -131,8 +193,9 @@ namespace ThatNight.ChapterOne
             activeSequence = null;
         }
 
-        void PlayVoice(DialogueLine line)
+        void PlayVoice(DialogueLine line, bool force2D = false)
         {
+            var resolvedClip = ResolveVoiceClip(line);
             if (!voice)
             {
                 var source = new GameObject("Dialogue voice");
@@ -140,33 +203,45 @@ namespace ThatNight.ChapterOne
                 voice = source.AddComponent<AudioSource>();
                 voice.playOnAwake = false;
                 voice.minDistance = 1f;
-                voice.maxDistance = 14f;
+                voice.maxDistance = 16f;
                 voice.rolloffMode = AudioRolloffMode.Linear;
             }
             voice.Stop();
-            if (!motherSpeaker)
+            if (!resolvedClip) return;
+
+            if (force2D)
             {
-                var actor = FindFirstObjectByType<MotherNPC>();
-                if (actor) motherSpeaker = actor.head ? actor.head : actor.transform;
+                voice.spatialBlend = 0f;
+                voice.transform.SetParent(transform, false);
+                voice.transform.localPosition = Vector3.zero;
             }
-            if (!groomSpeaker)
+            else
             {
-                var actor = FindFirstObjectByType<GroomNPC>();
-                if (actor) groomSpeaker = actor.head ? actor.head : actor.transform;
+                if (!motherSpeaker)
+                {
+                    var actor = FindFirstObjectByType<MotherNPC>();
+                    if (actor) motherSpeaker = actor.head ? actor.head : actor.transform;
+                }
+                if (!groomSpeaker)
+                {
+                    var actor = FindFirstObjectByType<GroomNPC>();
+                    if (actor) groomSpeaker = actor.head ? actor.head : actor.transform;
+                }
+                if (!ghostSpeaker)
+                {
+                    var actor = FindFirstObjectByType<ShadowGhostWoman>();
+                    if (actor) ghostSpeaker = actor.head ? actor.head : actor.transform;
+                }
+                Transform speaker = line.speaker == DialogueSpeaker.Mother ? motherSpeaker :
+                    line.speaker == DialogueSpeaker.Groom ? groomSpeaker :
+                    line.speaker == DialogueSpeaker.GhostWoman ? ghostSpeaker : null;
+                voice.spatialBlend = speaker ? 0.85f : 0f;
+                voice.transform.SetParent(speaker ? speaker : transform, false);
+                voice.transform.localPosition = Vector3.zero;
             }
-            if (!ghostSpeaker)
-            {
-                var actor = FindFirstObjectByType<ShadowGhostWoman>();
-                if (actor) ghostSpeaker = actor.head ? actor.head : actor.transform;
-            }
-            Transform speaker = line.speaker == DialogueSpeaker.Mother ? motherSpeaker :
-                line.speaker == DialogueSpeaker.Groom ? groomSpeaker :
-                line.speaker == DialogueSpeaker.GhostWoman ? ghostSpeaker : null;
-            voice.spatialBlend = speaker ? 1f : 0f;
-            voice.transform.SetParent(speaker ? speaker : transform, false);
-            voice.transform.localPosition = Vector3.zero;
-            voice.clip = line.audioClip;
-            if (voice.clip) voice.Play();
+            voice.volume = 1.0f;
+            voice.clip = resolvedClip;
+            voice.Play();
         }
 
         void OnDisable()
@@ -211,9 +286,10 @@ namespace ThatNight.ChapterOne
                     }
                     lineAlpha = 1f;
 
-                    // Hold for duration minus fade times
+                    // Hold for duration minus fade times (respects VoxCPM2 Khmer audio length when generated!)
                     float readingTime = Mathf.Max(line.duration, (line.text?.Length ?? 0) / 17f + 0.5f);
-                    float duration = line.audioClip ? Mathf.Max(readingTime, line.audioClip.length) : readingTime;
+                    var resolvedAudio = ResolveVoiceClip(line);
+                    float duration = resolvedAudio ? Mathf.Max(readingTime, resolvedAudio.length + 0.15f) : readingTime;
                     float hold = Mathf.Max(0.1f, duration - 0.3f);
                     for (float elapsed = 0; elapsed < hold; elapsed += Time.deltaTime)
                     {
@@ -246,15 +322,24 @@ namespace ThatNight.ChapterOne
         }
 
         // ================================================================
-        // SUBTITLE RENDERING (Cached styles & strings — zero per-frame GC)
+        // SUBTITLE RENDERING (Clean outlined inline text — ZERO background box!)
+        // Format: "Bopha: ..." with crisp 8-direction solid black outline
         // ================================================================
 
-        GUIStyle cachedNameStyle;
-        GUIStyle cachedTextStyle;
+        GUIStyle cachedOutlineStyle;
+        GUIStyle cachedLineStyle;
+        DialogueSpeaker lastRawSpeakerEnum;
         string lastRawSpeaker;
-        string cachedSpeakerUpper = "";
         string lastRawText;
-        string cachedQuotedText = "";
+        string cachedOutlineLine = "";
+        string cachedColoredLine = "";
+
+        static string ResolveDisplaySpeakerName(DialogueSpeaker speaker, string rawName)
+        {
+            if (speaker == DialogueSpeaker.Bride && (string.IsNullOrEmpty(rawName) || rawName.Equals("Bride", StringComparison.OrdinalIgnoreCase)))
+                return "Bopha";
+            return string.IsNullOrEmpty(rawName) ? speaker.ToString() : rawName;
+        }
 
         void OnGUI()
         {
@@ -264,32 +349,29 @@ namespace ThatNight.ChapterOne
             // Render subtitles above black fade & eyelid overlays (so Mom calling in the dark is readable!)
             GUI.depth = -10;
 
-            if (cachedNameStyle == null)
+            if (cachedOutlineStyle == null)
             {
-                cachedNameStyle = new GUIStyle(GUI.skin.label)
+                cachedOutlineStyle = new GUIStyle(GUI.skin.label)
                 {
-                    fontSize = 16,
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleCenter
-                };
-                cachedTextStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = 20,
+                    fontSize = 21,
                     fontStyle = FontStyle.Normal,
                     alignment = TextAnchor.MiddleCenter,
-                    wordWrap = true
+                    wordWrap = true,
+                    richText = true
                 };
+                cachedLineStyle = new GUIStyle(cachedOutlineStyle);
             }
 
-            if (lastRawSpeaker != CurrentLine.speakerName)
+            if (lastRawSpeakerEnum != CurrentLine.speaker || lastRawSpeaker != CurrentLine.speakerName || lastRawText != CurrentLine.text)
             {
+                lastRawSpeakerEnum = CurrentLine.speaker;
                 lastRawSpeaker = CurrentLine.speakerName;
-                cachedSpeakerUpper = string.IsNullOrEmpty(lastRawSpeaker) ? "" : lastRawSpeaker.ToUpperInvariant();
-            }
-            if (lastRawText != CurrentLine.text)
-            {
                 lastRawText = CurrentLine.text;
-                cachedQuotedText = "\"" + lastRawText + "\"";
+
+                string displayName = ResolveDisplaySpeakerName(CurrentLine.speaker, CurrentLine.speakerName);
+                string hex = ColorUtility.ToHtmlStringRGB(GetSpeakerColor(CurrentLine.speaker));
+                cachedOutlineLine = $"<b>{displayName}:</b> {lastRawText}";
+                cachedColoredLine = $"<color=#{hex}><b>{displayName}:</b></color> {lastRawText}";
             }
 
             float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
@@ -298,25 +380,32 @@ namespace ThatNight.ChapterOne
 
             float sw = Screen.width / scale;
             float sh = Screen.height / scale;
-            const float boxW = 850f, boxH = 72f;
+            const float boxW = 920f, boxH = 74f;
             float x = (sw - boxW) * 0.5f;
-            float y = sh - 115f;
+            float y = sh - 118f;
+            Rect r = new Rect(x, y, boxW, boxH);
 
             float alpha = lineAlpha;
 
-            GUI.color = new Color(0, 0, 0, 0.65f * alpha);
-            GUI.DrawTexture(new Rect(x - 20, y - 12, boxW + 40, boxH + 24), Texture2D.whiteTexture);
+            // Crisp 8-direction solid black text outline + soft drop shadow (ZERO background box!)
+            cachedOutlineStyle.normal.textColor = new Color(0f, 0f, 0f, 0.96f);
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            const float o = 1.6f;
+            GUI.Label(new Rect(r.x - o, r.y - o, r.width, r.height), cachedOutlineLine, cachedOutlineStyle);
+            GUI.Label(new Rect(r.x,     r.y - o, r.width, r.height), cachedOutlineLine, cachedOutlineStyle);
+            GUI.Label(new Rect(r.x + o, r.y - o, r.width, r.height), cachedOutlineLine, cachedOutlineStyle);
+            GUI.Label(new Rect(r.x - o, r.y,     r.width, r.height), cachedOutlineLine, cachedOutlineStyle);
+            GUI.Label(new Rect(r.x + o, r.y,     r.width, r.height), cachedOutlineLine, cachedOutlineStyle);
+            GUI.Label(new Rect(r.x - o, r.y + o, r.width, r.height), cachedOutlineLine, cachedOutlineStyle);
+            GUI.Label(new Rect(r.x,     r.y + o, r.width, r.height), cachedOutlineLine, cachedOutlineStyle);
+            GUI.Label(new Rect(r.x + o, r.y + o, r.width, r.height), cachedOutlineLine, cachedOutlineStyle);
+            GUI.Label(new Rect(r.x,     r.y + 2.6f, r.width, r.height), cachedOutlineLine, cachedOutlineStyle);
 
-            Color speakerColor = GetSpeakerColor(CurrentLine.speaker);
-            speakerColor.a = alpha;
-            cachedNameStyle.normal.textColor = speakerColor;
+            // Clean foreground inline text: "Bopha: ..."
+            cachedLineStyle.normal.textColor = new Color(0.97f, 0.96f, 0.92f, 1f);
+            GUI.Label(r, cachedColoredLine, cachedLineStyle);
 
             GUI.color = Color.white;
-            GUI.Label(new Rect(x, y, boxW, 24), cachedSpeakerUpper, cachedNameStyle);
-
-            cachedTextStyle.normal.textColor = new Color(0.95f, 0.94f, 0.88f, alpha);
-            GUI.Label(new Rect(x, y + 26, boxW, 46), cachedQuotedText, cachedTextStyle);
-
             float progress = Mathf.Clamp01(spaceHoldTimer / SpaceHoldToSkipAll);
             CircleSkipUI.Draw(sw - 200f, sh - 52f, progress, "Hold Space to Skip");
 
@@ -412,22 +501,22 @@ namespace ThatNight.ChapterOne
         // Heard while screen is still black right after the 2-second silence & Nokia ringtone starts
         public static List<DialogueLine> Scene02_MomCallInDark() => new()
         {
-            new(DialogueSpeaker.Mother, "Mother", "Bopha!! Wake up, daughter! Your phone is ringing!", 2.6f)
+            new(DialogueSpeaker.Mother, "Mother", "Bopha!! Wake up, daughter! Your phone is ringing!", 2.6f, null, "S02_MomDark_01")
         };
 
         // Waking up VERY shocked in bed right after eyes snap open
         public static List<DialogueLine> Scene02_TerrifiedWakeAndMomShout() => new()
         {
-            new(DialogueSpeaker.Bride,  "Bride",  "Hah...! Hah...! My room...?! It was just a nightmare...", 3.1f),
-            new(DialogueSpeaker.Mother, "Mother", "Bopha!! Are you awake?! Today is your wedding day—hurry up and answer your phone!", 3.8f),
-            new(DialogueSpeaker.Bride,  "Bride",  "I'm awake, Mom! I hear it—I'm getting up right now!", 2.8f)
+            new(DialogueSpeaker.Bride,  "Bride",  "Hah...! Hah...! My room...?! It was just a nightmare...", 3.1f, null, "S02_Wake_01"),
+            new(DialogueSpeaker.Mother, "Mother", "Bopha!! Are you awake?! Today is your wedding day—hurry up and answer your phone!", 3.8f, null, "S02_Wake_02"),
+            new(DialogueSpeaker.Bride,  "Bride",  "I'm awake, Mom! I hear it—I'm getting up right now!", 2.8f, null, "S02_Wake_03")
         };
 
         // Spoken right as she walks/steps out of bed onto the bedroom floor
         public static List<DialogueLine> Scene02_AfterGettingOutOfBed() => new()
         {
-            new(DialogueSpeaker.Bride,  "Bride",  "Why did I have a dream like that...?", 2.9f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Who is calling me? Brother...?", 2.6f)
+            new(DialogueSpeaker.Bride,  "Bride",  "Why did I have a dream like that...?", 2.9f, null, "S02_OutBed_01"),
+            new(DialogueSpeaker.Bride,  "Bride",  "Who is calling me? Brother...?", 2.6f, null, "S02_OutBed_02")
         };
 
         public static List<DialogueLine> Scene01_WakingDialogue() => new()
@@ -449,46 +538,46 @@ namespace ThatNight.ChapterOne
         // Living Room Chair Talk (Mom sitting on Cambodian teak armchair):
         public static List<DialogueLine> Scene03_LivingAreaLines() => new()
         {
-            new(DialogueSpeaker.Bride,  "Bride",  "Mom? Why are you awake so early? It's only four in the morning.", 3.5f),
-            new(DialogueSpeaker.Mother, "Mother", "Because today is your wedding day, sweetheart. How could I sleep when my daughter is getting married?", 4.4f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Then why are you sitting here in the chair? Are you okay, Mom?", 3.4f),
-            new(DialogueSpeaker.Mother, "Mother", "I've been up preparing everything since three o'clock—checking the kitchen, the fruit trays, and the flowers. I got a little tired, so I'm just sitting here to rest for a few minutes.", 5.2f),
-            new(DialogueSpeaker.Bride,  "Bride",  "You work too hard, Mom... Please sit and rest as long as you need.", 3.4f),
-            new(DialogueSpeaker.Mother, "Mother", "Don't worry about me, Bopha. Go to the kitchen and wash your face to freshen up first, then head back to your dressing table. Once I catch my breath, I'll come help you get ready.", 5.0f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Okay, Mom. I'll go clean up right now.", 2.8f),
+            new(DialogueSpeaker.Bride,  "Bride",  "Mom? Why are you awake so early? It's only four in the morning.", 3.5f, null, "S03_Living_01"),
+            new(DialogueSpeaker.Mother, "Mother", "Because today is your wedding day, sweetheart. How could I sleep when my daughter is getting married?", 4.4f, null, "S03_Living_02"),
+            new(DialogueSpeaker.Bride,  "Bride",  "Then why are you sitting here in the chair? Are you okay, Mom?", 3.4f, null, "S03_Living_03"),
+            new(DialogueSpeaker.Mother, "Mother", "I've been up preparing everything since three o'clock—checking the kitchen, the fruit trays, and the flowers. I got a little tired, so I'm just sitting here to rest for a few minutes.", 5.2f, null, "S03_Living_04"),
+            new(DialogueSpeaker.Bride,  "Bride",  "You work too hard, Mom... Please sit and rest as long as you need.", 3.4f, null, "S03_Living_05"),
+            new(DialogueSpeaker.Mother, "Mother", "Don't worry about me, Bopha. Go to the kitchen and wash your face to freshen up first, then head back to your dressing table. Once I catch my breath, I'll come help you get ready.", 5.0f, null, "S03_Living_06"),
+            new(DialogueSpeaker.Bride,  "Bride",  "Okay, Mom. I'll go clean up right now.", 2.8f, null, "S03_Living_07"),
         };
 
         public static List<DialogueLine> Scene04_PhoneCallLines() => new()
         {
-            new(DialogueSpeaker.Bride,   "Bopha",    "Hello?", 2.0f),
-            new(DialogueSpeaker.Brother, "Brother",  "Hey, little sister. Are you awake?", 2.5f),
-            new(DialogueSpeaker.Bride,   "Bopha",    "Brother! I've been waiting for your call! Where are you?", 3.0f),
-            new(DialogueSpeaker.Brother, "Brother",  "Happy wedding day, Bopha.", 2.5f),
-            new(DialogueSpeaker.Bride,   "Bopha",    "That's all? You aren't even here yet! You promised you'd be here before the ceremony!", 3.5f),
-            new(DialogueSpeaker.Brother, "Brother",  "I'm sorry, Bopha... I wanted to be there. More than anything.", 3.0f),
-            new(DialogueSpeaker.Bride,   "Bopha",    "Then why aren't you here? Mom and everyone have been asking for you.", 3.5f),
-            new(DialogueSpeaker.Brother, "Brother",  "Something came up with my work in the city. I can't leave right now, but I promise I'll come see you as soon as I can.", 4.5f),
-            new(DialogueSpeaker.Bride,   "Bopha",    "You always have something urgent. It doesn't feel right having my wedding without my big brother.", 4.0f),
-            new(DialogueSpeaker.Brother, "Brother",  "I know I keep disappointing you. Don't let me ruin your day. Smile, okay? You're going to be a beautiful bride.", 4.5f),
-            new(DialogueSpeaker.Bride,   "Bopha",    "I wish you were here, brother.", 2.5f),
-            new(DialogueSpeaker.Brother, "Brother",  "I wish I was too. Take care of yourself, little sister... and congratulations.", 3.5f),
+            new(DialogueSpeaker.Bride,   "Bopha",    "Hello?", 2.0f, null, "S04_Phone_01"),
+            new(DialogueSpeaker.Brother, "Brother",  "Hey, little sister. Are you awake?", 2.5f, null, "S04_Phone_02"),
+            new(DialogueSpeaker.Bride,   "Bopha",    "Brother! I've been waiting for your call! Where are you?", 3.0f, null, "S04_Phone_03"),
+            new(DialogueSpeaker.Brother, "Brother",  "Happy wedding day, Bopha.", 2.5f, null, "S04_Phone_04"),
+            new(DialogueSpeaker.Bride,   "Bopha",    "That's all? You aren't even here yet! You promised you'd be here before the ceremony!", 3.5f, null, "S04_Phone_05"),
+            new(DialogueSpeaker.Brother, "Brother",  "I'm sorry, Bopha... I wanted to be there. More than anything.", 3.0f, null, "S04_Phone_06"),
+            new(DialogueSpeaker.Bride,   "Bopha",    "Then why aren't you here? Mom and everyone have been asking for you.", 3.5f, null, "S04_Phone_07"),
+            new(DialogueSpeaker.Brother, "Brother",  "Something came up with my work in the city. I can't leave right now, but I promise I'll come see you as soon as I can.", 4.5f, null, "S04_Phone_08"),
+            new(DialogueSpeaker.Bride,   "Bopha",    "You always have something urgent. It doesn't feel right having my wedding without my big brother.", 4.0f, null, "S04_Phone_09"),
+            new(DialogueSpeaker.Brother, "Brother",  "I know I keep disappointing you. Don't let me ruin your day. Smile, okay? You're going to be a beautiful bride.", 4.5f, null, "S04_Phone_10"),
+            new(DialogueSpeaker.Bride,   "Bopha",    "I wish you were here, brother.", 2.5f, null, "S04_Phone_11"),
+            new(DialogueSpeaker.Brother, "Brother",  "I wish I was too. Take care of yourself, little sister... and congratulations.", 3.5f, null, "S04_Phone_12"),
         };
 
         // Bedroom Dressing Table Talk (Bride sitting on chair, Mom standing on her left):
         public static List<DialogueLine> Scene05_PreparationLines() => new()
         {
-            new(DialogueSpeaker.Mother, "Mother", "Look at you, my daughter... You look so beautiful today.", 3.6f),
-            new(DialogueSpeaker.Mother, "Mother", "Today is your happiest day, Bopha. Everything we dreamed of for you is finally here.", 4.2f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Thank you, Mom... Wait—your eyes are glistening. Are you sad?", 3.4f),
-            new(DialogueSpeaker.Mother, "Mother", "Oh, sweetheart... It just feels like yesterday you were a little girl running around this house.", 4.3f),
-            new(DialogueSpeaker.Mother, "Mother", "After today, you're starting a new life with your own family... This house is going to feel so quiet without you.", 4.6f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Mom, please don't be sad... I will always be your little girl.", 3.4f),
-            new(DialogueSpeaker.Bride,  "Bride",  "I'm not leaving you behind. I promise I'll come home and visit you every week.", 3.8f),
-            new(DialogueSpeaker.Mother, "Mother", "Hearing you say that makes my heart so warm, Bopha.", 3.4f),
-            new(DialogueSpeaker.Bride,  "Bride",  "Smile for me today, okay? It's our happiest day together.", 3.2f),
-            new(DialogueSpeaker.Mother, "Mother", "You're right, my sweet child... No more tears. Let's finish getting you ready.", 3.8f),
-            new(DialogueSpeaker.Bride,  "Bride",  "I love you so much, Mom.", 2.6f),
-            new(DialogueSpeaker.Mother, "Mother", "I love you too, my daughter.", 2.8f),
+            new(DialogueSpeaker.Mother, "Mother", "Look at you, my daughter... You look so beautiful today.", 3.6f, null, "S05_Prep_01"),
+            new(DialogueSpeaker.Mother, "Mother", "Today is your happiest day, Bopha. Everything we dreamed of for you is finally here.", 4.2f, null, "S05_Prep_02"),
+            new(DialogueSpeaker.Bride,  "Bride",  "Thank you, Mom... Wait—your eyes are glistening. Are you sad?", 3.4f, null, "S05_Prep_03"),
+            new(DialogueSpeaker.Mother, "Mother", "Oh, sweetheart... It just feels like yesterday you were a little girl running around this house.", 4.3f, null, "S05_Prep_04"),
+            new(DialogueSpeaker.Mother, "Mother", "After today, you're starting a new life with your own family... This house is going to feel so quiet without you.", 4.6f, null, "S05_Prep_05"),
+            new(DialogueSpeaker.Bride,  "Bride",  "Mom, please don't be sad... I will always be your little girl.", 3.4f, null, "S05_Prep_06"),
+            new(DialogueSpeaker.Bride,  "Bride",  "I'm not leaving you behind. I promise I'll come home and visit you every week.", 3.8f, null, "S05_Prep_07"),
+            new(DialogueSpeaker.Mother, "Mother", "Hearing you say that makes my heart so warm, Bopha.", 3.4f, null, "S05_Prep_08"),
+            new(DialogueSpeaker.Bride,  "Bride",  "Smile for me today, okay? It's our happiest day together.", 3.2f, null, "S05_Prep_09"),
+            new(DialogueSpeaker.Mother, "Mother", "You're right, my sweet child... No more tears. Let's finish getting you ready.", 3.8f, null, "S05_Prep_10"),
+            new(DialogueSpeaker.Bride,  "Bride",  "I love you so much, Mom.", 2.6f, null, "S05_Prep_11"),
+            new(DialogueSpeaker.Mother, "Mother", "I love you too, my daughter.", 2.8f, null, "S05_Prep_12"),
         };
 
         public static List<DialogueLine> Scene06_CeremonyLines() => new()

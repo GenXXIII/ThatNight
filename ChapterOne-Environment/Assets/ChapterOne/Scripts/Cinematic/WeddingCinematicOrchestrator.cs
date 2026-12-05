@@ -4,6 +4,24 @@ using UnityEngine;
 
 namespace ThatNight.ChapterOne.Cinematic
 {
+    public readonly struct CinematicCue
+    {
+        public readonly float StartU;
+        public readonly DialogueSpeaker Speaker;
+        public readonly string Name;
+        public readonly string Text;
+        public readonly string VoiceId;
+
+        public CinematicCue(float startU, DialogueSpeaker speaker, string name, string text, string voiceId = null)
+        {
+            StartU = startU;
+            Speaker = speaker;
+            Name = name;
+            Text = text;
+            VoiceId = voiceId;
+        }
+    }
+
     public sealed class WeddingCinematicContext
     {
         public ChapterOneDirector Director;
@@ -13,11 +31,51 @@ namespace ThatNight.ChapterOne.Cinematic
         public CinematicAudioRig Audio;
         public CinematicPropFactory Props;
         public CinematicCastManager Cast;
+        public OpeningFlowConfig Config = OpeningFlowConfig.Default();
         public float DurationScale = 1.0f;
+        public bool SkipRequested;
 
         public void SetBanner(string time, string title, string meaning) => Director.SetCinematicBannerExternal(time, title, meaning);
         public void HideBanner() => Director.HideCinematicBannerExternal();
+        public void SetSubtitle(DialogueSpeaker speaker, string name, string text, string voiceId = null) => Narrative?.SetCinematicSubtitle(speaker, name, text, voiceId);
+        public void ClearSubtitle() => Narrative?.ClearCinematicSubtitle();
         public void SetHardBlack() => Director.SetFadeImmediate(1f);
+
+        /// <summary>
+        /// Runs a timed shot while synchronizing dialogue subtitles, VoxCPM2 Khmer voice playback,
+        /// and KhmerFaceSyncRig lip-sync &amp; speaking hand gestures to normalized shot time u [0..1].
+        /// </summary>
+        public IEnumerator RunDialogueShot(
+            string shotId,
+            float duration,
+            CinematicCue[] cues,
+            Action<float, float> onFrame,
+            float captureAtU = 0.55f,
+            float fadeInDur = 0f,
+            float fadeOutDur = 0f,
+            bool horrorFlashback = false)
+        {
+            int activeIdx = -1;
+            yield return RunShot(shotId, duration, (u, dt) =>
+            {
+                if (cues != null && cues.Length > 0)
+                {
+                    int best = -1;
+                    for (int i = 0; i < cues.Length; i++)
+                        if (u >= cues[i].StartU) best = i;
+                    if (best != activeIdx)
+                    {
+                        activeIdx = best;
+                        if (best >= 0)
+                            SetSubtitle(cues[best].Speaker, cues[best].Name, cues[best].Text, cues[best].VoiceId);
+                        else
+                            ClearSubtitle();
+                    }
+                }
+                onFrame?.Invoke(u, dt);
+            }, fadeInDur, fadeOutDur, captureAtU, horrorFlashback);
+            ClearSubtitle();
+        }
 
         public IEnumerator FadeToBlack(float dur) => Director.FadeToBlackExternal(dur * DurationScale);
         public IEnumerator FadeFromBlack(float dur) => Director.FadeFromBlackExternal(dur * DurationScale);
@@ -31,6 +89,9 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             Director.SetFadeImmediate(1f);
             onBlack?.Invoke();
+            // Let 2 clean rendered frames settle completely hidden in pure black (eliminates spawn hitch on fade-in!)
+            yield return null;
+            yield return null;
             if (holdSeconds > 0.001f)
                 yield return new WaitForSeconds(holdSeconds * DurationScale);
             // Snap all actors right AFTER the black hold so walking smoothedSpeed NEVER decays to zero before frame 0!
@@ -38,9 +99,12 @@ namespace ThatNight.ChapterOne.Cinematic
         }
 
         /// <summary>
-        /// Deterministic, zero-flicker cinema shot runner with built-in frame-accurate Clayface fade-in / fade-out.
-        /// Drives screen fade synchronously per frame (no competing coroutines!) while camera and characters
-        /// stay smoothly in continuous motion through both the fade-in and fade-out ramps.
+        /// Deterministic, zero-flicker cinema shot runner with Horror-Flashback &amp; 2026 Clayface-trailer
+        /// film-shutter fade-in / fade-out curves:
+        /// - Standard shots: crisp exponential reveal out of pure black.
+        /// - Horror Flashback shots (horrorFlashback = true): involuntary memory shutter pulse — sharp snap
+        ///   out of pure black, fleeting cold-desaturated dread memory flash settling into warm daylight,
+        ///   and an abrupt haunting shutter drop back into darkness (pure visual horror memory, zero descriptions!).
         /// </summary>
         public IEnumerator RunShot(
             string shotId,
@@ -48,7 +112,8 @@ namespace ThatNight.ChapterOne.Cinematic
             Action<float, float> onFrame,
             float fadeInDur = 0f,
             float fadeOutDur = 0f,
-            float captureAtU = 0.52f)
+            float captureAtU = 0.52f,
+            bool horrorFlashback = false)
         {
             float scaledDur = Mathf.Max(0.24f, duration * DurationScale);
             float fIn  = Mathf.Min(fadeInDur  * DurationScale, scaledDur * 0.45f);
@@ -60,27 +125,47 @@ namespace ThatNight.ChapterOne.Cinematic
 
             float elapsed = 0f;
             bool captured = false;
+            bool hadChill = false;
             while (elapsed < scaledDur)
             {
                 float dt = Mathf.Min(Time.deltaTime, 0.05f);
                 elapsed += dt;
                 float u = Mathf.Clamp01(elapsed / scaledDur);
 
-                // Smooth cinema quadratic fade ramps driven deterministically every frame
                 float inAlpha = 0f;
                 if (fIn > 0.001f && elapsed < fIn)
                 {
                     float t = Mathf.Clamp01(elapsed / fIn);
-                    float easeOut = 1f - (1f - t) * (1f - t);
-                    inAlpha = 1f - easeOut;
+                    // Horror flashback snaps sharper out of pure black (Pow 3.4) with a subtle involuntary micro-flutter!
+                    float baseFade = Mathf.Pow(1f - t, horrorFlashback ? 3.4f : 2.8f);
+                    float flutter = horrorFlashback ? (Mathf.Sin(t * Mathf.PI * 3f) * 0.09f * (1f - t)) : 0f;
+                    inAlpha = Mathf.Clamp01(baseFade + flutter);
                 }
                 float outAlpha = 0f;
                 if (fOut > 0.001f && elapsed > scaledDur - fOut)
                 {
                     float t = Mathf.Clamp01((elapsed - (scaledDur - fOut)) / fOut);
-                    outAlpha = t * t;
+                    outAlpha = Mathf.Pow(t, horrorFlashback ? 2.8f : 2.4f);
                 }
                 Director.SetFadeImmediate(Mathf.Clamp01(Mathf.Max(inAlpha, outAlpha)));
+
+                // Subtle haunting horror-flashback color memory chill on entry & exit of flashback beats!
+                if (horrorFlashback && Cam != null)
+                {
+                    float entryChill = Mathf.Clamp01(1f - elapsed / (0.48f * DurationScale));
+                    float exitChill  = fOut > 0.001f ? Mathf.Clamp01((elapsed - (scaledDur - fOut * 1.4f)) / Mathf.Max(0.05f, fOut * 1.4f)) : 0f;
+                    float chill = Mathf.Max(entryChill * entryChill, exitChill * exitChill);
+                    if (chill > 0.01f)
+                    {
+                        hadChill = true;
+                        Cam.SetGrade(horrorBlend: chill * 0.44f, warmthShift: Mathf.Lerp(0.18f, -0.22f, chill), exposure: Mathf.Lerp(1.04f, 0.94f, chill));
+                    }
+                    else if (hadChill)
+                    {
+                        hadChill = false;
+                        Cam.SetGrade(horrorBlend: 0f, warmthShift: 0.16f, exposure: 1.05f);
+                    }
+                }
 
                 Audio.Tick(dt);
                 onFrame?.Invoke(u, dt);
@@ -115,13 +200,23 @@ namespace ThatNight.ChapterOne.Cinematic
     public sealed class WeddingCinematicOrchestrator
     {
         public IEnumerator RunFullOpeningCinematic(ChapterOneDirector director, bool captureReviewFrames = false, string captureDir = null)
+            => RunFullOpeningCinematic(director, OpeningFlowConfig.Default(), captureReviewFrames, captureDir);
+
+        public IEnumerator RunFullOpeningCinematic(
+            ChapterOneDirector director,
+            OpeningFlowConfig config,
+            bool captureReviewFrames = false,
+            string captureDir = null)
         {
+            if (config.cameraMotionScale <= 0.01f) config = OpeningFlowConfig.Default();
             director.PrepareForWeddingCinematic(true);
             var cam = Camera.main ?? (director.envCamera ? director.envCamera.GetComponent<Camera>() : null);
             var camRig = new CinematicCameraRig(cam, director.envCamera)
             {
                 CaptureFramesEnabled = captureReviewFrames,
-                CaptureOutputDir = captureDir
+                CaptureOutputDir = captureDir,
+                MotionScale = config.cameraMotionScale,
+                HandheldScale = config.handheldEnergy
             };
             var lightRig = new CinematicLightingRig(director.lighting, camRig);
             var audioRig = new CinematicAudioRig(director.transform, director);
@@ -137,32 +232,48 @@ namespace ThatNight.ChapterOne.Cinematic
                 Audio = audioRig,
                 Props = props,
                 Cast = cast,
-                DurationScale = captureReviewFrames ? 0.16f : 1.0f
+                Config = config,
+                DurationScale = captureReviewFrames ? 0.16f : config.GetPacingMultiplier()
             };
 
             bool prevSubtitles = director.narrative ? director.narrative.ShowSubtitles : true;
+            bool prevVoiceAudio = director.narrative ? director.narrative.EnableKhmerVoiceAudio : true;
             try
             {
-                // Pure visual & musical opening cinematic: nobody speaks / ZERO subtitles displayed!
                 if (director.narrative)
                 {
                     director.narrative.ShowSubtitles = false;
+                    director.narrative.EnableKhmerVoiceAudio = config.enableKhmerVoiceAudio;
                     director.narrative.StopAllCoroutines();
                 }
                 if (director.ambience) director.ambience.SetScene(AmbienceScene.Silent);
-                yield return ctx.FadeToBlack(0.26f);
+                yield return ctx.FadeToBlack(0.24f);
 
                 var morning  = new MorningWeddingSection();
                 var montage  = new WeddingMontageSection();
                 var entrance = new EntranceDisplaySection();
+                var roomTalk = new BridalRoomConversationSection();
+                var nightEnd = new NightPartyAndForestSection();
 
-                yield return morning.Play(ctx);
-                yield return montage.Play(ctx);
-                yield return entrance.Play(ctx);
+                int startIdx = (int)config.startAct;
+                if (startIdx <= (int)OpeningStartAct.Act1_MorningProcession)
+                    yield return morning.Play(ctx);
+                if (startIdx <= (int)OpeningStartAct.Act2_CeremonyMontage)
+                    yield return montage.Play(ctx);
+                if (startIdx <= (int)OpeningStartAct.Act3_EveningEntrance)
+                    yield return entrance.Play(ctx);
+                if (startIdx <= (int)OpeningStartAct.Act4_BridalRoom)
+                    yield return roomTalk.Play(ctx);
+                yield return nightEnd.Play(ctx, startAtHorrorAlertOnly: config.startAct == OpeningStartAct.Act6_HorrorAlertToForestOnly);
             }
             finally
             {
-                if (director.narrative) director.narrative.ShowSubtitles = prevSubtitles;
+                if (director.narrative)
+                {
+                    director.narrative.ClearCinematicSubtitle();
+                    director.narrative.ShowSubtitles = prevSubtitles;
+                    director.narrative.EnableKhmerVoiceAudio = prevVoiceAudio;
+                }
                 audioRig.HardSilenceAll();
                 audioRig.Dispose();
                 cast.Dispose();

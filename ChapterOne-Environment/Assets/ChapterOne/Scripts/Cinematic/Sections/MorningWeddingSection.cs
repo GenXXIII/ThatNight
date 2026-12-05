@@ -75,14 +75,14 @@ namespace ThatNight.ChapterOne.Cinematic
             float gy = CinematicCameraRig.GroundHeightAt(0f, leadZ, SiteLayout.HillElevation) + 0.02f;
 
             // Bride slightly right of carpet centerline (-X = Bride's right when facing South); Mother beside her on her LEFT (+X)
-            Vector3 bridePos  = new(-0.24f, gy, leadZ);
-            Vector3 motherPos = new( 0.28f, gy, leadZ + 0.06f);
+            Vector3 bridePos  = new(-0.30f, gy, leadZ);
+            Vector3 motherPos = new( 0.32f, gy, leadZ + 0.05f);
             Vector3 groomPos  = new( 0.00f, CinematicCameraRig.GroundHeightAt(0f, WaitingGroomZ, SiteLayout.HillElevation) + 0.02f, WaitingGroomZ);
 
-            // Shared stable world midpoint between Mother's right hand and Bride's left hand (visibly clasped!)
+            // Shared stable world midpoint cleanly in the open space between Mother's right hand & Bride's left hand (both hands 100% visible!)
             float swayY = Mathf.Sin(time * 2.1f) * 0.012f;
             float swayZ = Mathf.Cos(time * 2.1f) * 0.014f;
-            Vector3 handMid = new(0.02f, gy + 0.85f + swayY, leadZ - 0.16f + swayZ);
+            Vector3 handMid = new(0.01f, gy + 0.88f + swayY, leadZ - 0.22f + swayZ);
 
             if (cast.Bride)
             {
@@ -197,8 +197,9 @@ namespace ThatNight.ChapterOne.Cinematic
 
             Vector3[] roadSpline = BuildProcessionRoadSpline();
             float roadLen = CinematicCameraRig.MeasureSplineLength(roadSpline);
-            // Natural real human walking pace (~1.05 m/s across S01 + S02 + S03 = 13.2m total travel up HillRoad!)
-            float groomStartS = roadLen - 16.5f;
+            // Start slightly further back along HillRoad so all 3 Hae Kon Komlos cameras (including Camera 3 Front)
+            // stay 100% on the wide-open road outside the wedding entrance archway with ZERO archway/easel obstruction!
+            float groomStartS = roadLen - 19.6f;
             var walkers = new List<RoadWalker>(88);
             var processionProps = new List<GameObject>(88);
 
@@ -342,44 +343,56 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
             }
 
-            // Pre-place & snap all 87 walkers into mid-stride while black so frame 0 has zero jump!
-            UpdateProcessionOnRoad(groomStartS);
+            // Pre-roll the entire 87-person procession smoothly in pure black BEFORE the camera starts
+            // so the VERY FIRST visible frame shows everyone ALREADY marching up the mountain road in full natural stride!
+            const float procSpeed = 0.96f; // Natural dignified Khmer ceremonial marching pace
+            float preRollS = groomStartS - 1.4f;
+            UpdateProcessionOnRoad(preRollS);
             cast.SnapAllPosesImmediate();
+            for (int pre = 0; pre < 18; pre++)
+            {
+                float preU = (pre + 1) / 18f;
+                UpdateProcessionOnRoad(Mathf.Lerp(preRollS, groomStartS, preU));
+                yield return null;
+            }
 
             // =====================================================================
-            // HAE KON KOMLOS — CAMERA 1: TOP EDGE (SLOW CALM CRANE SWEEP OVER CURVED HILLROAD)
+            // HAE KON KOMLOS — CAMERA 1: TOP EDGE SWEEPING CRANE-DROP HOOK!
+            // Sweeps smoothly down & forward from high above the marquee roof toward the 80-person
+            // procession climbing the sunlit red-dirt road, immediately gripping the player!
             // =====================================================================
-            ctx.SetBanner("6:15 AM  ·  MORNING CEREMONY", "HAE KON KOMLOS — Groom's Procession",
-                "Eighty relatives bearing ceremonial gifts wind up the mountain road behind the groom.");
-            ctx.Audio.PlayPhlengKar(0.36f);
-            ctx.Audio.PlayCrowdAmbience(0.16f);
+            ctx.SetBanner("", "Hae Kon Komlos", "");
+            ctx.Audio.PlayPhlengKar(0.38f);
+            ctx.Audio.PlayCrowdAmbience(0.20f);
+            ctx.Audio.PlayMorningBirds(0.26f);
 
-            Vector3 topP0 = new( 3.2f, SiteLayout.HillElevation + 8.6f, SiteLayout.RoofFront - 1.2f);
-            Vector3 topP1 = new( 0.8f, SiteLayout.HillElevation + 8.0f, SiteLayout.RoofFront - 1.5f);
-            Vector3 topP2 = new(-1.6f, SiteLayout.HillElevation + 7.4f, SiteLayout.RoofFront - 1.3f);
+            Vector3 topP0 = new( 3.6f, SiteLayout.HillElevation + 9.2f, SiteLayout.RoofFront - 0.8f);
+            Vector3 topP1 = new( 0.9f, SiteLayout.HillElevation + 7.6f, SiteLayout.RoofFront - 1.5f);
+            Vector3 topP2 = new(-1.8f, SiteLayout.HillElevation + 6.4f, SiteLayout.RoofFront - 1.6f);
             Vector2 midRoad = SiteLayout.RoadCenter(0.76f);
-            Vector2 nearRoad = SiteLayout.RoadCenter(0.88f);
+            Vector2 nearRoad = SiteLayout.RoadCenter(0.89f);
             Vector3 topLookA = new(midRoad.x, SiteLayout.HillHeight(midRoad.x, midRoad.y) + 1.0f, midRoad.y);
-            Vector3 topLookB = new(nearRoad.x, SiteLayout.HillHeight(nearRoad.x, nearRoad.y) + 1.1f, nearRoad.y);
+            Vector3 topLookB = new(nearRoad.x, SiteLayout.HillHeight(nearRoad.x, nearRoad.y) + 1.25f, nearRoad.y);
 
             yield return ctx.RunShot("S01_HaeKonKomlos_TopEdge", 5.6f, (u, dt) =>
             {
-                float curS = groomStartS + u * 3.8f; // Calm dignified ~0.68 m/s ceremonial walk!
+                float curS = groomStartS + u * (5.6f * procSpeed);
                 UpdateProcessionOnRoad(curS);
                 float e = CinematicCameraRig.CinemaEase(u, 0.22f);
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(topP0, topP1, topP2, e);
                 Vector3 look = Vector3.Lerp(topLookA, topLookB, e);
-                cam.SetLens(Mathf.Lerp(25f, 27f, e), focusDist: 20f, focusRange: 40f, bokehStrength: 0f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.005f, rollAmp: 0.10f);
-            }, fadeInDur: 0.20f, fadeOutDur: 0f);
+                cam.SetLens(Mathf.Lerp(24f, 30f, e), focusDist: 18f, focusRange: 40f, bokehStrength: 0.04f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.005f, rollAmp: 0.11f);
+            }, fadeInDur: 0.68f, fadeOutDur: 0f);
 
             // =====================================================================
             // HAE KON KOMLOS — CAMERA 2: LEFT EDGE (SLOW CALM WEST FLANK TRACK)
             // =====================================================================
+            float cam2StartS = groomStartS + 5.6f * procSpeed;
             ctx.Audio.PlayFootsteps(0.24f);
             yield return ctx.RunShot("S02_HaeKonKomlos_LeftEdge", 5.0f, (u, dt) =>
             {
-                float curS = groomStartS + 3.8f + u * 3.4f; // Calm ~0.68 m/s walk!
+                float curS = cam2StartS + u * (5.0f * procSpeed);
                 UpdateProcessionOnRoad(curS);
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
                 Vector3 anchor = CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS - Mathf.Lerp(4.2f, 1.4f, e), out Vector3 fwd);
@@ -396,44 +409,73 @@ namespace ThatNight.ChapterOne.Cinematic
             });
 
             // =====================================================================
-            // HAE KON KOMLOS — CAMERA 3: FRONT (SLOW CALM HERO PULLBACK)
+            // HAE KON KOMLOS — CAMERA 3: FRONT (UNOBSTRUCTED OPEN-ROAD HERO PULLBACK)
+            // Tracks smoothly directly along the open curved HillRoad centerline ahead of Groom
+            // and stops cleanly outside the entrance archway (z <= -14.90, x >= 0) so the left
+            // gilded portrait easel (-2.80, -14.80), archway pillars, and Mother NEVER block the lens!
             // =====================================================================
+            float cam3StartS = cam2StartS + 5.0f * procSpeed;
             yield return ctx.RunShot("S03_HaeKonKomlos_Front", 5.0f, (u, dt) =>
             {
-                float curS = groomStartS + 7.2f + u * 3.4f; // Calm ~0.68 m/s walk!
+                float curS = cam3StartS + u * (5.0f * procSpeed);
                 UpdateProcessionOnRoad(curS);
                 float e = CinematicCameraRig.CinemaEase(u, 0.18f);
                 Vector3 gPos = cast.Groom ? cast.Groom.transform.position : CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS, out _);
-                Vector3 gFwd = cast.Groom ? cast.Groom.transform.forward : Vector3.forward;
-                Vector3 gRight = Vector3.Cross(Vector3.up, gFwd).normalized;
-                Vector3 eye = gPos + gFwd * Mathf.Lerp(4.95f, 4.35f, e) + gRight * Mathf.Lerp(0.32f, -0.22f, e);
+                float camArcS = Mathf.Min(curS + Mathf.Lerp(5.25f, 4.40f, e), roadLen - 0.15f);
+                Vector3 roadAhead = CinematicCameraRig.SampleSplineAtDistance(roadSpline, camArcS, out Vector3 aheadFwd);
+                Vector3 aheadRight = Vector3.Cross(Vector3.up, aheadFwd).normalized;
+                Vector3 eye = roadAhead + aheadRight * Mathf.Lerp(0.18f, -0.08f, e);
                 float eyeGroundY = SiteLayout.HillHeight(eye.x, eye.z);
-                eye.y = Mathf.Max(gPos.y + Mathf.Lerp(1.52f, 1.72f, e), eyeGroundY + 1.42f);
-                Vector3 look = gPos + Vector3.up * Mathf.Lerp(1.34f, 1.40f, e);
-                cam.SetLensTrack(Mathf.Lerp(38f, 42f, e), eye, look, focusRange: 4.4f, bokehStrength: 0.28f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.006f, rollAmp: 0.12f);
-            }, fadeInDur: 0f, fadeOutDur: 0.14f);
+                eye.y = Mathf.Max(gPos.y + Mathf.Lerp(1.64f, 1.82f, e), eyeGroundY + 1.62f);
+                Vector3 look = gPos + Vector3.up * Mathf.Lerp(1.32f, 1.38f, e);
+                cam.SetLensTrack(Mathf.Lerp(37f, 41f, e), eye, look, focusRange: 4.8f, bokehStrength: 0.24f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.005f, rollAmp: 0.10f);
+            }, fadeInDur: 0f, fadeOutDur: 0.16f);
 
             // =====================================================================
-            // ACT II — SLOW SYNCED STAIR DESCENT ON EXACT CONTINUOUS STAIR LINE (ZERO STEP-SNAPPING!)
+            // ACT II — STAIR DESCENT GROUNDED ON TOP OF ACTUAL WOODEN STAIR TREADS!
             // =====================================================================
             var subBrides = new List<KhmerHumanAnimator>(3);
+            var stairHits = new RaycastHit[16];
+
+            float SampleTopStairSurfaceY(float x, float z, float splineY)
+            {
+                // Raycast straight down onto the physical wooden stair treads/landing so feet ALWAYS stand
+                // ON TOP OF the wooden steps and NEVER sink inside the stairs!
+                int n = Physics.RaycastNonAlloc(new Vector3(x, splineY + 0.95f, z), Vector3.down, stairHits, 1.85f);
+                float bestY = -999f;
+                for (int i = 0; i < n; i++)
+                {
+                    var col = stairHits[i].collider;
+                    if (!col || col.isTrigger) continue;
+                    if (col.GetComponentInParent<KhmerHumanAnimator>() || col.GetComponentInParent<MotherNPC>() || col.GetComponentInParent<GroomNPC>())
+                        continue;
+                    if (stairHits[i].normal.y < 0.65f) continue; // Only walkable horizontal stair treads/landings/ground!
+                    float hy = stairHits[i].point.y;
+                    if (hy >= splineY - 0.18f && hy <= splineY + 0.58f && hy > bestY)
+                        bestY = hy;
+                }
+                // Upper-envelope safeguard: never drop below splineY + 0.04f on stairs so shoes clear every wooden nose!
+                return bestY > -900f ? Mathf.Max(bestY + 0.015f, splineY + 0.03f) : (splineY + 0.06f);
+            }
 
             void UpdateStairWalkers(float brideU, float time)
             {
-                // Use the exact continuous diagonal spline elevation directly (ZERO discrete -0.22m raycast cliff drops!)
-                // so body descent stays 100% smoothly synced 1:1 with leg step cadence!
                 Vector3 bp = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, brideU, out Vector3 bDir);
                 Vector3 bRight = Vector3.Cross(Vector3.up, bDir).normalized;
-                Vector3 bridePos = new(bp.x + bRight.x * 0.16f, bp.y + 0.01f, bp.z + bRight.z * 0.16f);
+                float bx = bp.x + bRight.x * 0.16f, bz = bp.z + bRight.z * 0.16f;
+                float by = SampleTopStairSurfaceY(bx, bz, bp.y);
+                Vector3 bridePos = new(bx, by, bz);
 
                 float mU = Mathf.Clamp01(brideU - 0.032f);
                 Vector3 mpRaw = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, mU, out Vector3 mDir);
                 Vector3 mRight = Vector3.Cross(Vector3.up, mDir).normalized;
-                Vector3 motherPos = new(mpRaw.x - mRight.x * 0.20f, mpRaw.y + 0.01f, mpRaw.z - mRight.z * 0.20f);
+                float mx = mpRaw.x - mRight.x * 0.20f, mz = mpRaw.z - mRight.z * 0.20f;
+                float my = SampleTopStairSurfaceY(mx, mz, mpRaw.y);
+                Vector3 motherPos = new(mx, my, mz);
 
-                // Shared stable world midpoint right between Bride's left hand & Mother's right hand (palm-to-palm clasp!)
-                Vector3 handMid = 0.5f * (bridePos + motherPos) + Vector3.up * 0.85f + bDir * 0.02f + Vector3.up * Mathf.Sin(time * 1.4f) * 0.008f;
+                // Shared stable world midpoint right between Bride's left palm & Mother's right palm!
+                Vector3 handMid = 0.5f * (bridePos + motherPos) + Vector3.up * 0.88f + bDir * 0.06f + Vector3.up * Mathf.Sin(time * 1.4f) * 0.008f;
 
                 if (cast.Bride)
                 {
@@ -455,13 +497,13 @@ namespace ThatNight.ChapterOne.Cinematic
                     cast.Mother.transform.SetPositionAndRotation(motherPos, Quaternion.LookRotation(mDir));
                 }
 
-                // 3 Sub-Brides walk smoothly SINGLE-FILE down the exact verified continuous staircase centerline
+                // 3 Sub-Brides walk cleanly ON TOP OF the wooden stairs behind Bride & Mother!
                 float[] lagU = { 0.15f, 0.28f, 0.41f };
                 for (int k = 0; k < subBrides.Count; k++)
                 {
                     float sU = Mathf.Clamp01(brideU - lagU[k]);
                     Vector3 sp = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, sU, out Vector3 sDir);
-                    sp.y += 0.01f;
+                    sp.y = SampleTopStairSurfaceY(sp.x, sp.z, sp.y);
                     subBrides[k].mode = sU > 0.01f && sU < 0.91f ? KhmerAnimMode.WalkStairsDown : KhmerAnimMode.WalkNatural;
                     subBrides[k].transform.SetPositionAndRotation(sp, Quaternion.LookRotation(sDir));
                 }
@@ -490,8 +532,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 cast.SetHouseFrontDoorsOpen(true);
 
                 ctx.Light.ApplySunrise();
-                ctx.SetBanner("6:50 AM  ·  THE BRIDE EMERGES", "DESCENDING THE STAIRS",
-                    "Mother holds Bopha's hand down the timber stairs, followed by three bridesmaids toward Vanna.");
+                // Show text ONLY during actual wedding ceremony events (hide during stair walk!)
+                ctx.HideBanner();
 
                 if (cast.Bride)
                 {
@@ -547,8 +589,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 UpdateStairWalkers(0.56f, Time.time);
             });
 
-            // SHOT 04 — ROCK-STEADY COURTYARD TELEPHOTO CLOSE-UP ON BRIDE'S STEPPING FEET & GOLDEN SAMPOT
-            // Fixed constant courtyard camera height & smooth fixed linear look target — NEVER dips step-by-step!
+            // SHOT 04 — INTIMATE TELEPHOTO INSERT ON BRIDE'S GOLDEN KAENG SHOES & SILK SAMPOT DESCENDING TIMBER STAIRS
             ctx.Audio.PlayFootsteps(0.20f);
             Vector3 s4P0 = new(-2.45f, SiteLayout.HillElevation + 0.58f, 8.35f);
             Vector3 s4P1 = new(-2.52f, SiteLayout.HillElevation + 0.58f, 8.05f);

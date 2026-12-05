@@ -222,8 +222,8 @@ namespace ThatNight.ChapterOne
                 string objLow = smr.gameObject.name.ToLowerInvariant();
                 if (smr.gameObject.name.StartsWith(KhmerRoyalGarmentBuilder.GarmentTagPrefix)) continue;
 
-                // Hide Mother's old low silver hair bun on Bride & all female guests so each gets her own 3D hairstyle!
-                if (objLow.Contains("hair bun") || objLow.Contains("mother hair"))
+                // Hide Mother's old low silver hair bun & bare feet on Bride & female guests (replaced by unique hair + 3D wedding shoes!)
+                if (objLow.Contains("hair bun") || objLow.Contains("mother hair") || objLow.Contains("bare feet"))
                 {
                     smr.enabled = false;
                     continue;

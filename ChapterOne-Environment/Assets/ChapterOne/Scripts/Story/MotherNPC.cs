@@ -395,20 +395,44 @@ namespace ThatNight.ChapterOne
                 }
                 else
                 {
-                    // Warm, relaxed standing posture (gentle breathing, hands clasped softly near front waist)
-                    BlendPelvis(new Vector3(0f, 0f, 0f), 0f, 0f, 0f, damp);
-                    BlendBone(spine, spineRest, 1.5f + breath * 0.6f, 0f, 0f, damp);
-                    BlendBone(spine1, spine1Rest, 1.0f, 0f, 0f, damp);
-                    BlendBone(spine2, spine2Rest, 1.5f + breath * 0.5f, 0f, 0f, damp);
-                    BlendBone(neck, neckRest, 0f, 0f, 0f, damp);
+                    // Warm, expressive living standing posture: automatically gestures affectionately with hands
+                    // when Mother is speaking to Bride (e.g. dressing table heart-to-heart!), and listens tenderly when quiet!
+                    var narr = ChapterOneNarrative.Instance;
+                    bool isTalking = Application.isPlaying && narr != null && narr.IsPlaying &&
+                                     narr.CurrentLine.speaker == DialogueSpeaker.Mother &&
+                                     !string.IsNullOrEmpty(narr.CurrentLine.text);
+                    float gest = Application.isPlaying ? Mathf.Sin(Time.time * 2.35f) : 0f;
+                    float gest2 = Application.isPlaying ? Mathf.Cos(Time.time * 1.65f) : 0f;
+                    float talkW = isTalking ? 1f : 0f;
 
-                    BlendArm(lUpperArm, -6f + breath * 1.0f, 5f, -4f, damp);
-                    BlendArm(rUpperArm, -6f + breath * 1.0f, -5f, 4f, damp);
-                    BlendBone(lForearm, lForeRest, -18f, 3f, 0f, damp);
-                    BlendBone(rForearm, rForeRest, -18f, -3f, 0f, damp);
-                    BlendBone(lHand, lHandRest, 8f, 0f, -6f, damp);
-                    BlendBone(rHand, rHandRest, 8f, 0f, 6f, damp);
-                    BlendRelaxedFingers(curlDeg: 18f, damp: damp);
+                    BlendPelvis(new Vector3(gest2 * 0.012f * talkW, breath * 0.003f, 0f), talkW * 2.5f, gest2 * 3.5f * talkW, 0f, damp);
+                    BlendBone(spine, spineRest, 1.5f + breath * 0.6f + talkW * 2.2f, gest2 * 2.8f * talkW, 0f, damp);
+                    BlendBone(spine1, spine1Rest, 1.0f + talkW * 1.2f, 0f, 0f, damp);
+                    BlendBone(spine2, spine2Rest, 1.5f + breath * 0.5f, 0f, 0f, damp);
+                    BlendBone(neck, neckRest, talkW * (1.8f + gest * 2.2f), gest2 * 3.5f * talkW, 0f, damp);
+
+                    if (isTalking)
+                    {
+                        // Gentle motherly open-palm expressive speaking gestures near waist/chest!
+                        BlendArm(lUpperArm, -20f + gest * 7f,  12f, -6f, damp);
+                        BlendArm(rUpperArm, -28f - gest * 9f, -14f,  8f, damp);
+                        BlendBone(lForearm, lForeRest, -52f + gest2 * 10f,  14f, 0f, damp);
+                        BlendBone(rForearm, rForeRest, -58f - gest  * 12f, -14f, 0f, damp);
+                        BlendBone(lHand, lHandRest, -4f + gest * 8f, 0f, -8f, damp);
+                        BlendBone(rHand, rHandRest, -8f - gest * 10f, 0f,  8f, damp);
+                        BlendRelaxedFingers(curlDeg: 10f, damp: damp);
+                    }
+                    else
+                    {
+                        // Relaxed affectionate listening posture (hands softly clasped near waist, gentle attentive breath)
+                        BlendArm(lUpperArm, -10f + breath * 1.0f,  8f, -5f, damp);
+                        BlendArm(rUpperArm, -10f + breath * 1.0f, -8f,  5f, damp);
+                        BlendBone(lForearm, lForeRest, -32f,  12f, 0f, damp);
+                        BlendBone(rForearm, rForeRest, -32f, -12f, 0f, damp);
+                        BlendBone(lHand, lHandRest, 6f, 0f, -6f, damp);
+                        BlendBone(rHand, rHandRest, 6f, 0f,  6f, damp);
+                        BlendRelaxedFingers(curlDeg: 16f, damp: damp);
+                    }
                 }
 
                 BlendBone(lThigh, lThighRest, -1f, 0f, 0f, damp);

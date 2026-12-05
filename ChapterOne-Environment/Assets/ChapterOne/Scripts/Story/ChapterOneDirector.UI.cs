@@ -20,6 +20,7 @@ namespace ThatNight.ChapterOne
         GUIStyle uiTaglineStyle;
         GUIStyle uiCardTitleStyle;
         GUIStyle uiCardChapterStyle;
+        GUIStyle uiCinematicBottomStyle;
 
         void EnsureGuiStyles()
         {
@@ -104,6 +105,14 @@ namespace ThatNight.ChapterOne
 
             uiCardChapterStyle = new GUIStyle(uiTaglineStyle);
             uiCardChapterStyle.normal.textColor = new Color(0.85f, 0.75f, 0.55f, 0.85f);
+
+            uiCinematicBottomStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 20,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
+            };
+            uiCinematicBottomStyle.normal.textColor = Color.white;
         }
 
         static bool ContainsCI(string source, string value)
@@ -198,24 +207,24 @@ namespace ThatNight.ChapterOne
 
                 if (cinematicCaptionAlpha > 0.01f && !string.IsNullOrEmpty(cinematicCeremonyTitle))
                 {
+                    // Clean middle-bottom event text with NO background box — just crisp text with a solid black outline like [ ... ]!
                     float a = Mathf.Clamp01(cinematicCaptionAlpha);
-                    float cx = 42f, cy = barH + 20f;
-                    GUI.color = new Color(0.02f, 0.02f, 0.02f, 0.52f * a);
-                    GUI.DrawTexture(new Rect(cx - 14f, cy - 8f, 540f, 74f), Texture2D.whiteTexture);
-                    GUI.color = new Color(0.92f, 0.76f, 0.36f, 0.85f * a);
-                    GUI.DrawTexture(new Rect(cx - 14f, cy - 8f, 3f, 74f), Texture2D.whiteTexture);
+                    string caption = $"[ {cinematicCeremonyTitle} ]";
+                    Rect r = new Rect(0f, sh - barH - 42f, sw, 34f);
 
-                    GUI.color = new Color(0.96f, 0.82f, 0.42f, a);
-                    GUI.Label(new Rect(cx, cy, 520f, 20f), cinematicTimeCaption, uiChapterStyle);
+                    GUI.color = new Color(0f, 0f, 0f, 0.96f * a);
+                    const float o = 1.6f;
+                    GUI.Label(new Rect(r.x - o, r.y - o, r.width, r.height), caption, uiCinematicBottomStyle);
+                    GUI.Label(new Rect(r.x,     r.y - o, r.width, r.height), caption, uiCinematicBottomStyle);
+                    GUI.Label(new Rect(r.x + o, r.y - o, r.width, r.height), caption, uiCinematicBottomStyle);
+                    GUI.Label(new Rect(r.x - o, r.y,     r.width, r.height), caption, uiCinematicBottomStyle);
+                    GUI.Label(new Rect(r.x + o, r.y,     r.width, r.height), caption, uiCinematicBottomStyle);
+                    GUI.Label(new Rect(r.x - o, r.y + o, r.width, r.height), caption, uiCinematicBottomStyle);
+                    GUI.Label(new Rect(r.x,     r.y + o, r.width, r.height), caption, uiCinematicBottomStyle);
+                    GUI.Label(new Rect(r.x + o, r.y + o, r.width, r.height), caption, uiCinematicBottomStyle);
 
                     GUI.color = new Color(0.98f, 0.96f, 0.90f, a);
-                    GUI.Label(new Rect(cx, cy + 19f, 520f, 26f), cinematicCeremonyTitle, uiObjectiveStyle);
-
-                    if (!string.IsNullOrEmpty(cinematicCeremonyMeaning))
-                    {
-                        GUI.color = new Color(0.84f, 0.80f, 0.72f, 0.92f * a);
-                        GUI.Label(new Rect(cx, cy + 44f, 520f, 20f), cinematicCeremonyMeaning, uiSettingStyle);
-                    }
+                    GUI.Label(r, caption, uiCinematicBottomStyle);
                 }
 
                 GUI.color = Color.white;

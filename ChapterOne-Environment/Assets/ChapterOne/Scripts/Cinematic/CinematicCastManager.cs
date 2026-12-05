@@ -31,6 +31,8 @@ namespace ThatNight.ChapterOne.Cinematic
         readonly bool groomPrevEnabled;
         readonly bool motherPrevEnabled;
         readonly List<(GameObject go, bool prevActive)> reactivatedGroomChildren = new();
+        SkinnedMeshRenderer motherBareFeetSmr;
+        bool motherBareFeetWasEnabled;
 
         public CinematicCastManager(MotherNPC mother, GroomNPC groom, CinematicPropFactory propFactory)
         {
@@ -66,6 +68,19 @@ namespace ThatNight.ChapterOne.Cinematic
             {
                 mother.enabled = false;
                 EnsureSkinnedMeshesActive(mother.gameObject, null);
+                // Give Mother warm traditional bronze-gold Cambodian wedding shoes during the ceremony
+                // (hiding bare feet cleanly during the cinematic; restored on Dispose for indoor bedroom/living room!)
+                foreach (var smr in mother.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (smr && smr.gameObject.name.ToLowerInvariant().Contains("bare feet"))
+                    {
+                        motherBareFeetSmr = smr;
+                        motherBareFeetWasEnabled = smr.enabled;
+                        smr.enabled = false;
+                        break;
+                    }
+                }
+                KhmerRoyalGarmentBuilder.AttachWeddingShoesOnly(mother.gameObject, isFemale: true, new Color(0.68f, 0.50f, 0.24f), props.AllMaterials);
                 Mother = mother.gameObject.AddComponent<KhmerHumanAnimator>();
                 Mother.Initialize(maleRig: false, phase: 0.85f);
                 Mother.dialogueRole = DialogueSpeaker.Mother;
@@ -267,10 +282,10 @@ namespace ThatNight.ChapterOne.Cinematic
 
         public void ClearAllLookTargets()
         {
-            if (Bride)  { Bride.lookTarget = null;  Bride.lookWorldPos = null; }
-            if (Groom)  { Groom.lookTarget = null;  Groom.lookWorldPos = null; }
-            if (Mother) { Mother.lookTarget = null; Mother.lookWorldPos = null; }
-            foreach (var g in CoreGuests) if (g) { g.lookTarget = null; g.lookWorldPos = null; }
+            if (Bride)  { Bride.lookTarget = null;  Bride.lookWorldPos = null;  Bride.pointWorldPos = null; }
+            if (Groom)  { Groom.lookTarget = null;  Groom.lookWorldPos = null;  Groom.pointWorldPos = null; }
+            if (Mother) { Mother.lookTarget = null; Mother.lookWorldPos = null; Mother.pointWorldPos = null; }
+            foreach (var g in CoreGuests) if (g) { g.lookTarget = null; g.lookWorldPos = null; g.pointWorldPos = null; }
         }
 
         /// <summary>
@@ -369,6 +384,8 @@ namespace ThatNight.ChapterOne.Cinematic
             if (Mother) Object.Destroy(Mother);
             if (MotherNpc)
             {
+                KhmerRoyalGarmentBuilder.RemoveExistingGarments(MotherNpc.transform);
+                if (motherBareFeetSmr) motherBareFeetSmr.enabled = motherBareFeetWasEnabled;
                 MotherNpc.IsDancingRomvong = false;
                 MotherNpc.enabled = motherPrevEnabled;
             }
