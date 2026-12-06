@@ -45,7 +45,16 @@ namespace ThatNight.ChapterOne
         PanickedChaseReach,
         SprintRun,
         SearchFlashlight,
-        KneelSearchInspect
+        KneelSearchInspect,
+        ElderInspectCountTrays,
+        SeatedRingExchange,
+        KneelIncensePray,
+        MonkSeatedChant,
+        MonkSprinkleHolyWater,
+        KneelPestlePoundLak,
+        SampeahPhtimKrab,
+        PopilWaveSmoke,
+        BrideCarryPhanWalk
     }
 
     public enum KhmerEmotion
@@ -79,7 +88,7 @@ namespace ThatNight.ChapterOne
     /// - Khmer Ceremonies & Romvong: authentic Sampeah flat palms, graceful arched Kbach dance fingers,
     ///   figure-8 Romvong wrist/elbow waves synced to the bass beat, and natural periodic eye blinks.
     /// </summary>
-    public sealed class KhmerHumanAnimator : MonoBehaviour
+    public sealed partial class KhmerHumanAnimator : MonoBehaviour
     {
         public KhmerAnimMode mode = KhmerAnimMode.IdleWarm;
         public KhmerEmotion emotion = KhmerEmotion.Neutral;
@@ -230,7 +239,8 @@ namespace ThatNight.ChapterOne
                     break;
                 case KhmerAnimMode.CarryTrayWalk:
                 case KhmerAnimMode.HoldPkaWalk:
-                    smoothedSpeed = 1.04f;
+                case KhmerAnimMode.BrideCarryPhanWalk:
+                    smoothedSpeed = 1.00f;
                     break;
                 case KhmerAnimMode.WalkStairsDown:
                     smoothedSpeed = 0.62f;
@@ -472,7 +482,8 @@ namespace ThatNight.ChapterOne
             lastGroundDistance = rawSpeed > 0f ? delta.magnitude : 0f;
             lastStepDist3D = dist3D;
             // Keep walking cadence within calm natural human range
-            if (mode == KhmerAnimMode.WalkNatural || mode == KhmerAnimMode.CarryTrayWalk || mode == KhmerAnimMode.HoldPkaWalk)
+            if (mode == KhmerAnimMode.WalkNatural || mode == KhmerAnimMode.CarryTrayWalk
+                || mode == KhmerAnimMode.HoldPkaWalk || mode == KhmerAnimMode.BrideCarryPhanWalk)
                 rawSpeed = Mathf.Min(rawSpeed, 1.45f);
             else if (mode == KhmerAnimMode.WalkStairsDown)
                 rawSpeed = Mathf.Min(rawSpeed, 0.80f);
@@ -498,6 +509,7 @@ namespace ThatNight.ChapterOne
             float damp = 1f - Mathf.Exp(-transitionEase * dt);
 
             EvaluateActiveMode(t, dt, damp);
+            ApplyLiveSpeechHandAndListenerOverlay(t, dt, damp);
             ApplyFlexibleTorsoAndInertia(t, dt, snapImmediate: false);
             ApplyPropAndHandOverlays(t, damp);
             ApplyFootGroundingAndSlopeIK(dt, damp, snapImmediate: false);
@@ -639,6 +651,33 @@ namespace ThatNight.ChapterOne
                 case KhmerAnimMode.KneelSearchInspect:
                     ApplyKneelSearchInspect(t, damp);
                     break;
+                case KhmerAnimMode.ElderInspectCountTrays:
+                    ApplyElderInspectCountTrays(t, damp);
+                    break;
+                case KhmerAnimMode.SeatedRingExchange:
+                    ApplySeatedRingExchange(t, damp);
+                    break;
+                case KhmerAnimMode.KneelIncensePray:
+                    ApplyKneelIncensePray(t, damp);
+                    break;
+                case KhmerAnimMode.MonkSeatedChant:
+                    ApplyMonkSeatedChant(t, damp);
+                    break;
+                case KhmerAnimMode.MonkSprinkleHolyWater:
+                    ApplyMonkSprinkleHolyWater(t, damp);
+                    break;
+                case KhmerAnimMode.KneelPestlePoundLak:
+                    ApplyKneelPestlePoundLak(t, damp);
+                    break;
+                case KhmerAnimMode.SampeahPhtimKrab:
+                    ApplySampeahPhtimKrab(t, damp);
+                    break;
+                case KhmerAnimMode.PopilWaveSmoke:
+                    ApplyPopilWaveSmoke(t, damp);
+                    break;
+                case KhmerAnimMode.BrideCarryPhanWalk:
+                    ApplyBrideCarryPhanWalk(t, dt, damp);
+                    break;
             }
         }
 
@@ -649,7 +688,7 @@ namespace ThatNight.ChapterOne
             const float palmOffset = 0.062f;
 
             // 1. Lock BOTH palms physically onto carried ceremonial prop rims/stems via zero-lag 2-bone Arm IK
-            if ((mode == KhmerAnimMode.CarryTrayWalk || mode == KhmerAnimMode.HoldPkaWalk) && propLeftGrip && propRightGrip)
+            if ((mode == KhmerAnimMode.CarryTrayWalk || mode == KhmerAnimMode.HoldPkaWalk || mode == KhmerAnimMode.BrideCarryPhanWalk) && propLeftGrip && propRightGrip)
             {
                 if (carriedPropRoot)
                 {
@@ -923,10 +962,12 @@ namespace ThatNight.ChapterOne
                 BlendBone(lForearm, Quaternion.identity, -7.5f - lFwdAmt * elbowBend * amp, 0f, 0f, damp);
                 BlendBone(rForearm, Quaternion.identity, -7.5f - rFwdAmt * elbowBend * amp, 0f, 0f, damp);
 
-                // Neutralized wrists (roll ±11 deg cancels lHandRest inward finger tilt so palms face outer thigh naturally!)
-                BlendBone(lHand, lHandRest, legSwingNorm * 7.5f * amp, 0f, -11.5f, damp);
-                BlendBone(rHand, rHandRest, -legSwingNorm * 7.5f * amp, 0f, 11.5f, damp);
-                BlendFingers(curlDeg: 18f, damp: damp);
+                // Neutralized wrists with soft phase-lagged pendulum follow-through so hands never look locked to forearms!
+                float wristFollow = Mathf.Sin(gaitPhase - 0.42f) * 9.5f * amp;
+                BlendBone(lHand, lHandRest, wristFollow, 0f, -11.5f + lFwdAmt * 2.5f, damp);
+                BlendBone(rHand, rHandRest, -wristFollow, 0f, 11.5f - rFwdAmt * 2.5f, damp);
+                BlendArticulatedFingers(isLeft: true, indexDeg: 13f, pinkyDeg: 25f, spreadDeg: 1.5f, damp: damp);
+                BlendArticulatedFingers(isLeft: false, indexDeg: 13f, pinkyDeg: 25f, spreadDeg: 1.5f, damp: damp);
             }
 
             // Apply asymmetric real-human legs, ankles, and toes (dignified silk Sampot keeps graceful subtle knee fold!)
@@ -1198,11 +1239,14 @@ namespace ThatNight.ChapterOne
             }
             else
             {
+                float wristPump = Mathf.Sin(gaitPhase - 0.35f) * 8f;
                 BlendBone(rClavicle, rClavRest, -5f, -armDrive * 8f, 4f + Mathf.Max(0f, armDrive) * 4f, damp);
                 BlendBone(rUpperArm, rUpperRest, -armDrive * armArc - 6f, -10f - Mathf.Clamp01(armDrive) * 8f, 10f, damp);
                 BlendBone(rForearm, rForeRest, -72f - Mathf.Clamp01(armDrive) * 28f, -8f, 0f, damp);
-                BlendBone(rHand, rHandRest, -6f, 0f, 8f, damp);
-                BlendFingers(curlDeg: 50f, damp: damp); // Loose athletic running fists!
+                BlendBone(lHand, lHandRest, -6f + wristPump, 0f, -8f, damp);
+                BlendBone(rHand, rHandRest, -6f - wristPump, 0f, 8f, damp);
+                BlendArticulatedFingers(isLeft: true, indexDeg: 44f, pinkyDeg: 58f, spreadDeg: 0f, damp: damp);
+                BlendArticulatedFingers(isLeft: false, indexDeg: 44f, pinkyDeg: 58f, spreadDeg: 0f, damp: damp);
             }
 
             BlendBone(lThigh, lThighRest, lThighP, -2f, 0f, damp);
@@ -1856,13 +1900,16 @@ namespace ThatNight.ChapterOne
             BlendBone(rClavicle, rClavRest, -3f, -5f, 2f, damp);
 
             float emph = 0.5f + 0.5f * Mathf.Sin(t * 1.95f + phaseOffset);
-            BlendBone(lUpperArm, lUpperRest, Mathf.Lerp(-20f + breath * 1.4f, -30f - emph * 10f + g2 * 5f, speaking), Mathf.Lerp(14f, 16f + g1 * 5f, speaking), Mathf.Lerp(-6f, -9f, speaking), damp);
-            BlendBone(rUpperArm, rUpperRest, Mathf.Lerp(-20f + breath * 1.4f, -38f - emph * 18f - g1 * 8f, speaking), Mathf.Lerp(-14f, -18f + g2 * 7f, speaking), Mathf.Lerp(6f, 12f + emph * 5f, speaking), damp);
-            BlendBone(lForearm, lForeRest, Mathf.Lerp(-54f + breath * 2f, -68f - g2 * 12f, speaking), Mathf.Lerp(22f, 16f, speaking), 0f, damp);
-            BlendBone(rForearm, rForeRest, Mathf.Lerp(-54f + breath * 2f, -74f + g1 * 18f, speaking), Mathf.Lerp(-22f, -14f, speaking), 0f, damp);
-            BlendBone(lHand, lHandRest, Mathf.Lerp(8f, -4f + g2 * 10f, speaking), 0f, Mathf.Lerp(-6f, -10f, speaking), damp);
-            BlendBone(rHand, rHandRest, Mathf.Lerp(8f, -12f - g1 * 15f, speaking), 0f, Mathf.Lerp(6f, 12f, speaking), damp);
-            BlendFingers(curlDeg: Mathf.Lerp(16f, 8f, speaking), damp: damp);
+            // Short, restrained phrase accents, with hands resting between them.
+            float phraseAccent = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 0.85f + phaseOffset)), 6f);
+            float armGesture = speaking * phraseAccent * 0.28f;
+            BlendBone(lUpperArm, lUpperRest, Mathf.Lerp(-20f + breath * 1.4f, -30f - emph * 10f + g2 * 5f, armGesture), Mathf.Lerp(14f, 16f + g1 * 5f, armGesture), Mathf.Lerp(-6f, -9f, armGesture), damp);
+            BlendBone(rUpperArm, rUpperRest, Mathf.Lerp(-20f + breath * 1.4f, -38f - emph * 18f - g1 * 8f, armGesture), Mathf.Lerp(-14f, -18f + g2 * 7f, armGesture), Mathf.Lerp(6f, 12f + emph * 5f, armGesture), damp);
+            BlendBone(lForearm, lForeRest, Mathf.Lerp(-54f + breath * 2f, -68f - g2 * 12f, armGesture), Mathf.Lerp(22f, 16f, armGesture), 0f, damp);
+            BlendBone(rForearm, rForeRest, Mathf.Lerp(-54f + breath * 2f, -74f + g1 * 18f, armGesture), Mathf.Lerp(-22f, -14f, armGesture), 0f, damp);
+            BlendBone(lHand, lHandRest, Mathf.Lerp(8f, -4f + g2 * 10f, armGesture), 0f, Mathf.Lerp(-6f, -10f, armGesture), damp);
+            BlendBone(rHand, rHandRest, Mathf.Lerp(8f, -12f - g1 * 15f, armGesture), 0f, Mathf.Lerp(6f, 12f, armGesture), damp);
+            BlendFingers(curlDeg: Mathf.Lerp(16f, 8f, armGesture), damp: damp);
             ApplySeatedLegs(damp);
         }
 
@@ -1962,13 +2009,16 @@ namespace ThatNight.ChapterOne
             BlendBone(rClavicle, rClavRest, -3f, -5f, 2f, damp);
 
             float lift = 0.5f + 0.5f * Mathf.Sin(t * 1.85f + phaseOffset);
-            BlendBone(lUpperArm, lUpperRest, Mathf.Lerp(-12f + breath * 1.2f, -26f - lift * 12f + g2 * 6f, speaking), Mathf.Lerp(10f, 15f, speaking), Mathf.Lerp(-5f, -9f, speaking), damp);
-            BlendBone(rUpperArm, rUpperRest, Mathf.Lerp(-12f + breath * 1.2f, -36f - lift * 18f - g1 * 8f, speaking), Mathf.Lerp(-10f, -18f, speaking), Mathf.Lerp(5f, 12f + lift * 5f, speaking), damp);
-            BlendBone(lForearm, lForeRest, Mathf.Lerp(-38f, -64f + g2 * 12f, speaking), 16f, 0f, damp);
-            BlendBone(rForearm, rForeRest, Mathf.Lerp(-38f, -70f - g1 * 18f, speaking), Mathf.Lerp(-16f, -14f, speaking), 0f, damp);
-            BlendBone(lHand, lHandRest, Mathf.Lerp(8f, -6f + g2 * 10f, speaking), 0f, Mathf.Lerp(-6f, -10f, speaking), damp);
-            BlendBone(rHand, rHandRest, Mathf.Lerp(8f, -12f - g1 * 14f, speaking), 0f, Mathf.Lerp(6f, 12f, speaking), damp);
-            BlendFingers(curlDeg: Mathf.Lerp(16f, 6f, speaking), damp: damp);
+            // Short, restrained phrase accents, with hands resting between them.
+            float phraseAccent = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 0.85f + phaseOffset)), 6f);
+            float armGesture = speaking * phraseAccent * 0.28f;
+            BlendBone(lUpperArm, lUpperRest, Mathf.Lerp(-4f + breath * 1.2f, -26f - lift * 12f + g2 * 6f, armGesture), Mathf.Lerp(10f, 15f, armGesture), Mathf.Lerp(-5f, -9f, armGesture), damp);
+            BlendBone(rUpperArm, rUpperRest, Mathf.Lerp(-4f + breath * 1.2f, -36f - lift * 18f - g1 * 8f, armGesture), Mathf.Lerp(-10f, -18f, armGesture), Mathf.Lerp(5f, 12f + lift * 5f, armGesture), damp);
+            BlendBone(lForearm, lForeRest, Mathf.Lerp(-14f, -64f + g2 * 12f, armGesture), 16f, 0f, damp);
+            BlendBone(rForearm, rForeRest, Mathf.Lerp(-14f, -70f - g1 * 18f, armGesture), Mathf.Lerp(-16f, -14f, armGesture), 0f, damp);
+            BlendBone(lHand, lHandRest, Mathf.Lerp(8f, -6f + g2 * 10f, armGesture), 0f, Mathf.Lerp(-6f, -10f, armGesture), damp);
+            BlendBone(rHand, rHandRest, Mathf.Lerp(8f, -12f - g1 * 14f, armGesture), 0f, Mathf.Lerp(6f, 12f, armGesture), damp);
+            BlendFingers(curlDeg: Mathf.Lerp(16f, 6f, armGesture), damp: damp);
 
             BlendBone(lThigh, lThighRest, -1.5f, -2f, 0f, damp);
             BlendBone(rThigh, rThighRest, -1.0f, 2f, 0f, damp);
@@ -2528,7 +2578,11 @@ namespace ThatNight.ChapterOne
                                 || mode == KhmerAnimMode.BachPkaThrowSeated || mode == KhmerAnimMode.TeaPourOffer
                                 || mode == KhmerAnimMode.PopilPass || mode == KhmerAnimMode.WristTieBless
                                 || mode == KhmerAnimMode.ChongDaiReceive || mode == KhmerAnimMode.BlessingReachSeated
-                                || mode == KhmerAnimMode.ClapCheerSeated || mode == KhmerAnimMode.JumpLeap;
+                                || mode == KhmerAnimMode.ClapCheerSeated || mode == KhmerAnimMode.JumpLeap
+                                || mode == KhmerAnimMode.ElderInspectCountTrays || mode == KhmerAnimMode.SeatedRingExchange
+                                || mode == KhmerAnimMode.KneelIncensePray || mode == KhmerAnimMode.MonkSeatedChant
+                                || mode == KhmerAnimMode.MonkSprinkleHolyWater || mode == KhmerAnimMode.KneelPestlePoundLak
+                                || mode == KhmerAnimMode.SampeahPhtimKrab || mode == KhmerAnimMode.PopilWaveSmoke;
             if (isSeatedOrKneel) return;
 
             bool isRunOrSearch = mode == KhmerAnimMode.SprintRun || mode == KhmerAnimMode.PanickedChaseReach
@@ -2536,6 +2590,7 @@ namespace ThatNight.ChapterOne
                               || (mode == KhmerAnimMode.TranceWalkAndBolt && smoothedSpeed >= 2.2f);
             bool isWalkMode = mode == KhmerAnimMode.WalkNatural || mode == KhmerAnimMode.WalkSompeah
                            || mode == KhmerAnimMode.CarryTrayWalk || mode == KhmerAnimMode.HoldPkaWalk
+                           || mode == KhmerAnimMode.BrideCarryPhanWalk
                            || (mode == KhmerAnimMode.TranceWalkAndBolt && smoothedSpeed < 2.2f);
             bool isStairMode = mode == KhmerAnimMode.WalkStairsDown || mode == KhmerAnimMode.RunStairsDown;
 
@@ -2727,7 +2782,9 @@ namespace ThatNight.ChapterOne
         {
             Vector3? lookPos = lookTarget ? (Vector3?)lookTarget.position : lookWorldPos;
             float ambientTalk = mode == KhmerAnimMode.McSpeech ? 0.95f
-                              : (mode == KhmerAnimMode.SeatedDining ? 0.55f : 0f);
+                              : (mode == KhmerAnimMode.MonkSeatedChant ? 0.72f
+                              : (mode == KhmerAnimMode.ElderInspectCountTrays ? 0.48f
+                              : (mode == KhmerAnimMode.SeatedDining ? 0.55f : 0f)));
             float shoutWeight = mode == KhmerAnimMode.DesperateCall ? 1.0f
                               : (mode == KhmerAnimMode.ShockedGasp ? 0.36f : 0f);
             float breathless = (mode == KhmerAnimMode.SprintRun || mode == KhmerAnimMode.PanickedChaseReach || mode == KhmerAnimMode.RunStairsDown) ? 0.85f

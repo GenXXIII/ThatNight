@@ -78,10 +78,14 @@ namespace ThatNight.ChapterOne.Cinematic
             // =====================================================================
             ctx.Audio.DuckMusic(0f);
             ctx.Audio.DuckAmbience(0f);
-            yield return ctx.BlackBeat(4.0f, () =>
+            yield return ctx.BlackBeat(2.4f, () =>
             {
-                ctx.HideBanner();
+                ctx.SetBanner(
+                    "កម្មវិធីពេលល្ងាច",
+                    "ពិធីទទួលភ្ញៀវកិត្តិយស",
+                    "កូនកំលោះកូនក្រមុំឈរសំពះស្វាគមន៍ភ្ញៀវកិត្តិយស និងញាតិមិត្តជិតឆ្ងាយចូលរួមពិសាភោជនាហារពេលល្ងាច។");
                 ctx.Light.ApplyEveningReception();
+                cast.SetCoupleCeremonyAttire(CeremonyAttirePreset.AfternoonRoyal_BurgundyGold);
 
                 // Warm balanced Khmer evening welcoming lantern pools (rich golden twilight glow with ZERO highlight blowout!)
                 Color warmLantern = new Color(1.0f, 0.78f, 0.44f);

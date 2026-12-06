@@ -19,6 +19,7 @@ namespace ThatNight.ChapterOne.Cinematic
         public KhmerHumanAnimator Groom { get; private set; }
         public KhmerHumanAnimator Mother { get; private set; }
         public readonly List<KhmerHumanAnimator> CoreGuests = new();
+        public readonly List<KhmerHumanAnimator> Monks = new();
 
         readonly List<GameObject> spawnedCore = new();
         readonly List<GameObject> spawnedProcessionOnly = new();
@@ -102,9 +103,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 Bride.dignifiedGait = true;
                 Bride.dialogueRole = DialogueSpeaker.Bride;
                 Bride.enableFootIK = true;
-                HeroNecklace = props.AttachHeroAntiqueNecklace(clone.transform);
-                // Keep the mysterious antique jewelry hidden during the wedding ceremonies!
-                if (HeroNecklace && HeroNecklace.parent) HeroNecklace.parent.gameObject.SetActive(false);
+                // No necklace on the bride in any ceremony or evening outfit.
+                HeroNecklace = null;
                 spawnedCore.Add(clone);
             }
 
@@ -147,9 +147,9 @@ namespace ThatNight.ChapterOne.Cinematic
             };
             KhmerCharacterStyle[] mStyles =
             {
-                KhmerCharacterStyle.GuestMale1_ElderAcharWhite,
+                KhmerCharacterStyle.AcharMaster,
                 KhmerCharacterStyle.GuestMale2_YoungFriendNavy,
-                KhmerCharacterStyle.GuestMale3_UncleBurgundyKrama,
+                KhmerCharacterStyle.ElderSuitUncle,
                 KhmerCharacterStyle.GuestMale4_YoungCousinOlive,
                 KhmerCharacterStyle.GuestMale5_SeniorUncleGlasses,
             };
@@ -169,11 +169,25 @@ namespace ThatNight.ChapterOne.Cinematic
                 clone.name = isSubBrideSlot ? $"Khmer Sub-Bride {idx + 1}" : $"Khmer Wedding Guest {i + 1} ({style})";
                 StripControllers(clone);
                 EnsureSkinnedMeshesActive(clone, null);
-                KhmerCharacterStyler.ApplyStyle(clone, style, props.AllMaterials, uniqueVariantId: isSubBrideSlot ? -1 : idx);
+                // Keep AcharMaster (idx 0) and ElderSuitUncle (idx 2) in their curated ceremonial outfits
+                bool curatedMale = makeMale && (idx == 0 || idx == 2);
+                KhmerCharacterStyler.ApplyStyle(clone, style, props.AllMaterials, uniqueVariantId: (isSubBrideSlot || curatedMale) ? -1 : idx);
                 var anim = clone.AddComponent<KhmerHumanAnimator>();
                 anim.Initialize(maleRig: makeMale, phase: i * 0.73f);
-                // Guests receive a speaking identity only when a shot casts one of them.
-                anim.dialogueRole = null;
+                if (makeMale && idx == 0)
+                {
+                    anim.dialogueRole = DialogueSpeaker.Guest;
+                    anim.dialogueName = "Achar Om Seng";
+                }
+                else if (makeMale && idx == 2)
+                {
+                    anim.dialogueRole = DialogueSpeaker.Guest;
+                    anim.dialogueName = "Elder Uncle";
+                }
+                else
+                {
+                    anim.dialogueRole = null;
+                }
                 anim.enableFootIK = true;
                 spawnedCore.Add(clone);
                 CoreGuests.Add(anim);
@@ -232,10 +246,53 @@ namespace ThatNight.ChapterOne.Cinematic
             }
         }
 
+        public void EnsureBuddhistMonksSpawned(int count = 4)
+        {
+            if (!GroomNpc) return;
+            while (Monks.Count < count)
+            {
+                int idx = Monks.Count;
+                var clone = Object.Instantiate(GroomNpc.gameObject);
+                clone.name = $"Buddhist Monk {idx + 1} (Preah Song)";
+                StripControllers(clone);
+                EnsureSkinnedMeshesActive(clone, null);
+                KhmerCharacterStyler.ApplyStyle(clone, KhmerCharacterStyle.BuddhistMonk, props.AllMaterials, uniqueVariantId: -1);
+                var anim = clone.AddComponent<KhmerHumanAnimator>();
+                anim.Initialize(maleRig: true, phase: 0.4f + idx * 0.67f);
+                anim.dignifiedGait = true;
+                if (idx == 0)
+                {
+                    anim.dialogueRole = DialogueSpeaker.Guest;
+                    anim.dialogueName = "Head Monk";
+                }
+                spawnedCore.Add(clone);
+                Monks.Add(anim);
+            }
+            for (int i = 0; i < Monks.Count; i++)
+                if (Monks[i]) Monks[i].gameObject.SetActive(i < count);
+        }
+
+        public void HideBuddhistMonks()
+        {
+            for (int i = 0; i < Monks.Count; i++)
+                if (Monks[i]) Monks[i].gameObject.SetActive(false);
+        }
+
+        public void SetCoupleCeremonyAttire(CeremonyAttirePreset preset)
+        {
+            SetCoupleNightEscapeAttire(false);
+            KhmerCharacterStyler.ApplyCoupleCeremonyAttire(
+                Bride ? Bride.gameObject : null,
+                Groom ? Groom.gameObject : null,
+                preset,
+                props.AllMaterials);
+        }
+
         public void HideAllCoreGuests()
         {
             foreach (var g in CoreGuests)
                 if (g) g.gameObject.SetActive(false);
+            HideBuddhistMonks();
         }
 
         public void ResetAllMotionTrackers()
@@ -257,6 +314,8 @@ namespace ThatNight.ChapterOne.Cinematic
             if (Mother && Mother.gameObject.activeInHierarchy) Mother.SnapPoseImmediate();
             foreach (var g in CoreGuests)
                 if (g && g.gameObject.activeInHierarchy) g.SnapPoseImmediate();
+            foreach (var m in Monks)
+                if (m && m.gameObject.activeInHierarchy) m.SnapPoseImmediate();
             foreach (var go in spawnedProcessionOnly)
             {
                 if (!go || !go.activeInHierarchy) continue;
@@ -358,8 +417,10 @@ namespace ThatNight.ChapterOne.Cinematic
                         if (!tr) continue;
                         string n = tr.name;
                         if (n == "KbachCrescentL" || n == "KbachCrescentR" || n == "JasmineGarland" || n == "BridalHighBun" ||
-                            n.StartsWith("SangvarBead_") || n.StartsWith("RoyalChain_") || n == "RoyalPendantCore" || n == "RoyalPendantDrop" ||
-                            n == KhmerRoyalGarmentBuilder.GarmentTagPrefix + "BrideGoldBelt")
+                            n.StartsWith("SangvarBead_") || n.StartsWith("RoyalChain_") || n == "RoyalPendantCore" || n == "RoyalPendantStar" || n == "RoyalPendantDrop" ||
+                            n == "BridalBeltBuckle" || n == "GoldArmletBand" || n == "ArmletKbachCrest" ||
+                            n == KhmerRoyalGarmentBuilder.GarmentTagPrefix + "BrideGoldBelt" ||
+                            n == KhmerRoyalGarmentBuilder.GarmentTagPrefix + "BrideSbaiLining")
                         {
                             royalCeremonyOnlyParts.Add(tr.gameObject);
                         }
@@ -385,7 +446,7 @@ namespace ThatNight.ChapterOne.Cinematic
                         if (!tr) continue;
                         string n = tr.name;
                         if (n == KhmerRoyalGarmentBuilder.GarmentTagPrefix + "GroomRoyalRobe" ||
-                            n.StartsWith("RoyalChain_") || n == "RoyalPendantCore" || n == "RoyalPendantDrop" || n == "GroomBeltBuckle")
+                            n.StartsWith("RoyalChain_") || n == "RoyalPendantCore" || n == "RoyalPendantStar" || n == "RoyalPendantDrop" || n == "GroomBeltBuckle")
                         {
                             royalCeremonyOnlyParts.Add(tr.gameObject);
                         }

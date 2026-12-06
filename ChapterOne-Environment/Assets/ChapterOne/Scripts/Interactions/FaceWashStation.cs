@@ -114,7 +114,7 @@ namespace ThatNight.ChapterOne
             if (narrative != null && !string.IsNullOrEmpty(thought))
             {
                 yield return narrative.PlayAndWait(new List<DialogueLine> {
-                    new DialogueLine(DialogueSpeaker.Bride, "Bride", thought, 3.2f)
+                    new DialogueLine(DialogueSpeaker.Bride, "Bride", thought, 3.2f, voiceId: "Wash_0" + washCount)
                 });
             }
 

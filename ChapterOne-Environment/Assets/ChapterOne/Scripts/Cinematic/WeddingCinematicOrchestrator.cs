@@ -56,6 +56,21 @@ namespace ThatNight.ChapterOne.Cinematic
             bool horrorFlashback = false)
         {
             int activeIdx = -1;
+            // Keep each recorded performance audible until its next cue, including
+            // the last line before the shot clears the subtitle and audio source.
+            // Fast review captures intentionally keep their abbreviated timing.
+            if (Narrative != null && DurationScale >= 0.5f && cues != null)
+            {
+                for (int i = 0; i < cues.Length; i++)
+                {
+                    float endU = i + 1 < cues.Length ? cues[i + 1].StartU : 1f;
+                    float span = endU - cues[i].StartU;
+                    float voiceSeconds = Narrative.GetVoiceDuration(cues[i].VoiceId);
+                    float readableSeconds = Narrative.GetSubtitleReadingDuration(cues[i].Text, cues[i].VoiceId);
+                    if (span > 0f)
+                        duration = Mathf.Max(duration, Mathf.Max(voiceSeconds + 0.3f, readableSeconds) / (span * DurationScale));
+                }
+            }
             yield return RunShot(shotId, duration, (u, dt) =>
             {
                 if (cues != null && cues.Length > 0)
@@ -254,25 +269,26 @@ namespace ThatNight.ChapterOne.Cinematic
             {
                 if (director.narrative)
                 {
-                    director.narrative.ShowSubtitles = false;
-                    director.narrative.ShowBilingualKhmerSubtitles = config.bilingualKhmerSubtitles;
+                    director.narrative.ShowSubtitles = true;
+                    director.narrative.ShowBilingualKhmerSubtitles = true;
                     director.narrative.EnableKhmerVoiceAudio = config.enableKhmerVoiceAudio;
                     director.narrative.StopAllCoroutines();
                 }
                 if (director.ambience) director.ambience.SetScene(AmbienceScene.Silent);
+                props.CreateHouseCeremonyInteriorEnhancements();
                 yield return ctx.FadeToBlack(0.24f);
 
-                var morning  = new MorningWeddingSection();
-                var montage  = new WeddingMontageSection();
-                var entrance = new EntranceDisplaySection();
-                var roomTalk = new BridalRoomConversationSection();
-                var nightEnd = new NightPartyAndForestSection();
+                var morning   = new MorningWeddingSection();
+                var afternoon = new AfternoonWeddingSection();
+                var entrance  = new EntranceDisplaySection();
+                var roomTalk  = new BridalRoomConversationSection();
+                var nightEnd  = new NightPartyAndForestSection();
 
                 int startIdx = (int)config.startAct;
                 if (startIdx <= (int)OpeningStartAct.Act1_MorningProcession)
                     yield return morning.Play(ctx);
                 if (startIdx <= (int)OpeningStartAct.Act2_CeremonyMontage)
-                    yield return montage.Play(ctx);
+                    yield return afternoon.Play(ctx);
                 if (startIdx <= (int)OpeningStartAct.Act3_EveningEntrance)
                     yield return entrance.Play(ctx);
                 if (startIdx <= (int)OpeningStartAct.Act4_BridalRoom)

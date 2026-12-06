@@ -1,5 +1,1159 @@
 [
   {
+    "id": "C01_Achar_01",
+    "scene": "MorningCeremony",
+    "speaker": "Guest",
+    "role_voice": "achar_ceremonial",
+    "style": "Warm, dignified 65-year-old Cambodian wedding Achar welcoming the groom's procession with joyful reverence",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ក្បួនហែជំនូនគ្រួសារខាងកូនកំលោះមកដល់ហើយ! សូមអញ្ជើញចូលមកផ្ទះខាងកូនក្រមុំដោយសិរីសួស្តីជ័យមង្គល!",
+    "english": "The groom's family procession has arrived! Welcome to the bride's home with auspicious blessings!"
+  },
+  {
+    "id": "C01_Groom_02",
+    "scene": "MorningCeremony",
+    "speaker": "Groom",
+    "role_voice": "groom_warm",
+    "style": "Sincere, respectful young Cambodian groom greeting elders warmly",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ដោយក្តីគោរពដ៏ជ្រាលជ្រៅចំពោះលោកឪពុកអ្នកម្តាយ និងចាស់ទុំទាំងសងខាង... ពួកយើងខ្ញុំសូមនាំគ្រឿងបណ្ណាការមកភ្ជាប់សាច់ភ្ជាប់ឈាមថ្ងៃនេះបាទ។",
+    "english": "With deep respect to our parents and elders on both sides, we bring these wedding gifts to unite our families."
+  },
+  {
+    "id": "C02_Achar_01",
+    "scene": "MorningCeremony",
+    "speaker": "Guest",
+    "role_voice": "achar_ceremonial",
+    "style": "Pleased, warm Cambodian Achar counting and announcing the auspicious fruit trays",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ផ្លែឈើគ្រប់មុខសាមសិបប្រាំមួយគូ និងគ្រឿងបណ្ណាការទាំងអស់... គ្រប់ចំនួនល្អឥតខ្ចោះតាមប្រពៃណីខ្មែរយើងហើយ!",
+    "english": "Thirty-six pairs of auspicious fruits and wedding gifts—every tray is complete and blessed by the elders!"
+  },
+  {
+    "id": "C02_Groom_03",
+    "scene": "MorningCeremony",
+    "speaker": "Groom",
+    "role_voice": "groom_tender",
+    "style": "Soft, deeply romantic young Cambodian groom slipping the wedding ring onto his bride's finger",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ចិញ្ចៀនមួយវង់នេះ... ជាសក្ខីភាពថាបេះដូង និងជីវិតបង ភ្ជាប់ជាមួយអូនអស់មួយជីវិតហើយបុប្ផា។",
+    "english": "With this ring, Bopha, my heart and my life belong with yours from this morning onward."
+  },
+  {
+    "id": "C02_Uncle_02",
+    "scene": "MorningCeremony",
+    "speaker": "Guest",
+    "role_voice": "uncle_warm",
+    "style": "Warm, kindly Cambodian elder uncle giving approval before the ring exchange",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ចាស់ទុំទាំងសងខាងទទួលដឹងឮដោយក្តីរីករាយហើយ... សូមកូនកំលោះកូនក្រមុំបំពាក់ចិញ្ចៀនភ្ជាប់និស្ស័យឱ្យគ្នាទៅកូន។",
+    "english": "Both families accept these offerings with full hearts. Now place the rings of destiny upon each other's hands."
+  },
+  {
+    "id": "C03_Mother_01",
+    "scene": "MorningCeremony",
+    "speaker": "Mother",
+    "role_voice": "mother_soft",
+    "style": "Reverent, emotional Cambodian mother praying before the ancestral shrine",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ឱ! ដួងវិញ្ញាណក្ខន្ធជីដូនជីតា និងបុព្វការីជនទាំងឡាយអើយ... ថ្ងៃនេះកូនបុប្ផា និងកូនវណ្ណា អុជធូបថ្វាយគ្រឿងសំណែន សូមលោកជួយតាមថែរក្សាកូនចៅឱ្យបានសុខសាន្តផង។",
+    "english": "Dear spirits of our ancestors and grandparents... today Bopha and Vanna light this incense to ask for your protection and peace."
+  },
+  {
+    "id": "C04_Monk_01",
+    "scene": "MorningCeremony",
+    "speaker": "Guest",
+    "role_voice": "monk_chant",
+    "style": "Deep, serene, resonant senior Cambodian Buddhist monk chanting sacred wedding blessings",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ជយោ ហោតុ មង្គលំ... សូមគុណបុណ្យព្រះរតនត្រ័យ ប្រសិទ្ធពរជ័យឱ្យគូស្វាមីភរិយាថ្មី មានអាយុយឺនយូរ និងសិរីសួស្តីត្រចះត្រចង់។",
+    "english": "May all blessings of the Triple Gem bring longevity, harmony, radiant fortune, and peace to this husband and wife."
+  },
+  {
+    "id": "C04_Monk_02",
+    "scene": "MorningCeremony",
+    "speaker": "Guest",
+    "role_voice": "monk_chant",
+    "style": "Calm, compassionate senior Buddhist monk sprinkling sacred holy water",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "សូមទឹកមន្តដ៏ពិសិដ្ឋនេះ... ប្រោះព្រំលើករាសី និងជម្រះឧបទ្រពចង្រៃទាំងពួងឱ្យរលាយសាបសូន្យទៅហោង។",
+    "english": "May this sacred water wash away every shadow and shield your home with auspicious light."
+  },
+  {
+    "id": "C05_Achar_01",
+    "scene": "MorningCeremony",
+    "speaker": "Guest",
+    "role_voice": "achar_ceremonial",
+    "style": "Warm, celebratory Cambodian Achar inviting parents and elders for the symbolic hair-cutting ritual",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "សូមអញ្ជើញមាតាបិតា និងចាស់ទុំ កាត់សក់បង្កក់សិរី... ជម្រះភាពសៅហ្មងចាស់ៗ ឱ្យកូនចាប់ផ្តើមជីវិតថ្មីដ៏ស្រស់បំព្រង!",
+    "english": "With golden scissors and comb, we trim away every past sorrow so the bride and groom begin a bright, pure new life!"
+  },
+  {
+    "id": "C05_Mother_03",
+    "scene": "MorningCeremony",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Loving, tearfully smiling Cambodian mother blessing her daughter during Gaat Sah",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "សូមឱ្យកូនស្រី និងកូនប្រសារបស់ម៉ាក់... ចេះថ្នាក់ថ្នមគ្នា រស់នៅប្រកបដោយសុភមង្គលជារៀងរហូតណាកូន។",
+    "english": "May my daughter and son-in-law grow old together in happiness forever."
+  },
+  {
+    "id": "C05_Uncle_02",
+    "scene": "MorningCeremony",
+    "speaker": "Guest",
+    "role_voice": "uncle_jovial",
+    "style": "Playful, cheerful Cambodian elder uncle smiling as he symbolically snips hair",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "កាត់ឆ្វាច់! សូមឱ្យកូនក្មួយមានទ្រព្យសម្បត្តិហូរចូល... ផ្អែមល្ហែមនឹងគ្នា និងឆាប់មានកូនចៅពេញផ្ទះណា!",
+    "english": "Snip, snip! May wealth, sweet words, and grandchildren fill this house!"
+  },
+  {
+    "id": "C06_Achar_01",
+    "scene": "AfternoonCeremony",
+    "speaker": "Guest",
+    "role_voice": "achar_ceremonial",
+    "style": "Dignified, warm Cambodian Achar leading the afternoon Bok Lak and Phka Sla ceremony",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ឥឡូវនេះដល់ពេលវេលាបុកល័ក្ដ និងបើកផ្កាស្លាជ័យ... តំណាងឱ្យចំណងស្នេហ៍រឹងមាំ ផ្អែមល្ហែម និងមានកូនចៅពូនជាចៅតទៅអនាគត!",
+    "english": "We pound the sacred red lac and open the golden areca blossoms—symbolizing enduring strength, sweetness, and generations to come!"
+  },
+  {
+    "id": "C07_Achar_01",
+    "scene": "AfternoonCeremony",
+    "speaker": "Guest",
+    "role_voice": "achar_ceremonial",
+    "style": "Reverent, gentle Cambodian Achar guiding the couple in Sampeah Phtim",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "សូមកូនកំលោះកូនក្រមុំ ក្រាបសំពះផ្ទឹមរួមគ្នា... ដើម្បីរំឭកគុណមាតាបិតា និងទទួលពរជ័យសិរីមង្គលក្នុងជីវិតគូ។",
+    "english": "Side by side, bow together in Sampeah Phtim before your parents and elders to honor their lifelong care."
+  },
+  {
+    "id": "C07_Bride_03",
+    "scene": "AfternoonCeremony",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Touched, soft-spoken young Cambodian bride thanking her mother",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "អរគុណណាស់ម៉ាក់... កូននឹងថែរក្សាពរជ័យរបស់ម៉ាក់ជាប់នឹងដៃជានិច្ច។",
+    "english": "Thank you, Mom... I'll keep your blessing on my wrist always."
+  },
+  {
+    "id": "C07_Mother_02",
+    "scene": "AfternoonCeremony",
+    "speaker": "Mother",
+    "role_voice": "mother_soft",
+    "style": "Deeply emotional, tender Cambodian mother tying the sacred crimson cotton thread onto her daughter's wrist",
+    "cfg_value": 2.2,
+    "inference_timesteps": 10,
+    "text": "អំបោះក្រហមនេះ ម៉ាក់ចងភ្ជាប់ព្រលឹងកូនទាំងពីរឱ្យនៅក្បែរគ្នា... សូមឱ្យក្តីស្រឡាញ់ និងសេចក្តីសុខ តាមថែរក្សាកូនគ្រប់ពេលវេលាណាកូន។",
+    "english": "This crimson thread binds your souls together, my children... May love and safety hold you through every night."
+  },
+  {
+    "id": "C08_Achar_01",
+    "scene": "AfternoonCeremony",
+    "speaker": "Guest",
+    "role_voice": "achar_ceremonial",
+    "style": "Warm, reverent Cambodian Achar guiding elders during Bongvil Popil",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "សូមចាស់ទុំ និងភ្ញៀវកិត្តិយស ហុចពពិលអុជទៀនបន្តគ្នាជុំវិញគូស្វាមីភរិយា... ហើយបក់ផ្សែងជ័យចូល ឱ្យមានសុខភាពល្អ និងសុភមង្គល!",
+    "english": "Pass the sacred Popil flame clockwise around the couple and wave the blessed smoke inward for health, warmth, and lifelong harmony!"
+  },
+  {
+    "id": "C09_Achar_01",
+    "scene": "AfternoonCeremony",
+    "speaker": "Guest",
+    "role_voice": "achar_ceremonial",
+    "style": "Joyful, grand Cambodian Achar proclaiming the Bach Pka flower shower and Tong Sbai",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "សូមបាចផ្កាពរជ័យជូនគូស្វាមីភរិយាថ្មី! រួចសូមកូនកំលោះតោងស្បៃកូនក្រមុំ... ដឹកដៃគ្នាចូលបន្ទប់មង្គលជាកិច្ចបញ្ចប់ពិធីពេលថ្ងៃ!",
+    "english": "Shower the newlyweds with golden areca blossoms! Now let the groom hold his bride's golden Sbai and enter the bridal chamber!"
+  },
+  {
+    "id": "C09_Bride_03",
+    "scene": "AfternoonCeremony",
+    "speaker": "Bride",
+    "role_voice": "bride_joyful",
+    "style": "Radiant, happy young Cambodian bride leading her groom into the bridal chamber",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "តោះយើងឈានចូលបន្ទប់មង្គលជាមួយគ្នាណាវណ្ណា... ជីវិតថ្មីរបស់យើងចាប់ផ្តើមពីថ្ងៃនេះហើយ។",
+    "english": "Step into our bridal chamber together, Vanna... Our new life begins today."
+  },
+  {
+    "id": "C09_Groom_02",
+    "scene": "AfternoonCeremony",
+    "speaker": "Groom",
+    "role_voice": "groom_tender",
+    "style": "Warm, affectionate young Cambodian groom whispering happily while holding his bride's Sbai",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "កាន់ពានផ្កាស្លាឱ្យនឹងណាអូនសម្លាញ់... បងតោងស្បៃអូនដើរតាមពីក្រោយជាប់ជានិច្ច។",
+    "english": "Hold your golden Phan steady, my bride... I'm holding your Sbai right behind you."
+  },
+  {
+    "id": "D_Bride_02b2b7bbdc",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ចាំសិន... ខ្ញុំឮសំឡេងយំចេញពីក្រោមដើមឈើធំនោះ...",
+    "english": "Wait... I hear the crying sound coming from under that giant tree...",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_08104e1af8",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ខ្ញុំ... ខ្ញុំនៅឯណា?",
+    "english": "Where... where am I?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_0e2989e5d2",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ខ្ញុំសោកស្តាយណាស់... តើមានរឿងអីកើតឡើងចំពោះគាត់?",
+    "english": "I'm so sorry... what happened to him?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_10c8dfc5a8",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "រាត្រីសួស្តី ម៉ាក់។",
+    "english": "Goodnight, Mom.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_174534c6b3",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "អរគុណបង។",
+    "english": "Thank you.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_17feea3636",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ជាថ្ងៃល្អបំផុត។",
+    "english": "The best.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_2441a47d98",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ឮអីបង?",
+    "english": "Hear what?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_25f2e7e659",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "កូនគិតថារួចហើយ។",
+    "english": "I think so.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_2650309b0d",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ថ្ងៃនេះរវល់ពេញមួយថ្ងៃមែន។",
+    "english": "It's been a long day.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_27c7165873",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ប្រហែលជាភ្ញៀវទេដឹង។",
+    "english": "Maybe it's just the guests.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_3319de80ca",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "គាត់ពិតជាចង់មកណាស់។",
+    "english": "He really wanted to come.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_37138e0ddd",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "កូនដឹងហើយ ម៉ាក់។",
+    "english": "I know, Mom.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_466e72b1ff",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ចាស ម៉ាក់។ ថ្ងៃនេះល្អណាស់។",
+    "english": "Yes, Mom. It's been wonderful.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_4a787d6ab4",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ហត់បន្តិច។",
+    "english": "A little.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_4ef843be31",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "សុំទោស... ហេតុអ្វីបងមកយំនៅទីនេះម្នាក់ឯង?",
+    "english": "Excuse me... why are you crying out here alone?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_512623b285",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ចាស!",
+    "english": "Okay!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_597d66edab",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ម៉េចបានជាខ្ញុំមកដល់ក្នុងព្រៃនេះ...?",
+    "english": "How did I end up out here in the forest...?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_5c35609ee0",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ចាំសិន... បងមិនអីទេឬ? សំឡេងបង...",
+    "english": "Wait... are you okay? Your voice...",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_5df54856f5",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "អូនស្មានថាបងមានទំនុកចិត្ត។",
+    "english": "I thought you would be confident.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_6460ad60c1",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ចាស ម៉ាក់។ កូនកំពុងមកហើយ។",
+    "english": "Yes, Mom. I'm coming.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_736c6ceac6",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ចាំសិន... មានអ្វីមួយនៅទីនោះ ក្រោមដើមឈើធំ...",
+    "english": "Wait... there's something over there, beneath that giant tree...",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_7b71590f3a",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ទូរស័ព្ទ... រោទ៍ហើយឬ?",
+    "english": "The phone... already?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_7d665b3b2a",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ហាហា។ បងនេះពូកែនិយាយមែន។",
+    "english": "Haha. You're silly.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_87e687d382",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "បន្តិច។ ចុះបងវិញ?",
+    "english": "A little. What about you?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_91643b80bc",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ម៉ាក់ក៏គួរតែសម្រាកដែរ។",
+    "english": "You should rest too.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_98c75de108",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ចាំសិន... សំឡេងអីហ្នឹង? មានអ្នកណាកំពុងយំ...",
+    "english": "Wait... what is that sound? Someone is crying...",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_9986c3b89e",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ថ្ងៃនេះជាថ្ងៃមង្គលការរបស់អូន។ ឱ្យអូនញញឹមទៅ។",
+    "english": "It's my wedding. I'm allowed to.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_99ab388a73",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ហេតុអ្វីខ្ញុំនៅទីនេះ...? ម៉េចបានជាខ្ញុំមកដល់ក្នុងព្រៃនេះ?",
+    "english": "Why am I here...? How did I end up in this forest?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_a46348dc1a",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ម៉ាក់ ពួកកូនចូលទៅក្នុងផ្ទះហើយណា។",
+    "english": "Mom, we're going inside now.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_ab29856cf2",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "អូនក៏អ៊ីចឹងដែរ។",
+    "english": "Me too.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_b14266920f",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "បងប្រុស?",
+    "english": "Brother?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_bf383c03b4",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ចាស។ ចាំអូនទៅលាម៉ាក់សិន។",
+    "english": "Okay. Just let me say goodbye to Mom.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_cc38e08057",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ទេ... កុំចូលមក! នៅឱ្យឆ្ងាយពីខ្ញុំ!",
+    "english": "N-no... stay back! Stay away from me!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_cd8633cbf9",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ចាំសិន... ដើមឈើធំមែនទែន?",
+    "english": "Wait... a giant tree?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_ce31719158",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ទីនេះងងឹតណាស់... ខ្ញុំត្រូវដើរតាមសំឡេងនោះ ហើយរកផ្លូវចេញ។",
+    "english": "It's so dark out here... I need to follow that sound and find a way out.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_cf2bb384c9",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "ម៉ាក់នៅជាមួយកូនមែនទេ?",
+    "english": "You're staying with me, right?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_dff1f819b8",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "កូនដឹងហើយ។",
+    "english": "I know.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_f0cde2f6f8",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "បងមានរបួសមែនទេ? មានរឿងអីកើតឡើង?",
+    "english": "Are you hurt? What happened?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_f2ee622832",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "អរគុណម៉ាក់។",
+    "english": "Thank you, Mom.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_f8106f972a",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "អ្វីៗហាក់ដូចជាសុបិនបានក្លាយជាការពិត...",
+    "english": "Everything feels like a dream come true...",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Bride_fa40052028",
+    "scene": "ChapterDialogue",
+    "speaker": "Bride",
+    "text": "កូនចង់ឱ្យគ្រប់គ្នាបានមកទីនេះ។",
+    "english": "I wish everyone could be here.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_12a2819dcd",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "ហើយឥឡូវ... ខ្ញុំមិនអាចអត់ទោសឱ្យគាត់បានទេ!",
+    "english": "And now... I cannot forgive him!",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_1b80e95e6e",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "ប៉ុន្តែគាត់កុហកខ្ញុំ...",
+    "english": "But he lied to me...",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_2525a48517",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "មនុស្សដែលខ្ញុំទុកចិត្តបំផុតក្នុងលោក... បែរជាអ្នកធ្វើឱ្យខ្ញុំឈឺចាប់បំផុត។",
+    "english": "The person I trusted most in this world... was the one who tore me apart.",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_400eb12135",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "គាត់សន្យាថា ពួកយើងនឹងនៅជាមួយគ្នារហូត។",
+    "english": "He promised that we would always be together.",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_5342d1cc39",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "ខ្ញុំជឿគ្រប់ពាក្យដែលគាត់ប្រាប់ខ្ញុំ។",
+    "english": "I believed every word he told me.",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_65995965a2",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "ហេតុអ្វីគាត់ធ្វើបែបនេះដាក់ខ្ញុំ?",
+    "english": "Why did he do this to me?",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_7ae375dc3d",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "ខ្ញុំស្រឡាញ់គាត់ខ្លាំងណាស់...",
+    "english": "I loved him so much...",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_a9a68c632b",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "គាត់ក្បត់ខ្ញុំ... ហើយទុកខ្ញុំចោលម្នាក់ឯង។",
+    "english": "He betrayed me... and left me alone.",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_bd2e38d4e4",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "ហេតុអ្វីឯងបានសប្បាយចិត្ត?!",
+    "english": "Why do you get to be happy?!",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_d491dea8f4",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "ឯងត្រូវសងវិញ!",
+    "english": "You will pay back!",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_e846b6b4f7",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "ខ្ញុំរង់ចាំគាត់... ខ្ញុំរងទុក្ខដោយសារគាត់...",
+    "english": "I waited for him... I suffered for him...",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_GhostWoman_e9714aabbe",
+    "scene": "ChapterDialogue",
+    "speaker": "GhostWoman",
+    "text": "ខ្ញុំទុកចិត្តគាត់... ខ្ញុំបានឱ្យគាត់គ្រប់យ៉ាង។",
+    "english": "I trusted him... I gave him everything.",
+    "style": "Grieving, quietly broken, turning to bitter anger",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_0649a576ab",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "បុប្ផា! ទេ! អូនកំពុងធ្វើអី?!",
+    "english": "BOPHA!! NO!! WHAT ARE YOU DOING?!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_09ef06f795",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "ដោយសេចក្តីគោរពចំពោះមាតាបិតា និងចាស់ទុំ ខ្ញុំមកសុំរៀបការជាមួយបុប្ផា។",
+    "english": "With full respect to your parents and elders, I come to ask for Bopha's hand.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_382e08629b",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "តែជាថ្ងៃដ៏ល្អមួយ។",
+    "english": "A good one, though.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_3df9bde13f",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "តែបងសប្បាយចិត្តណាស់។",
+    "english": "But I'm happy.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_5a0e84f0f0",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "ថ្ងៃនេះរវល់ពេញមួយថ្ងៃហើយ។ យើងចូលទៅក្នុងផ្ទះទេ?",
+    "english": "It's been a long day. Shall we go inside?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_5f6e63b2bd",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "ពេលឈរនៅមុខអូន បងមិនអាចធ្វើដូច្នោះបានទេ។",
+    "english": "Not when I'm standing in front of you.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_6e66001924",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "តែអូនមើលទៅដូចជាហត់។",
+    "english": "You look tired, though.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_82aaa9a234",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "អូនឮសំឡេងនោះទេ?",
+    "english": "Did you hear that?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_8d1ef7b8e5",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "បុប្ផា! ត្រឡប់មកវិញ! ចាំបងផង!",
+    "english": "BOPHA!! COME BACK!! WAIT FOR ME!!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_94af97ac98",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "អូនភ័យមែនទេ?",
+    "english": "Are you nervous?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_98f7dbec13",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "អូនស្អាតណាស់។",
+    "english": "You look beautiful.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_9a480c25a4",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "ទីបំផុត ស្ងប់ស្ងាត់បន្តិចហើយ។",
+    "english": "Finally, some quiet.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_b22b7d439c",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "អូនញញឹមពេញមួយល្ងាចហើយ។",
+    "english": "You've been smiling all evening.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_c1cdefd82d",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "និយាយត្រង់ទៅ? ភ័យខ្លាំងណាស់។",
+    "english": "Honestly? Very.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_c2f1d536d6",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "បុប្ផា អូនស្អាតភ្លឺថ្លាក្រោមផ្កាស្លាណាស់... បងមិនដែលសប្បាយចិត្តដូចថ្ងៃនេះទេ។",
+    "english": "You're glowing under the Pka Sla blossoms, Bopha... I've never been happier.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_e5c79aa25a",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "បុប្ផា! ឈប់សិន! កុំចូលទៅក្នុងព្រៃ!",
+    "english": "BOPHA!! STOP!! DON'T GO INTO THE FOREST!!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_f241ee78c8",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "ចាំសិន...",
+    "english": "Wait...",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Groom_f86637e6af",
+    "scene": "ChapterDialogue",
+    "speaker": "Groom",
+    "text": "បងដូចជាឮអ្នកណាម្នាក់នៅខាងក្រៅ។",
+    "english": "I thought someone was outside.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Guest_15106ee163",
+    "scene": "ChapterDialogue",
+    "speaker": "Guest",
+    "text": "នាងលោតចុះពីផ្ទះ ហើយរត់ត្រង់ចូលព្រៃ គាត់ក៏រត់តាមនាងទៅ!",
+    "english": "She jumped from the house and ran straight into the woods — he went after her!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Guest_159afbb083",
+    "scene": "ChapterDialogue",
+    "speaker": "Guest",
+    "text": "សូមបង្វិលពពិលជុំវិញគូស្វាមីភរិយា ដើម្បីនាំមកនូវសិរីសួស្តី និងការការពារ។",
+    "english": "Pass the sacred Popil flame around them — may prosperity and protection surround this couple.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Guest_4f278420bc",
+    "scene": "ChapterDialogue",
+    "speaker": "Guest",
+    "text": "ក្បួនហែកូនកំលោះមកដល់ហើយ! សូមស្វាគមន៍មកកាន់ផ្ទះកូនក្រមុំ!",
+    "english": "The groom's procession has arrived! Welcome to the bride's home!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Guest_649aac8dea",
+    "scene": "ChapterDialogue",
+    "speaker": "Guest",
+    "text": "ពួកគេមិននៅទីនេះទេ!",
+    "english": "They're not here!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Guest_a351f1b4aa",
+    "scene": "ChapterDialogue",
+    "speaker": "Guest",
+    "text": "សូមលើកកែវជូនពរកូនកំលោះកូនក្រមុំ! ឥឡូវយើងរាំរាំវង់ជាមួយគ្នា!",
+    "english": "Raise your glasses to the bride and groom! Now let us dance Romvong together!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Guest_ab7b49ef34",
+    "scene": "ChapterDialogue",
+    "speaker": "Guest",
+    "text": "សំឡេងអីហ្នឹង?!",
+    "english": "What was that?!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Guest_b39423262b",
+    "scene": "ChapterDialogue",
+    "speaker": "Guest",
+    "text": "យកពិលមក! បំបែកគ្នារកក្នុងព្រៃ ត្រូវរកពួកគេឱ្យឃើញមុនអធ្រាត្រ!",
+    "english": "Bring the flashlights!! Spread out into the forest — find them before midnight!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Guest_bd1310a071",
+    "scene": "ChapterDialogue",
+    "speaker": "Guest",
+    "text": "សូមឱ្យទុក្ខសោកទាំងឡាយត្រូវកាត់ចេញនៅថ្ងៃនេះ... ហើយចាប់ផ្តើមជីវិតថ្មីដ៏បរិសុទ្ធ និងរីករាយជាមួយគ្នា។",
+    "english": "May every sorrow be cut away today... begin a pure, joyful new life together.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Guest_d2c4862d3f",
+    "scene": "ChapterDialogue",
+    "speaker": "Guest",
+    "text": "បើកទ្វារ!",
+    "english": "Open the door!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_04f91cf7b9",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "បានហើយកូនសម្លាញ់។ សម្រាកខ្លះទៅ។",
+    "english": "Alright, sweetheart. Get some rest.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_29de2f6483",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "កូនសប្បាយចិត្តទេ?",
+    "english": "Are you enjoying yourself?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_2cc51d95fb",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "អំបោះក្រហមនេះចងដៃកូនទាំងពីរ ដោយសេចក្តីស្រឡាញ់ សុខភាព និងសុភមង្គលអស់មួយជីវិត។",
+    "english": "This red thread binds your wrists in love, health, and lifelong happiness.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_2e5d839d0e",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "ម៉ាក់នឹងសម្រាក។ កុំបារម្ភពីម៉ាក់អី។",
+    "english": "I will. Don't worry about me.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_3874e64507",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "រៀបចំខ្លួនរួចហើយ ចុះមកក្រោមណាកូន។ យើងនៅមានការងារច្រើនណាស់។",
+    "english": "Come downstairs when you're ready. We still have so much to do.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_511fc18475",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "បុប្ផា! កូនស្រីម៉ាក់! ពួកគេទៅឯណាហើយ?!",
+    "english": "BOPHA!! MY DAUGHTER!! WHERE DID THEY GO?!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_512bdc53c5",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "កូនស្រីខ្ញុំនៅឯណា?!",
+    "english": "Where is my daughter?!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_5e0817f044",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "សូមដូនតាតាមថែរក្សាកូនចៅ និងប្រទានពរឱ្យជីវិតគូរបស់ពួកគេមានសេចក្តីសុខ។",
+    "english": "Ancestors, please watch over our children and bless their marriage with peace.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_764837fa5d",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "ម៉ាក់សប្បាយចិត្តណាស់។",
+    "english": "I'm glad.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_832b6ed571",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "មើលគ្រប់គ្នាកំពុងញញឹម... រីករាយរាត្រីនេះណាកូនស្រី។",
+    "english": "Look at everyone smiling... enjoy your night, my daughter.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_93eb88cf87",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "ទៅចុះកូន។ គ្រប់គ្នាកំពុងរង់ចាំហើយ។",
+    "english": "Now go. Everyone is waiting.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_9ea3aa33a9",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "បុប្ផា... ឆ្លើយម៉ាក់មកកូន...!",
+    "english": "Bopha... please answer me...!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_a665006dd9",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "ថ្ងៃនេះជាថ្ងៃរបស់កូន។ រីករាយគ្រប់ពេលវេលាណា។",
+    "english": "Today is your day. Enjoy every moment.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_b68a42add4",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "កូនត្រៀមខ្លួនរួចហើយឬ?",
+    "english": "Are you ready?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_beb619948b",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "ទេ... ទេ មិនអាចមានរឿងបែបនេះទេ...",
+    "english": "No... no, this can't be happening...",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_c4c0830904",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "ម៉ាក់ដឹងថាកូនកំពុងនឹកអ្នកណា។",
+    "english": "I know who you're thinking about.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_c9b8fa4701",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "រាត្រីសួស្តី កូនស្រីម៉ាក់។",
+    "english": "Goodnight, my daughter.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_cd7b4402b3",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "សំឡេងនោះចេញពីបន្ទប់ពួកគេ!",
+    "english": "That came from their room!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_da23da042a",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "កូនភ្ញាក់ហើយឬ?",
+    "english": "You're awake already?",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_f010804032",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "កុំភ័យអីកូន។ ញញឹមទៅ។",
+    "english": "Don't be nervous. Just smile.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_f01fe05d66",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "ម៉ាក់ជឿថាគាត់ចង់មក។ ថ្ងៃនេះកុំសោកសៅអីកូន។",
+    "english": "I'm sure he did. Don't be sad today.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_f46d2dc183",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "ឆ្លើយម៉ាក់មកកូន!",
+    "english": "Please answer me!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_f9c0f17818",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "កូនសម្លាញ់?!",
+    "english": "Sweetheart?!",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_fa06d88744",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "ថ្ងៃនេះជាថ្ងៃសំខាន់របស់កូន។ កុំគេងយូរពេក។",
+    "english": "Today is your big day. Don't stay in bed too long.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "D_Mother_fbfbb93973",
+    "scene": "ChapterDialogue",
+    "speaker": "Mother",
+    "text": "ប្រាកដហើយ។ ម៉ាក់នៅទីនេះ។",
+    "english": "Of course. I'm right here.",
+    "style": "Speak to the scene partner naturally, with gentle pauses; follow the meaning of the line",
+    "source": "awaiting_human_recording"
+  },
+  {
     "id": "S02_MomDark_01",
     "scene": "WakeUp",
     "speaker": "Mother",
@@ -9,6 +1163,28 @@
     "inference_timesteps": 10,
     "text": "បុប្ផាកូន! ក្រោកឡើងកូន! ទូរស័ព្ទកូនកំពុងរោទ៍ហើយ!",
     "english": "Bopha!! Wake up, daughter! Your phone is ringing!"
+  },
+  {
+    "id": "S02_OutBed_01",
+    "scene": "WakeUp",
+    "speaker": "Bride",
+    "role_voice": "bride_uneasy",
+    "style": "Soft, uneasy young Cambodian woman murmuring to herself",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ហេតុអ្វីបានជាខ្ញុំយល់សប្តិប្លែកបែបនេះ...?",
+    "english": "Why did I have a dream like that...?"
+  },
+  {
+    "id": "S02_OutBed_02",
+    "scene": "WakeUp",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Curious, gentle young Cambodian woman noticing ringing phone",
+    "cfg_value": 2.0,
+    "inference_timesteps": 10,
+    "text": "អ្នកណាតេមកពីព្រលឹមម្ល៉េះ? បងប្រុសឬ...?",
+    "english": "Who is calling me? Brother...?"
   },
   {
     "id": "S02_Wake_01",
@@ -44,26 +1220,67 @@
     "english": "I'm awake, Mom! I hear it—I'm getting up right now!"
   },
   {
-    "id": "S02_OutBed_01",
-    "scene": "WakeUp",
-    "speaker": "Bride",
-    "role_voice": "bride_uneasy",
-    "style": "Soft, uneasy young Cambodian woman murmuring to herself",
-    "cfg_value": 2.1,
-    "inference_timesteps": 10,
-    "text": "ហេតុអ្វីបានជាខ្ញុំយល់សប្តិប្លែកបែបនេះ...?",
-    "english": "Why did I have a dream like that...?"
-  },
-  {
-    "id": "S02_OutBed_02",
-    "scene": "WakeUp",
+    "id": "S03_Living_01",
+    "scene": "LivingRoom",
     "speaker": "Bride",
     "role_voice": "bride_warm",
-    "style": "Curious, gentle young Cambodian woman noticing ringing phone",
-    "cfg_value": 2.0,
-    "inference_timesteps": 10,
-    "text": "អ្នកណាតេមកពីព្រលឹមម្ល៉េះ? បងប្រុសឬ...?",
-    "english": "Who is calling me? Brother...?"
+    "style": "Gentle, caring young Cambodian daughter talking to mother at 4 AM",
+    "text": "ម៉ាក់? ហេតុអ្វីម៉ាក់ក្រោកពីព្រលឹមម្ល៉េះ? ទើបតែម៉ោងបួនភ្លឺទេណាម៉ាក់។",
+    "english": "Mom? Why are you awake so early? It's only four in the morning."
+  },
+  {
+    "id": "S03_Living_02",
+    "scene": "LivingRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Warm, loving middle-aged Cambodian mother smiling softly",
+    "text": "ព្រោះថ្ងៃនេះជាថ្ងៃរៀបការរបស់កូនស្រីម៉ាក់ណាកូន។ តើម៉ាក់ដេកលក់យ៉ាងម៉េចបាន ពេលកូនស្រីជិតចូលរោងការ?",
+    "english": "Because today is your wedding day, sweetheart. How could I sleep when my daughter is getting married?"
+  },
+  {
+    "id": "S03_Living_03",
+    "scene": "LivingRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Concerned, affectionate young Cambodian daughter",
+    "text": "ចុះហេតុអ្វីម៉ាក់អង្គុយលើកៅអី? ម៉ាក់មិនស្រួលខ្លួនមែនទេ?",
+    "english": "Then why are you sitting here in the chair? Are you okay, Mom?"
+  },
+  {
+    "id": "S03_Living_04",
+    "scene": "LivingRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_soft",
+    "style": "Warm, slightly tired middle-aged Cambodian mother speaking calmly",
+    "text": "ម៉ាក់ក្រោករៀបចំតាំងពីម៉ោងបីភ្លឺម្ល៉េះ មើលផ្ទះបាយ ថាសផ្លែឈើ និងផ្កាភ្ញី។ ម៉ាក់រាងហត់បន្តិច ទើបអង្គុយសម្រាកមួយភ្លែត។",
+    "english": "I've been up preparing everything since three o'clock—checking the kitchen, the fruit trays, and the flowers. I got a little tired, so I'm just resting for a few minutes."
+  },
+  {
+    "id": "S03_Living_05",
+    "scene": "LivingRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Loving, gentle young Cambodian daughter",
+    "text": "ម៉ាក់នឿយហត់ច្រើនពេកហើយ... សូមម៉ាក់សម្រាកឱ្យបានស្រួលចុះណាម៉ាក់។",
+    "english": "You work too hard, Mom... Please sit and rest as long as you need."
+  },
+  {
+    "id": "S03_Living_06",
+    "scene": "LivingRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Warm, encouraging middle-aged Cambodian mother",
+    "text": "កុំបារម្ភពីម៉ាក់អីបុប្ផា។ កូនទៅផ្ទះបាយលុបលាងមុខឱ្យស្រស់ស្រាយសិនទៅ រួចត្រឡប់ទៅតុសម្អាងវិញ ចាំម៉ាក់ធូរហត់បន្តិច ម៉ាក់ទៅជួយតែងខ្លួនឱ្យកូន។",
+    "english": "Don't worry about me, Bopha. Go to the kitchen and wash your face to freshen up first, then head back to your dressing table. Once I catch my breath, I'll come help you get ready."
+  },
+  {
+    "id": "S03_Living_07",
+    "scene": "LivingRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Warm, obedient young Cambodian daughter",
+    "text": "ចាសម៉ាក់ កូនទៅលាងមុខឥឡូវនេះហើយ។",
+    "english": "Okay, Mom. I'll go clean up right now."
   },
   {
     "id": "S04_Phone_01",
@@ -174,69 +1391,6 @@
     "english": "I wish I was too. Take care of yourself, little sister... and congratulations."
   },
   {
-    "id": "S03_Living_01",
-    "scene": "LivingRoom",
-    "speaker": "Bride",
-    "role_voice": "bride_warm",
-    "style": "Gentle, caring young Cambodian daughter talking to mother at 4 AM",
-    "text": "ម៉ាក់? ហេតុអ្វីម៉ាក់ក្រោកពីព្រលឹមម្ល៉េះ? ទើបតែម៉ោងបួនភ្លឺទេណាម៉ាក់។",
-    "english": "Mom? Why are you awake so early? It's only four in the morning."
-  },
-  {
-    "id": "S03_Living_02",
-    "scene": "LivingRoom",
-    "speaker": "Mother",
-    "role_voice": "mother_warm",
-    "style": "Warm, loving middle-aged Cambodian mother smiling softly",
-    "text": "ព្រោះថ្ងៃនេះជាថ្ងៃរៀបការរបស់កូនស្រីម៉ាក់ណាកូន។ តើម៉ាក់ដេកលក់យ៉ាងម៉េចបាន ពេលកូនស្រីជិតចូលរោងការ?",
-    "english": "Because today is your wedding day, sweetheart. How could I sleep when my daughter is getting married?"
-  },
-  {
-    "id": "S03_Living_03",
-    "scene": "LivingRoom",
-    "speaker": "Bride",
-    "role_voice": "bride_warm",
-    "style": "Concerned, affectionate young Cambodian daughter",
-    "text": "ចុះហេតុអ្វីម៉ាក់អង្គុយលើកៅអី? ម៉ាក់មិនស្រួលខ្លួនមែនទេ?",
-    "english": "Then why are you sitting here in the chair? Are you okay, Mom?"
-  },
-  {
-    "id": "S03_Living_04",
-    "scene": "LivingRoom",
-    "speaker": "Mother",
-    "role_voice": "mother_soft",
-    "style": "Warm, slightly tired middle-aged Cambodian mother speaking calmly",
-    "text": "ម៉ាក់ក្រោករៀបចំតាំងពីម៉ោងបីភ្លឺម្ល៉េះ មើលផ្ទះបាយ ថាសផ្លែឈើ និងផ្កាភ្ញី។ ម៉ាក់រាងហត់បន្តិច ទើបអង្គុយសម្រាកមួយភ្លែត។",
-    "english": "I've been up preparing everything since three o'clock—checking the kitchen, the fruit trays, and the flowers. I got a little tired, so I'm just resting for a few minutes."
-  },
-  {
-    "id": "S03_Living_05",
-    "scene": "LivingRoom",
-    "speaker": "Bride",
-    "role_voice": "bride_warm",
-    "style": "Loving, gentle young Cambodian daughter",
-    "text": "ម៉ាក់នឿយហត់ច្រើនពេកហើយ... សូមម៉ាក់សម្រាកឱ្យបានស្រួលចុះណាម៉ាក់។",
-    "english": "You work too hard, Mom... Please sit and rest as long as you need."
-  },
-  {
-    "id": "S03_Living_06",
-    "scene": "LivingRoom",
-    "speaker": "Mother",
-    "role_voice": "mother_warm",
-    "style": "Warm, encouraging middle-aged Cambodian mother",
-    "text": "កុំបារម្ភពីម៉ាក់អីបុប្ផា។ កូនទៅផ្ទះបាយលុបលាងមុខឱ្យស្រស់ស្រាយសិនទៅ រួចត្រឡប់ទៅតុសម្អាងវិញ ចាំម៉ាក់ធូរហត់បន្តិច ម៉ាក់ទៅជួយតែងខ្លួនឱ្យកូន។",
-    "english": "Don't worry about me, Bopha. Go to the kitchen and wash your face to freshen up first, then head back to your dressing table. Once I catch my breath, I'll come help you get ready."
-  },
-  {
-    "id": "S03_Living_07",
-    "scene": "LivingRoom",
-    "speaker": "Bride",
-    "role_voice": "bride_warm",
-    "style": "Warm, obedient young Cambodian daughter",
-    "text": "ចាសម៉ាក់ កូនទៅលាងមុខឥឡូវនេះហើយ។",
-    "english": "Okay, Mom. I'll go clean up right now."
-  },
-  {
     "id": "S05_Prep_01",
     "scene": "DressingTable",
     "speaker": "Mother",
@@ -345,17 +1499,6 @@
     "english": "I love you too, my daughter."
   },
   {
-    "id": "S26_Groom_01",
-    "scene": "BridalRoom",
-    "speaker": "Groom",
-    "role_voice": "groom_warm",
-    "style": "Warm, intimate young Cambodian groom speaking softly in quiet bridal bedroom",
-    "cfg_value": 2.1,
-    "inference_timesteps": 10,
-    "text": "ទីបំផុតបានស្ងាត់បន្តិចហើយ... អូនហត់ទេបុប្ផា? ថ្ងៃនេះយើងឈរទទួលភ្ញៀវតាំងពីព្រលឹមរហូតដល់យប់។",
-    "english": "Finally, a quiet moment alone... Are you exhausted, Bopha? We've been standing since dawn."
-  },
-  {
     "id": "S26_Bride_02",
     "scene": "BridalRoom",
     "speaker": "Bride",
@@ -365,6 +1508,17 @@
     "inference_timesteps": 10,
     "text": "ហត់បន្តិចដែរ... ប៉ុន្តែពេលឃើញបងឈរចាំអូននៅមុខខ្លោងទ្វារព្រឹកមិញ អូនភ្លេចហត់អស់រលីងហើយ។",
     "english": "A little... but seeing you waiting for me at the archway this morning made me forget every bit of it."
+  },
+  {
+    "id": "S26_Groom_01",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_warm",
+    "style": "Warm, intimate young Cambodian groom speaking softly in quiet bridal bedroom",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ទីបំផុតបានស្ងាត់បន្តិចហើយ... អូនហត់ទេបុប្ផា? ថ្ងៃនេះយើងឈរទទួលភ្ញៀវតាំងពីព្រលឹមរហូតដល់យប់។",
+    "english": "Finally, a quiet moment alone... Are you exhausted, Bopha? We've been standing since dawn."
   },
   {
     "id": "S26_Groom_03",
@@ -411,17 +1565,6 @@
     "english": "Don't overthink it, my love. You're just worn out from a long day... I'm right here beside you now."
   },
   {
-    "id": "S28_Groom_01",
-    "scene": "BridalRoom",
-    "speaker": "Groom",
-    "role_voice": "groom_warm",
-    "style": "Earnest, devoted young Cambodian groom making a solemn wedding vow",
-    "cfg_value": 2.1,
-    "inference_timesteps": 10,
-    "text": "បងបានសន្យាជាមួយម៉ាក់អូននៅមុខជំនាងផ្ទះហើយ ថាបងនឹងការពារអូនអស់មួយជីវិត មិនឱ្យអ្វីមកប៉ះពាល់អូនបានឡើយ។",
-    "english": "I promised your mother before the ancestors today—I'll protect you with my life, no matter what comes."
-  },
-  {
     "id": "S28_Bride_02",
     "scene": "BridalRoom",
     "speaker": "Bride",
@@ -431,6 +1574,17 @@
     "inference_timesteps": 10,
     "text": "បងនិយាយម៉ឺងម៉ាត់ពេកហើយវណ្ណា... មើលគ្រឿងមាសធ្ងន់ៗនេះទៅ អូនស្ទើរតែកម្រើកស្មាមិនរួចទេ!",
     "english": "You sound way too serious, Vanna... Look at all this heavy gold—I can barely move my shoulders!"
+  },
+  {
+    "id": "S28_Groom_01",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_warm",
+    "style": "Earnest, devoted young Cambodian groom making a solemn wedding vow",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "បងបានសន្យាជាមួយម៉ាក់អូននៅមុខជំនាងផ្ទះហើយ ថាបងនឹងការពារអូនអស់មួយជីវិត មិនឱ្យអ្វីមកប៉ះពាល់អូនបានឡើយ។",
+    "english": "I promised your mother before the ancestors today—I'll protect you with my life, no matter what comes."
   },
   {
     "id": "S28_Groom_03",
@@ -455,17 +1609,6 @@
     "english": "The whole village came out to bless us today... Everything still feels like a dream."
   },
   {
-    "id": "S29_Groom_02",
-    "scene": "BridalRoom",
-    "speaker": "Groom",
-    "role_voice": "groom_tender",
-    "style": "Soft, deeply loving young Cambodian groom",
-    "cfg_value": 2.1,
-    "inference_timesteps": 10,
-    "text": "វាមិនមែនជាសុបិន្តទៀតទេបុប្ផា។ ចាប់ពីយប់នេះទៅ អូនជាភរិយារបស់បងពិតប្រាកដហើយ។",
-    "english": "It isn't a dream anymore, Bopha. Starting tonight, you're truly my wife."
-  },
-  {
     "id": "S29_Bride_03",
     "scene": "BridalRoom",
     "speaker": "Bride",
@@ -475,6 +1618,17 @@
     "inference_timesteps": 10,
     "text": "ឈប់សិន... មានអ្នកគោះទ្វារខាងក្រៅ។ ប្រហែលជាម៉ាក់ហើយ!",
     "english": "Wait—someone's knocking outside the door. That must be Mom!"
+  },
+  {
+    "id": "S29_Groom_02",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_tender",
+    "style": "Soft, deeply loving young Cambodian groom",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "វាមិនមែនជាសុបិន្តទៀតទេបុប្ផា។ ចាប់ពីយប់នេះទៅ អូនជាភរិយារបស់បងពិតប្រាកដហើយ។",
+    "english": "It isn't a dream anymore, Bopha. Starting tonight, you're truly my wife."
   },
   {
     "id": "S30_Mother_01",
@@ -488,15 +1642,15 @@
     "english": "Are you two still hiding away in here? Everyone downstairs is asking for you!"
   },
   {
-    "id": "S31_Mother_01",
+    "id": "S31_Bride_04",
     "scene": "BridalRoom",
-    "speaker": "Mother",
-    "role_voice": "mother_warm",
-    "style": "Affectionate Cambodian mother checking on the bride and groom",
+    "speaker": "Bride",
+    "role_voice": "bride_joyful",
+    "style": "Cheerful, loving young Cambodian bride agreeing happily",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "មើលមុខកូនទាំងពីរមើល៍ រាងហត់បន្តិចហើយមែនទេក្នុងឈុតសូត្រធ្ងន់បែបនេះ?",
-    "english": "Look at the two of you... worn out in those heavy wedding silks, aren't you?"
+    "text": "ចាសម៉ាក់! ទុកពេលឱ្យពួកកូនតែមួយភ្លែតទេ ពួកកូននឹងចុះទៅភ្លាម!",
+    "english": "We will, Mom! Give us just a few minutes and we'll be right down!"
   },
   {
     "id": "S31_Groom_02",
@@ -510,28 +1664,6 @@
     "english": "We're really happy, Mom—just catching our breath together for a moment."
   },
   {
-    "id": "S31_Mother_03",
-    "scene": "BridalRoom",
-    "speaker": "Mother",
-    "role_voice": "mother_warm",
-    "style": "Warm, encouraging Cambodian mother inviting couple to dance",
-    "cfg_value": 2.1,
-    "inference_timesteps": 10,
-    "text": "ល្អណាស់កូន! ប្រញាប់ដូរសម្លៀកបំពាក់ឱ្យស្រួលខ្លួនទៅ រួចចុះមករាំរាំវង់ជាមួយញាតិមិត្តយើងណា!",
-    "english": "Good! Hurry and change into comfortable clothes, then come down and dance Romvong with our guests!"
-  },
-  {
-    "id": "S31_Bride_04",
-    "scene": "BridalRoom",
-    "speaker": "Bride",
-    "role_voice": "bride_joyful",
-    "style": "Cheerful, loving young Cambodian bride agreeing happily",
-    "cfg_value": 2.1,
-    "inference_timesteps": 10,
-    "text": "ចាសម៉ាក់! ទុកពេលឱ្យពួកកូនតែមួយភ្លែតទេ ពួកកូននឹងចុះទៅភ្លាម!",
-    "english": "We will, Mom! Give us just a few minutes and we'll be right down!"
-  },
-  {
     "id": "S31_Groom_05",
     "scene": "BridalRoom",
     "speaker": "Groom",
@@ -541,6 +1673,28 @@
     "inference_timesteps": 10,
     "text": "បាទម៉ាក់ បន្តិចទៀតកូននាំបុប្ផាចុះទៅរាំជាមួយម៉ាក់ភ្លាម!",
     "english": "I promise, Mom—we'll be right out on the dance floor!"
+  },
+  {
+    "id": "S31_Mother_01",
+    "scene": "BridalRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Affectionate Cambodian mother checking on the bride and groom",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "មើលមុខកូនទាំងពីរមើល៍ រាងហត់បន្តិចហើយមែនទេក្នុងឈុតសូត្រធ្ងន់បែបនេះ?",
+    "english": "Look at the two of you... worn out in those heavy wedding silks, aren't you?"
+  },
+  {
+    "id": "S31_Mother_03",
+    "scene": "BridalRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Warm, encouraging Cambodian mother inviting couple to dance",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ល្អណាស់កូន! ប្រញាប់ដូរសម្លៀកបំពាក់ឱ្យស្រួលខ្លួនទៅ រួចចុះមករាំរាំវង់ជាមួយញាតិមិត្តយើងណា!",
+    "english": "Good! Hurry and change into comfortable clothes, then come down and dance Romvong with our guests!"
   },
   {
     "id": "S31_Mother_06",
@@ -587,17 +1741,6 @@
     "english": "What a grand wedding, Sister! Every elder in the village said Bopha looked just like an Apsara today."
   },
   {
-    "id": "S33_Mother_02",
-    "scene": "NightParty",
-    "speaker": "Mother",
-    "role_voice": "mother_warm",
-    "style": "Proud, joyful Cambodian mother chatting warmly at wedding party",
-    "cfg_value": 2.1,
-    "inference_timesteps": 10,
-    "text": "ខ្ញុំធូរទ្រូងណាស់ស្រីមុំ... វណ្ណាជាក្មេងស្លូតបូត ចេះគោរពចាស់ទុំ។ ឃើញកូនទាំងពីរស្រឡាញ់គ្នាបែបនេះ ខ្ញុំអស់ហត់រលីងហើយ។",
-    "english": "My heart feels so full, Sreymom... Vanna is such a kind, respectful boy. Seeing them smile together makes every tired hour worth it."
-  },
-  {
     "id": "S33_Friend_03",
     "scene": "NightParty",
     "speaker": "Guest",
@@ -609,15 +1752,15 @@
     "english": "Truly a blessed match! They're upstairs changing clothes right now, aren't they?"
   },
   {
-    "id": "S34_Guest_01",
+    "id": "S33_Mother_02",
     "scene": "NightParty",
-    "speaker": "Guest",
-    "role_voice": "villager_festive",
-    "style": "Energetic, festive Cambodian male wedding guest calling out happily over music",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Proud, joyful Cambodian mother chatting warmly at wedding party",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "អ៊ំស្រី! មីងស្រីមុំ! កុំឈរជជែកគ្នាតែពីរនាក់អី មករាំរាំវង់សប្បាយជាមួយពួកយើងមក!",
-    "english": "Auntie! Auntie Sreymom! Don't just stand over there—come dance Romvong with us!"
+    "text": "ខ្ញុំធូរទ្រូងណាស់ស្រីមុំ... វណ្ណាជាក្មេងស្លូតបូត ចេះគោរពចាស់ទុំ។ ឃើញកូនទាំងពីរស្រឡាញ់គ្នាបែបនេះ ខ្ញុំអស់ហត់រលីងហើយ។",
+    "english": "My heart feels so full, Sreymom... Vanna is such a kind, respectful boy. Seeing them smile together makes every tired hour worth it."
   },
   {
     "id": "S34_Friend_02",
@@ -629,6 +1772,17 @@
     "inference_timesteps": 10,
     "text": "ហាហា ឮក្មួយៗហៅទេបងស្រី! តោះ ទៅរាំលេងជាមួយគេមួយបទសិន!",
     "english": "Haha! Hear them calling us, Sister? Come on—let's dance!"
+  },
+  {
+    "id": "S34_Guest_01",
+    "scene": "NightParty",
+    "speaker": "Guest",
+    "role_voice": "villager_festive",
+    "style": "Energetic, festive Cambodian male wedding guest calling out happily over music",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "អ៊ំស្រី! មីងស្រីមុំ! កុំឈរជជែកគ្នាតែពីរនាក់អី មករាំរាំវង់សប្បាយជាមួយពួកយើងមក!",
+    "english": "Auntie! Auntie Sreymom! Don't just stand over there—come dance Romvong with us!"
   },
   {
     "id": "S34_Mother_03",
@@ -719,15 +1873,15 @@
     "english": "BOPHA!! VANNA!! CAN YOU HEAR MOM?! PLEASE ANSWER ME!!"
   },
   {
-    "id": "S40_VillagerSearch_02",
+    "id": "S40_MotherSearch_04",
     "scene": "ForestHorror",
-    "speaker": "Guest",
-    "role_voice": "villager_urgent",
-    "style": "Urgent, tense Cambodian male villager shouting across dark forest with flashlight",
+    "speaker": "Mother",
+    "role_voice": "mother_broken",
+    "style": "Broken, sobbing Cambodian mother on her knees holding her daughter's ornament in the dark jungle",
     "cfg_value": 2.2,
     "inference_timesteps": 12,
-    "text": "បំបែកគ្នាដើររកតាមគុម្ពឈើ! បញ្ចាំងពិលមើលស្នាមជើងឱ្យសព្វកន្លែង!",
-    "english": "Spread out through the trees! Shine your lights along the ground for footprints!"
+    "text": "បុប្ផាកូនម៉ាក់... កូនបាត់ទៅណាហើយកូន... សូមមេត្តាឆ្លើយម៉ាក់ផង...",
+    "english": "Bopha... my sweet child... where did you go...? Please answer me..."
   },
   {
     "id": "S40_VillagerFind_03",
@@ -741,14 +1895,266 @@
     "english": "Auntie!! Hurry—over here!! I found Bopha's golden jasmine ornament dropped right here!!"
   },
   {
-    "id": "S40_MotherSearch_04",
+    "id": "S40_VillagerSearch_02",
     "scene": "ForestHorror",
-    "speaker": "Mother",
-    "role_voice": "mother_broken",
-    "style": "Broken, sobbing Cambodian mother on her knees holding her daughter's ornament in the dark jungle",
+    "speaker": "Guest",
+    "role_voice": "villager_urgent",
+    "style": "Urgent, tense Cambodian male villager shouting across dark forest with flashlight",
     "cfg_value": 2.2,
     "inference_timesteps": 12,
-    "text": "បុប្ផាកូនម៉ាក់... កូនបាត់ទៅណាហើយកូន... សូមមេត្តាឆ្លើយម៉ាក់ផង...",
-    "english": "Bopha... my sweet child... where did you go...? Please answer me..."
+    "text": "បំបែកគ្នាដើររកតាមគុម្ពឈើ! បញ្ចាំងពិលមើលស្នាមជើងឱ្យសព្វកន្លែង!",
+    "english": "Spread out through the trees! Shine your lights along the ground for footprints!"
+  },
+  {
+    "id": "Wash_01",
+    "scene": "Interactions",
+    "speaker": "Bride",
+    "text": "ទឹកអណ្ដូងត្រជាក់នេះធ្វើឱ្យខ្ញុំស្វាងងងុយដេកហើយ...",
+    "english": "The cold well water shocks the sleep from my eyes...",
+    "style": "Quiet private thought; gentle, intimate delivery.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Wash_02",
+    "scene": "Interactions",
+    "speaker": "Bride",
+    "text": "ម៉ាក់នៅរៀបចំរហូតពេញមួយយប់សម្រាប់ថ្ងៃនេះ... ខ្ញុំនឹងធ្វើឱ្យម៉ាក់មានមោទនភាព។",
+    "english": "Mom stayed up all night preparing for today... I will make her proud.",
+    "style": "Quiet private thought; gentle, intimate delivery.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Wash_03",
+    "scene": "Interactions",
+    "speaker": "Bride",
+    "text": "លាងមុខរួច មានអារម្មណ៍ស្រស់ស្រាយហើយ។ ឥឡូវខ្ញុំត្រូវត្រឡប់ទៅកញ្ចក់ក្នុងបន្ទប់ដេក ដើម្បីតុបតែងមុខ។",
+    "english": "My face is awake and refreshed. Now I must return to the bedroom mirror to do my makeup.",
+    "style": "Quiet private thought; gentle, intimate delivery.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Jewelry_01",
+    "scene": "Interactions",
+    "speaker": "Bride",
+    "text": "ខ្សែកមាសបុរាណដែលខ្ញុំរកឃើញមុននេះ... ម៉ាក់ដាក់វានៅទីនេះជាមួយគ្រឿងអលង្ការមង្គលការរបស់ខ្ញុំ។",
+    "english": "The antique gold necklace I found earlier... Mother placed it here with my wedding jewelry.",
+    "style": "Quiet private thought; gentle, intimate delivery.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_82c32f30b1",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "បើត្រូវការជួយរៀបសក់ ឬសម្រួលស្បៃ ហៅខ្ញុំបានណា។",
+    "english": "Call me if you need help fixing your hair or adjusting your Sbai.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_5a271ee4ee",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "ប្រយ័ត្នឆ្នាំងសម្លកំពុងពុះនៅខាងក្រោយផ្ទះណា។",
+    "english": "Careful around the boiling soup pots behind the stilt house.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_8794914554",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "សូមអបអរសាទរដល់គ្រួសារទាំងមូល! ថ្ងៃនេះជាថ្ងៃដ៏មានសិរីសួស្តីសម្រាប់ភូមិយើង។",
+    "english": "Congratulations to the whole family! A blessed day for the village.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_fe39906506",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "សូមរៀបផ្លែឈើ និងម្លូស្លាលើកន្ទេលឱ្យបានសមរម្យ។",
+    "english": "Ensure the fruit offerings and betel trays are placed respectfully on the woven mats.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_ffe793a321",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "អ្វីៗបានរៀបចំតាមប្រពៃណីខ្មែរបុរាណរួចហើយ។ ដល់វេលាដ៏មានមង្គលហើយ។",
+    "english": "Everything is prepared according to ancient Khmer custom. The auspicious hour has arrived.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_80d51c971f",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "រំភើបណាស់! យើងជិតរៀបចំរួចសម្រាប់ក្បួនហែហើយ។",
+    "english": "Everything is so exciting! We are almost ready for the procession.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_2dfd0dc835",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "ចម្អិនម្ហូបសម្រាប់ភ្ញៀវមួយរយនាក់ ត្រូវប្រើចង្ក្រានអុសប្រាំមួយ ហើយកូរជាប់គ្នាបីម៉ោង។",
+    "english": "Feeding a hundred guests takes six wood stoves and three hours of continuous stirring.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_8c93e837b8",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "ញ៉ាំផ្លែឈើ និងផឹកតែត្រជាក់បន្តិចសិន មុនពិធីចាប់ផ្តើម។",
+    "english": "Have some fruit and cold tea before the ceremony begins.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_3d5429d1b1",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "ខ្ញុំនឹងជួយរៀបកន្លែងអង្គុយ និងទទួលភ្ញៀវនៅខ្លោងទ្វារខាងមុខ។",
+    "english": "I will oversee the guest seating and greeting at the front arch.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_2cab082fbb",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "សូមគុណព្រះរតនត្រ័យប្រទានពរដល់គូស្វាមីភរិយាថ្មី ឱ្យមានសេចក្តីសុខ សាមគ្គីភាព និងអាយុយឺនយូរ។",
+    "english": "May the Triple Gem bless this auspicious union with peace, harmony, and long life.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_2fef722626",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "សូមឱ្យជីវិតគូរបស់កូនបានពរប្រាំប្រការ គឺអាយុ វណ្ណៈ សុខៈ ពលៈ និងបញ្ញា។",
+    "english": "May your marriage bring five blessings: long life, beauty, happiness, strength, and wisdom.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_763af68378",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "កូនសម្លាញ់! ថ្ងៃនេះកូនស្អាតភ្លឺថ្លាដូចអប្សរាអ៊ីចឹង។",
+    "english": "Sweetheart! You look as radiant as an Apsara today.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_7e34fc7c15",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "សាច់គោឡុកឡាក់ និងសម្លការីជិតរួចហើយ! យើងរៀបចំល្មមសម្រាប់អ្នកភូមិទាំងអស់។",
+    "english": "The beef Lok Lak and Samlor Kari are simmering! We've prepared enough for the whole village.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_ead561e3b3",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "គ្រួសារខាងកូនកំលោះមកដល់ហើយ ដោយនាំផ្លែឈើ និងនំជាច្រើនមកជាមួយ។",
+    "english": "The groom's family has arrived with generous fruit and cake offerings.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_b5cb352f9c",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "ការសូត្រមន្តប្រសិទ្ធពរពេលព្រឹកនេះ នាំមកនូវបុណ្យកុសល និងសេចក្តីសុខដល់គូស្វាមីភរិយា និងឧទ្ទិសដល់ដូនតា។",
+    "english": "The morning blessing chant brings merit and protection to this couple and their ancestors.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_8571d98e26",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "រោងមង្គលការនេះស្អាតជាងគេដែលយើងបានឃើញក្នុងរដូវប្រាំងនេះ។",
+    "english": "The wedding marquee is the most beautiful we have seen this dry season.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_9fc70aac16",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "ចូរប្រកាន់ផ្លូវកណ្ដាល និយាយដោយមេត្តា និងចេះថែរក្សាគ្នាជានិច្ច។",
+    "english": "Walk the middle path, speak with kindness, and always care for one another.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_b74614d17b",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "យើងនឹងចាប់ផ្តើមពិធីកាត់សក់ រួចបន្តពិធីសំពះផ្ទឹម និងចងដៃ។",
+    "english": "We shall begin with Gaat Sah (haircutting), followed by Sompeas Ptem (wrist-tying).",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_d2a5eb4e4b",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "សូមស្វាគមន៍ក្មួយៗ! ថ្ងៃនេះយើងចូលរួមអបអរគ្រួសារយើង។",
+    "english": "Welcome, nieces and nephews! Today we celebrate our family.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_60112b6d06",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "ម៉ាក់ក្មួយខំរៀបចំសម្លៀកបំពាក់សូត្រ និងគ្រឿងសំណែនយ៉ាងហត់នឿយ។",
+    "english": "Your mother has worked so hard preparing the silk and offerings.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_0a5f15d0c7",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "សម្លៀកបំពាក់មង្គលការ និងគ្រឿងអលង្ការរបស់អ្នកស្អាតជាងគេក្នុងខេត្ត។",
+    "english": "Your wedding dress and jewelry are the most gorgeous in the province.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_7fbd038f90",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "សូមអបអរសាទរថ្ងៃមង្គលការរបស់អ្នក!",
+    "english": "Congratulations on your wedding day!",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_cb9f35263a",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "រោងមង្គលការមើលទៅស្អាតណាស់។",
+    "english": "The wedding marquee looks wonderful.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
+  },
+  {
+    "id": "Guest_8c4212a632",
+    "scene": "GuestConversation",
+    "speaker": "Guest",
+    "text": "អញ្ជើញដើរមើលជុំវិញ ហើយសួរសុខទុក្ខបងប្អូនញាតិមិត្តតាមសប្បាយ។",
+    "english": "Feel free to look around and greet the relatives.",
+    "style": "Warm conversational delivery; address the bride naturally.",
+    "source": "awaiting_human_recording"
   }
 ]

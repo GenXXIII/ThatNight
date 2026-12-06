@@ -3,12 +3,24 @@ using UnityEngine;
 
 namespace ThatNight.ChapterOne
 {
+    public enum CeremonyAttirePreset
+    {
+        MorningProcession_GoldMaroon,
+        RingExchange_SilverBlue,
+        MonkAndAncestor_WhiteTurquoise,
+        HairCutting_PeachGold,
+        AfternoonRoyal_BurgundyGold
+    }
+
     public enum KhmerCharacterStyle
     {
         YoungBride,
         RoyalGroom,
         SubBride,
         SubGroom,
+        BuddhistMonk,
+        AcharMaster,
+        ElderSuitUncle,
         ChildJerngPeanBoy,
         ChildJerngPeanGirl,
         PkaBearerFemale,
@@ -175,9 +187,11 @@ namespace ThatNight.ChapterOne
 
             string texKey = GetTextureKey(style);
             bool isFemale = IsFemaleStyle(style);
-            // Keep Royal Couple AND matching low-fame SubBride/SubGroom locked to their curated golden wedding palette!
+            // Keep Royal Couple, matching SubBride/SubGroom, Monks, Achar, and ElderSuitUncle locked to their curated palettes!
             bool preserveCuratedPalette = style == KhmerCharacterStyle.YoungBride || style == KhmerCharacterStyle.RoyalGroom
-                                       || style == KhmerCharacterStyle.SubBride   || style == KhmerCharacterStyle.SubGroom;
+                                       || style == KhmerCharacterStyle.SubBride   || style == KhmerCharacterStyle.SubGroom
+                                       || style == KhmerCharacterStyle.BuddhistMonk || style == KhmerCharacterStyle.AcharMaster
+                                       || style == KhmerCharacterStyle.ElderSuitUncle;
             bool useCustomVariant = uniqueVariantId >= 0 && !preserveCuratedPalette;
 
             // 1. Apply distinct body height & build proportions so silhouettes never look cloned!
@@ -213,6 +227,8 @@ namespace ThatNight.ChapterOne
             // 2. Swap base SkinnedMeshRenderer Body & Head materials + Female Sampot Hol skirt + hide Mother's bun
             Texture2D bodyTex = Resources.Load<Texture2D>($"Characters/{texKey}_Body");
             Texture2D headTex = Resources.Load<Texture2D>($"Characters/{texKey}_Head");
+            if (texKey == "ElderSuit" && !headTex)
+                headTex = Resources.Load<Texture2D>("Characters/GuestM3_Head");
             Texture2D sampotTex = isFemale ? Resources.Load<Texture2D>($"Characters/{texKey}_Sampot") : null;
             SkinnedMeshRenderer mainBodySmr = null;
 
@@ -234,15 +250,17 @@ namespace ThatNight.ChapterOne
                 {
                     if (sampotTex)
                     {
-                        Texture origSkirtBump = smr.sharedMaterial && smr.sharedMaterial.HasProperty("_BumpMap")
-                            ? smr.sharedMaterial.GetTexture("_BumpMap")
-                            : null;
-                        float skirtGloss = style == KhmerCharacterStyle.YoungBride ? 0.44f : 0.30f;
-                        float skirtMetal = style == KhmerCharacterStyle.YoungBride ? 0.14f : 0.05f;
-                        float silkSheen = style == KhmerCharacterStyle.YoungBride ? 0.38f : 0.28f;
+                        Texture customSkirtBump = Resources.Load<Texture2D>($"Characters/{texKey}_Sampot_Normal");
+                        Texture origSkirtBump = customSkirtBump != null ? customSkirtBump
+                            : (smr.sharedMaterial && smr.sharedMaterial.HasProperty("_BumpMap")
+                                ? smr.sharedMaterial.GetTexture("_BumpMap")
+                                : null);
+                        float skirtGloss = style == KhmerCharacterStyle.YoungBride ? 0.50f : 0.32f;
+                        float skirtMetal = style == KhmerCharacterStyle.YoungBride ? 0.20f : 0.06f;
+                        float silkSheen = style == KhmerCharacterStyle.YoungBride ? 0.44f : 0.28f;
                         Material skirtMat = useCustomVariant
-                            ? MakeKhmerMat(sampotTex, origSkirtBump, clothMode: 2, clothBlend: 0.94f, topCol, botCol, skinWarmth, skirtGloss, skirtMetal, silkSheen, bumpScale: 0.55f, tempMats)
-                            : MakeKhmerMat(sampotTex, origSkirtBump, clothMode: 2, clothBlend: 0f, Color.white, Color.white, Color.white, skirtGloss, skirtMetal, silkSheen, bumpScale: 0.55f, tempMats);
+                            ? MakeKhmerMat(sampotTex, origSkirtBump, clothMode: 2, clothBlend: 0.94f, topCol, botCol, skinWarmth, skirtGloss, skirtMetal, silkSheen, bumpScale: 0.65f, tempMats)
+                            : MakeKhmerMat(sampotTex, origSkirtBump, clothMode: 2, clothBlend: 0f, Color.white, Color.white, Color.white, skirtGloss, skirtMetal, silkSheen, bumpScale: 0.78f, tempMats);
                         smr.sharedMaterial = skirtMat;
                     }
                     continue;
@@ -328,6 +346,9 @@ namespace ThatNight.ChapterOne
             KhmerCharacterStyle.RoyalGroom                     => "Groom",
             KhmerCharacterStyle.SubBride                       => "SubBride",
             KhmerCharacterStyle.SubGroom                       => "SubGroom",
+            KhmerCharacterStyle.BuddhistMonk                   => "Monk",
+            KhmerCharacterStyle.AcharMaster                    => "GuestM1",
+            KhmerCharacterStyle.ElderSuitUncle                 => "ElderSuit",
             KhmerCharacterStyle.ChildJerngPeanBoy              => "GuestM4",
             KhmerCharacterStyle.ChildJerngPeanGirl             => "GuestF2",
             KhmerCharacterStyle.PkaBearerFemale                => "GuestF1",
@@ -362,6 +383,9 @@ namespace ThatNight.ChapterOne
             KhmerCharacterStyle.RoyalGroom                     => new(1.04f, 1.05f, 1.04f), // Tall upright royal groom
             KhmerCharacterStyle.SubBride                       => new(0.92f, 0.94f, 0.92f), // Graceful modest bridesmaid
             KhmerCharacterStyle.SubGroom                       => new(0.98f, 0.99f, 0.98f), // Groomsman standing beside groom
+            KhmerCharacterStyle.BuddhistMonk                   => new(0.97f, 0.98f, 0.97f), // Serene Cambodian Buddhist monk
+            KhmerCharacterStyle.AcharMaster                    => new(1.00f, 0.98f, 1.00f), // Dignified wedding Achar
+            KhmerCharacterStyle.ElderSuitUncle                 => new(1.05f, 1.01f, 1.05f), // Distinguished elder uncle in suit
             KhmerCharacterStyle.ChildJerngPeanBoy              => new(0.70f, 0.70f, 0.70f), // Young boy carrying Jerng Pean
             KhmerCharacterStyle.ChildJerngPeanGirl             => new(0.69f, 0.69f, 0.69f), // Young girl carrying Jerng Pean
             KhmerCharacterStyle.PkaBearerFemale                => new(0.94f, 0.96f, 0.94f), // Ceremonial Pka Sla bearer (female)
@@ -422,12 +446,14 @@ namespace ThatNight.ChapterOne
 
                 case KhmerCharacterStyle.RoyalGroom:
                 case KhmerCharacterStyle.SubGroom:
+                case KhmerCharacterStyle.BuddhistMonk:
+                case KhmerCharacterStyle.AcharMaster:
+                case KhmerCharacterStyle.ElderSuitUncle:
                 case KhmerCharacterStyle.PkaBearerMale:
                 case KhmerCharacterStyle.ChildJerngPeanBoy:
                 case KhmerCharacterStyle.GuestMale1_ElderAcharWhite:
                 case KhmerCharacterStyle.GuestMale2_YoungFriendNavy:
-                    // Male_Adult_01.fbx already has crisp sculpted 3D layered hair baked into its head mesh!
-                    // Keeping it clean avoids plastic helmet flaps and crown poke-through.
+                    // Male_Adult_01.fbx already has crisp 3D head topology (shaven scalp on Monk_Head, sculpted hair on others)
                     break;
 
                 case KhmerCharacterStyle.GuestMale5_SeniorUncleGlasses:
@@ -510,20 +536,15 @@ namespace ThatNight.ChapterOne
             switch (style)
             {
                 case KhmerCharacterStyle.YoungBride:
-                    // Royal All-Gold Bridal jewelry matching Reference Image 3:
-                    // Golden lotus pendant necklace + Diagonal beaded Sangvar chain from LEFT shoulder crest to RIGHT waist + belt buckle + bangles!
-                    AddRoyalNecklace(group.transform, goldMat, isGroom: false);
-                    for (int b = 0; b < 11; b++)
-                    {
-                        float bt = b / 10f;
-                        float bx = Mathf.Lerp(-0.095f, 0.072f, bt);
-                        float by = Mathf.Lerp(0.205f, -0.185f, bt);
-                        float bz = 0.088f + Mathf.Sin(bt * Mathf.PI) * 0.058f;
-                        AddPart(group.transform, $"SangvarBead_{b}", new Vector3(bx, by, bz), Vector3.one * (b % 2 == 0 ? 0.014f : 0.010f), goldMat, PrimitiveType.Sphere);
-                    }
-                    AddPart(group.transform, "BridalBeltBuckle", new Vector3(0f, -0.228f, 0.132f), new Vector3(0.056f, 0.040f, 0.014f), goldMat, PrimitiveType.Sphere);
-                    AddWristBangle(lFore, goldMat, stackedCount: 3);
-                    AddWristBangle(rFore, goldMat, stackedCount: 3);
+                    // Image 8 Royal Khmer Bridal Jewelry:
+                    // Golden lotus pendant necklace + Diagonal beaded Sangvar chain + Ornate Diamond Belt Buckle
+                    // + Bare Right-Arm Gold Armlet (ស្នាប់ដៃមាស) + Stacked Gold Wrist Bangles (កងដៃមាស)!
+                    // Bride wears no neck chain, pendant, or diagonal bead necklace.
+                    AddDiamondGoldBuckle(group.transform, "BridalBeltBuckle", new Vector3(0f, -0.228f, 0.136f), goldMat);
+                    Transform rUpperArm = FindDeep(charRoot, "Bip01 R UpperArm");
+                    AddRightUpperArmlet(rUpperArm, goldMat);
+                    AddWristBangle(lFore, goldMat, stackedCount: 4);
+                    AddWristBangle(rFore, goldMat, stackedCount: 4);
                     break;
 
                 case KhmerCharacterStyle.SubBride:
@@ -532,10 +553,30 @@ namespace ThatNight.ChapterOne
                     break;
 
                 case KhmerCharacterStyle.RoyalGroom:
-                    // Royal All-Gold Groom accessories matching Reference Photo 1:
-                    // Ornate golden Khmer royal pendant necklace (Kse Kar) + subtle gold belt medallion clasp!
+                    // Image 8 Royal Groom Jewelry:
+                    // Sculpted 8-point Angkorian Gold Star Chest Medallion (បន្តោងមាស) + Diamond Gold Belt Buckle!
                     AddRoyalNecklace(group.transform, goldMat, isGroom: true);
-                    AddPart(group.transform, "GroomBeltBuckle", new Vector3(0f, -0.225f, 0.118f), new Vector3(0.056f, 0.038f, 0.014f), goldMat, PrimitiveType.Sphere);
+                    AddDiamondGoldBuckle(group.transform, "GroomBeltBuckle", new Vector3(0f, -0.225f, 0.122f), goldMat);
+                    break;
+
+                case KhmerCharacterStyle.BuddhistMonk:
+                    // Monks wear zero jewelry (pure saffron robes built in KhmerRoyalGarmentBuilder)
+                    break;
+
+                case KhmerCharacterStyle.AcharMaster:
+                    // Traditional Cambodian Achar white/gold ceremonial Krama sash across left shoulder
+                    for (int s = 0; s < 9; s++)
+                    {
+                        float st = s / 8f;
+                        Vector3 sp = new(Mathf.Lerp(-0.105f, 0.095f, st), Mathf.Lerp(0.185f, -0.175f, st), 0.105f + Mathf.Sin(st * Mathf.PI) * 0.042f);
+                        var seg = AddPart(group.transform, $"AcharSash_{s}", sp, new Vector3(0.052f, 0.068f, 0.012f), s % 2 == 0 ? goldSbaiMat : pearlMat, PrimitiveType.Cube);
+                        seg.localRotation = Quaternion.Euler(0f, 0f, -34f);
+                    }
+                    break;
+
+                case KhmerCharacterStyle.ElderSuitUncle:
+                    // Silver-gold tie clip on formal suit
+                    AddPart(group.transform, "SuitTieClip", new Vector3(0f, 0.015f, 0.132f), new Vector3(0.032f, 0.006f, 0.008f), goldMat, PrimitiveType.Cube);
                     break;
 
                 case KhmerCharacterStyle.SubGroom:
@@ -577,11 +618,51 @@ namespace ThatNight.ChapterOne
                     new Vector3(Mathf.Sin(a) * spread, baseY - Mathf.Cos(a) * 0.060f, fwdZ + Mathf.Cos(a) * 0.058f),
                     Vector3.one * 0.010f, goldMat, PrimitiveType.Sphere);
             }
-            // Ornate Khmer lotus medallion pendant resting over sternum
+            // Ornate Khmer 8-point star / lotus medallion pendant resting over sternum (Image 8!)
             float pY = baseY - (isGroom ? 0.078f : 0.070f);
             float pZ = fwdZ + 0.064f;
-            AddPart(chestGroup, "RoyalPendantCore", new Vector3(0f, pY, pZ), new Vector3(0.044f, 0.052f, 0.012f), goldMat, PrimitiveType.Sphere);
-            AddPart(chestGroup, "RoyalPendantDrop", new Vector3(0f, pY - 0.030f, pZ), new Vector3(0.018f, 0.022f, 0.010f), goldMat, PrimitiveType.Sphere);
+            var d1 = AddPart(chestGroup, "RoyalPendantCore", new Vector3(0f, pY, pZ), new Vector3(0.046f, 0.046f, 0.011f), goldMat, PrimitiveType.Cube);
+            d1.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            var d2 = AddPart(chestGroup, "RoyalPendantStar", new Vector3(0f, pY, pZ - 0.001f), new Vector3(0.044f, 0.044f, 0.009f), goldMat, PrimitiveType.Cube);
+            d2.localRotation = Quaternion.identity;
+            AddPart(chestGroup, "RoyalPendantDrop", new Vector3(0f, pY - 0.036f, pZ), new Vector3(0.016f, 0.022f, 0.010f), goldMat, PrimitiveType.Sphere);
+        }
+
+        static void AddDiamondGoldBuckle(Transform chestGroup, string name, Vector3 localPos, Material goldMat)
+        {
+            // Signature Image-8 rotated square/diamond Angkorian Kbach waist belt buckle (ក្បាលខ្សែក្រវាត់មាសរាងពេជ្រ)
+            var root = new GameObject(name);
+            root.transform.SetParent(chestGroup, false);
+            root.transform.localPosition = localPos;
+            var sq = AddPart(root.transform, "DiamondPlate", Vector3.zero, new Vector3(0.058f, 0.058f, 0.012f), goldMat, PrimitiveType.Cube);
+            sq.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            AddPart(root.transform, "CenterGemBoss", new Vector3(0f, 0f, 0.005f), new Vector3(0.026f, 0.026f, 0.012f), goldMat, PrimitiveType.Sphere);
+        }
+
+        static void AddRightUpperArmlet(Transform upperArmBone, Material goldMat)
+        {
+            if (!upperArmBone) return;
+            // Signature Image-8 Khmer gold upper-armlet (ស្នាប់ដៃមាស) with upward flame finial on bare right upper arm!
+            var group = new GameObject(AccessoriesGroupName);
+            group.transform.SetParent(upperArmBone, false);
+            group.transform.localPosition = Vector3.zero;
+            var band = AddMeshPart(group.transform, "GoldArmletBand", new Vector3(-0.115f, 0f, 0f), new Vector3(0.27f, 0.38f, 0.30f), goldMat, KhmerMeshLibrary.SculptedWaistBelt());
+            band.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            var crest = AddPart(group.transform, "ArmletKbachCrest", new Vector3(-0.105f, 0.038f, 0.006f), new Vector3(0.030f, 0.030f, 0.010f), goldMat, PrimitiveType.Cube);
+            crest.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        }
+
+        /// <summary>
+        /// Dynamically updates Bride &amp; Groom's ceremony-specific Cambodian silk colors &amp; outer garments
+        /// across all 9 traditional Morning &amp; Afternoon ceremonies (matching Reference Images 1–8!).
+        /// </summary>
+        public static void ApplyCoupleCeremonyAttire(
+            GameObject brideRoot,
+            GameObject groomRoot,
+            CeremonyAttirePreset preset,
+            List<Material> tempMats)
+        {
+            KhmerRoyalGarmentBuilder.ApplyCeremonyAttireVariant(brideRoot, groomRoot, preset, tempMats);
         }
 
         static void AddWristBangle(Transform forearmBone, Material goldMat, int stackedCount = 1)

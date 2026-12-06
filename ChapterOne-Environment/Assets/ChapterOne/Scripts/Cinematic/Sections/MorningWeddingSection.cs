@@ -5,23 +5,17 @@ using UnityEngine;
 namespace ThatNight.ChapterOne.Cinematic
 {
     /// <summary>
-    /// ACT I & ACT II — HAE KON KOMLOS (80 BEHIND NPCs, 3 FLEXIBLE CAMERAS) & SLOW BRIDAL STAIR DESCENT:
-    /// 1. Hae Kon Komlos: 2 Kids (Jerng Pean), Groom, 2 Sub-Grooms, 2 Pka Sla bearers, and 80 unique guests behind
-    ///    (40 front + 40 added behind) filmed across 3 fluid curved Resident-Evil-style cameras:
-    ///      - Camera 1: Top Edge (Bezier crane sweep along top front marquee edge revealing all 80 relatives)
-    ///      - Camera 2: Left Edge (smooth Steadicam side-flank track along the open left edge of the column)
-    ///      - Camera 3: Front (hero front-facing rising pullback ahead of Groom & 80 followers)
-    /// 2. Slow Regal Bridal Stair Descent & Groom Watching (Fixed Golden Morning Time, NEVER running!):
-    ///      - Shot 4: Low close-up on Bride's stepping legs & silk Sampot descending the timber stairs
-    ///      - Shot 5: Tight emotional close-up on Groom's face watching her from the entrance
-    ///      - Shot 6: Curved crane-down reveal of Bride walking down stairs with Mother holding her hand & 3 Sub-Brides behind
-    ///      - Shot 7: Leading Steadicam glide of Bride walking forward (Mother beside holding hand + 3 Sub-Brides behind)
-    ///                seamlessly launching the Clayface-trailer rhythmic montage!
+    /// កម្មវិធីពេលព្រឹក (MORNING PROGRAM — ALL 5 TRADITIONAL KHMER MORNING CEREMONIES):
+    ///   1. ពិធីហែជំនូន (ហែកូនកំលោះ) — Sunrise Groom's Procession &amp; Archway Welcome + Bridal Stair Descent
+    ///   2. ពិធីរាប់ផ្លែឈើ និងពិធីបំពាក់ចិញ្ចៀន — Elder Fruit Counting &amp; Golden Throne Ring Exchange (Photo 7)
+    ///   3. ពិធីសែនដូនតា — Ancestral Incense Prayer &amp; Subtle Resident Evil Cold-Draft Foreshadowing
+    ///   4. ពិធីសូត្រមន្ត — 4 Saffron-Robed Buddhist Monks Chanting &amp; Sprinkling Holy Water (Photo 2)
+    ///   5. ពិធីកាត់សក់បង្កក់សិរី — Symbolic Hair-Cutting Blessing on the Carved Gold Table Stage (Photos 1 &amp; 5)
     /// </summary>
     public sealed class MorningWeddingSection
     {
-        // Real authored red-dirt mountain HillRoad spline built directly from SiteLayout.HillRoad
-        // (~95m climbing smoothly from Southeast (51.5,-94) up to the wedding entrance archway (0,-14.8))
+        public const string HeaderMorningKhmer = "កម្មវិធីពេលព្រឹក";
+
         static Vector3[] BuildProcessionRoadSpline() =>
             SiteLayout.BuildHillRoadSpline(
                 startProgress: 0.30f,
@@ -29,8 +23,6 @@ namespace ThatNight.ChapterOne.Cinematic
                 samples: 40,
                 new Vector3(0.0f, SiteLayout.HillElevation - 0.12f, -14.8f));
 
-        // EXACT Unity-raycast verified L-shaped Wooden Entrance Staircase centerline:
-        // Upper flight SE (1.30, 13.85, 23.59) -> Mid-Landing (2.05, 11.85..11.30, 22.30) -> Lower flight W-SW (-0.48, 9.78, 21.07) -> Red Carpet!
         public static readonly Vector3[] HouseStairPath =
         {
             new( 1.30f, 23.59f, 13.85f),
@@ -52,6 +44,16 @@ namespace ThatNight.ChapterOne.Cinematic
         public const float WaitingGroomZ = -14.45f;
         public static readonly int[] SubBrideIndices = { 0, 2, 4 };
 
+        static readonly (Vector3 pos, float rotY)[] SixAttendantStageChairs =
+        {
+            (new(11.70f, 21.24f, 1.98f), 164f),
+            (new(14.70f, 21.24f, 1.98f), 196f),
+            (new(10.98f, 21.24f, 1.62f), 150f),
+            (new(15.42f, 21.24f, 1.62f), 210f),
+            (new(10.35f, 21.24f, 1.15f), 135f),
+            (new(16.05f, 21.24f, 1.15f), 225f),
+        };
+
         sealed class RoadWalker
         {
             public KhmerHumanAnimator Anim;
@@ -59,129 +61,6 @@ namespace ThatNight.ChapterOne.Cinematic
             public float LatOffset;
             public float YawJitter;
             public KhmerAnimMode WalkMode;
-        }
-
-        /// <summary>
-        /// Shared jitter-free placement for the Fixed-Morning Bridal Walk Anchor:
-        /// Bride walking South (-Z) down the red carpet, Mother walking right beside her on her LEFT (+X)
-        /// holding her hand via a single stable world-space midpoint IK, 3 Sub-Brides trailing cleanly behind
-        /// in V-formation, 6 clapping guests flanking the red carpet, and Groom waiting ahead at the entrance!
-        /// </summary>
-        public static void StageAndUpdateBridalWalkParty(
-            CinematicCastManager cast, float leadZ, bool stageFlankingGuests, float time)
-        {
-            Vector3 walkDir = Vector3.back; // South (-Z) toward Groom at the entrance
-            Quaternion faceSouth = Quaternion.Euler(0f, 180f, 0f);
-            float gy = CinematicCameraRig.GroundHeightAt(0f, leadZ, SiteLayout.HillElevation) + 0.02f;
-
-            // Bride slightly right of carpet centerline (-X = Bride's right when facing South); Mother beside her on her LEFT (+X)
-            Vector3 bridePos  = new(-0.30f, gy, leadZ);
-            Vector3 motherPos = new( 0.32f, gy, leadZ + 0.05f);
-            Vector3 groomPos  = new( 0.00f, CinematicCameraRig.GroundHeightAt(0f, WaitingGroomZ, SiteLayout.HillElevation) + 0.02f, WaitingGroomZ);
-
-            // Shared stable world midpoint cleanly in the open space between Mother's right hand & Bride's left hand (both hands 100% visible!)
-            float swayY = Mathf.Sin(time * 2.1f) * 0.012f;
-            float swayZ = Mathf.Cos(time * 2.1f) * 0.014f;
-            Vector3 handMid = new(0.01f, gy + 0.88f + swayY, leadZ - 0.22f + swayZ);
-
-            if (cast.Bride)
-            {
-                cast.Bride.gameObject.SetActive(true);
-                cast.Bride.dignifiedGait = true;
-                cast.Bride.mode = KhmerAnimMode.WalkNatural;
-                cast.Bride.emotion = KhmerEmotion.Joyful;
-                cast.Bride.holdRightHandTarget = null;
-                cast.Bride.holdRightHandWorldPos = null;
-                cast.Bride.holdLeftHandTarget = null;
-                cast.Bride.holdLeftHandWorldPos = handMid + new Vector3(0.012f, 0f, 0f);
-                cast.Bride.lookWorldPos = groomPos + Vector3.up * 1.48f;
-                cast.Bride.transform.SetPositionAndRotation(bridePos, faceSouth);
-            }
-            if (cast.Mother)
-            {
-                cast.Mother.gameObject.SetActive(true);
-                cast.Mother.dignifiedGait = true;
-                cast.Mother.mode = KhmerAnimMode.WalkNatural;
-                cast.Mother.emotion = KhmerEmotion.Joyful;
-                cast.Mother.holdLeftHandTarget = null;
-                cast.Mother.holdLeftHandWorldPos = null;
-                cast.Mother.holdRightHandTarget = null;
-                cast.Mother.holdRightHandWorldPos = handMid + new Vector3(-0.012f, 0f, 0f);
-                cast.Mother.lookWorldPos = bridePos + Vector3.up * 1.42f + walkDir * 2.2f;
-                cast.Mother.transform.SetPositionAndRotation(motherPos, faceSouth);
-            }
-            if (cast.Groom)
-            {
-                cast.Groom.gameObject.SetActive(true);
-                cast.Groom.dignifiedGait = true;
-                cast.Groom.mode = KhmerAnimMode.IdleWarm;
-                cast.Groom.emotion = KhmerEmotion.Joyful;
-                cast.Groom.holdLeftHandTarget = null;
-                cast.Groom.holdRightHandTarget = null;
-                cast.Groom.holdLeftHandWorldPos = null;
-                cast.Groom.holdRightHandWorldPos = null;
-                cast.Groom.lookWorldPos = bridePos + Vector3.up * 1.46f;
-                cast.Groom.transform.SetPositionAndRotation(groomPos, Quaternion.identity);
-            }
-
-            // 3 Uniquely dressed Sub-Brides (Bridesmaids) walking gracefully right behind Bride & Mother!
-            Vector2[] sbOffsets =
-            {
-                new(-0.78f, 1.55f),
-                new( 0.80f, 1.60f),
-                new( 0.02f, 2.70f),
-            };
-            for (int k = 0; k < SubBrideIndices.Length; k++)
-            {
-                int idx = SubBrideIndices[k];
-                if (idx >= cast.CoreGuests.Count || !cast.CoreGuests[idx]) continue;
-                var sb = cast.CoreGuests[idx];
-                sb.gameObject.SetActive(true);
-                sb.dignifiedGait = true;
-                sb.mode = KhmerAnimMode.WalkNatural;
-                sb.emotion = KhmerEmotion.Joyful;
-                sb.holdLeftHandTarget = null;
-                sb.holdRightHandTarget = null;
-                sb.holdLeftHandWorldPos = null;
-                sb.holdRightHandWorldPos = null;
-                float sz = leadZ + sbOffsets[k].y;
-                float sy = CinematicCameraRig.GroundHeightAt(sbOffsets[k].x, sz, SiteLayout.HillElevation) + 0.02f;
-                sb.transform.SetPositionAndRotation(new Vector3(sbOffsets[k].x, sy, sz), faceSouth);
-                sb.lookWorldPos = bridePos + Vector3.up * 1.42f;
-            }
-
-            if (stageFlankingGuests)
-            {
-                int flankCount = 0;
-                for (int i = 0; i < cast.CoreGuests.Count; i++)
-                {
-                    if (i == 0 || i == 2 || i == 4) continue;
-                    var g = cast.CoreGuests[i];
-                    if (!g) continue;
-                    bool show = flankCount < 6;
-                    g.gameObject.SetActive(show);
-                    if (!show) continue;
-                    g.mode = KhmerAnimMode.ClapCheer;
-                    g.emotion = KhmerEmotion.Joyful;
-                    float side = (flankCount % 2 == 0) ? -3.15f : 3.15f;
-                    float gz = -8.5f + (flankCount / 2) * 5.2f;
-                    float ggy = CinematicCameraRig.GroundHeightAt(side, gz, SiteLayout.HillElevation) + 0.02f;
-                    g.transform.SetPositionAndRotation(new Vector3(side, ggy, gz), Quaternion.Euler(0f, side < 0 ? 82f : -82f, 0f));
-                    g.lookWorldPos = bridePos + Vector3.up * 1.38f;
-                    flankCount++;
-                }
-            }
-            else
-            {
-                // Keep flanking guests' gaze naturally tracking Bopha as she walks past
-                for (int i = 0; i < cast.CoreGuests.Count; i++)
-                {
-                    if (i == 0 || i == 2 || i == 4) continue;
-                    var g = cast.CoreGuests[i];
-                    if (g && g.gameObject.activeSelf)
-                        g.lookWorldPos = bridePos + Vector3.up * 1.38f;
-                }
-            }
         }
 
         public IEnumerator Play(WeddingCinematicContext ctx)
@@ -194,11 +73,28 @@ namespace ThatNight.ChapterOne.Cinematic
             ctx.Light.ApplySunrise();
             ctx.Audio.PlayMorningBirds(0.24f);
             cast.SetHouseFruitFloorPropVisible(false);
+            cast.SetCoupleCeremonyAttire(CeremonyAttirePreset.MorningProcession_GoldMaroon);
 
+            KhmerHumanAnimator achar = cast.CoreGuests.Count > 1 ? cast.CoreGuests[1] : null;
+            KhmerHumanAnimator elderUncle = cast.CoreGuests.Count > 5 ? cast.CoreGuests[5] : null;
+
+            // Reusable warm indoor fill light for morning house ceremonies (Events 2, 3, 4)
+            var indoorKeyGo = new GameObject("MorningHouseCeremonyWarmLight");
+            props.AllCreated.Add(indoorKeyGo);
+            var indoorKey = indoorKeyGo.AddComponent<Light>();
+            indoorKey.type = LightType.Point;
+            indoorKey.color = new Color(1.0f, 0.91f, 0.75f);
+            indoorKey.intensity = 1.15f;
+            indoorKey.range = 11.5f;
+            indoorKey.shadows = LightShadows.None;
+            indoorKeyGo.SetActive(false);
+
+            // =====================================================================
+            // EVENT 1 — ពិធីហែជំនូន (ហែកូនកំលោះ)
+            // គ្រួសារខាងប្រុសដង្ហែផ្លែឈើ និងគ្រឿងបណ្ណាការចូលមកផ្ទះខាងស្រី ដើម្បីសម្តែងការគោរព និងរាប់អានសាច់ញាតិ។
+            // =====================================================================
             Vector3[] roadSpline = BuildProcessionRoadSpline();
             float roadLen = CinematicCameraRig.MeasureSplineLength(roadSpline);
-            // Start slightly further back along HillRoad so all 3 Hae Kon Komlos cameras (including Camera 3 Front)
-            // stay 100% on the wide-open road outside the wedding entrance archway with ZERO archway/easel obstruction!
             float groomStartS = roadLen - 19.6f;
             var walkers = new List<RoadWalker>(88);
             var processionProps = new List<GameObject>(88);
@@ -223,72 +119,60 @@ namespace ThatNight.ChapterOne.Cinematic
                 cast.Mother.gameObject.SetActive(true);
                 cast.Mother.mode = KhmerAnimMode.SampeahBow;
                 cast.Mother.emotion = KhmerEmotion.Joyful;
-                Vector3 mp = new(-1.65f, CinematicCameraRig.GroundHeightAt(-1.65f, -13.2f, SiteLayout.HillElevation) + 0.02f, -13.2f);
-                cast.Mother.transform.SetPositionAndRotation(mp, Quaternion.Euler(0f, 152f, 0f));
+                Vector3 mp = new(-1.35f, CinematicCameraRig.GroundHeightAt(-1.35f, -13.2f, SiteLayout.HillElevation) + 0.02f, -13.2f);
+                cast.Mother.transform.SetPositionAndRotation(mp, Quaternion.Euler(0f, 165f, 0f));
             }
 
-            // A. 2 Kids in front of Groom holding ornate sculpted golden Jerng Pean (hands locked onto bowl rim via IK!)
             float[] kidLat = { -0.78f, 0.78f };
             KhmerCharacterStyle[] kidStyles = { KhmerCharacterStyle.ChildJerngPeanBoy, KhmerCharacterStyle.ChildJerngPeanGirl };
             for (int k = 0; k < 2; k++)
             {
-                var kid = cast.SpawnProcessionOnlyActor(male: k == 0, kidStyles[k], $"Hae Kon Komlos - Kid Jerng Pean {k + 1}", k * 0.61f, castShadows: true, uniqueVariantId: 22 + k);
+                var kid = cast.SpawnProcessionOnlyActor(male: k == 0, kidStyles[k], $"Hae Junun - Kid Jerng Pean {k + 1}", k * 0.61f, castShadows: true, uniqueVariantId: 22 + k);
                 if (!kid) continue;
                 kid.dignifiedGait = true;
                 kid.enableFootIK = true;
                 var jp = props.CreateJerngPeanTray(kid.transform);
                 CinematicPropFactory.BindPropGrips(kid, jp);
                 processionProps.Add(jp);
-                walkers.Add(new RoadWalker
-                {
-                    Anim = kid,
-                    RelArcOffset = 1.55f,
-                    LatOffset = kidLat[k],
-                    WalkMode = KhmerAnimMode.CarryTrayWalk
-                });
+                walkers.Add(new RoadWalker { Anim = kid, RelArcOffset = 1.55f, LatOffset = kidLat[k], WalkMode = KhmerAnimMode.CarryTrayWalk });
             }
 
-            // B. Beside Groom — 2 Matching Low-Fame Sub-Grooms
             float[] sgLat = { -1.16f, 1.16f };
             for (int s = 0; s < 2; s++)
             {
-                var sg = cast.SpawnProcessionOnlyActor(male: true, KhmerCharacterStyle.SubGroom, $"Hae Kon Komlos - Sub-Groom {s + 1}", 1.1f + s * 0.55f, castShadows: true, uniqueVariantId: -1);
+                var sg = cast.SpawnProcessionOnlyActor(male: true, KhmerCharacterStyle.SubGroom, $"Hae Junun - Sub-Groom {s + 1}", 1.1f + s * 0.55f, castShadows: true, uniqueVariantId: -1);
                 if (!sg) continue;
                 sg.dignifiedGait = true;
                 sg.enableFootIK = true;
-                walkers.Add(new RoadWalker
-                {
-                    Anim = sg,
-                    RelArcOffset = -0.25f,
-                    LatOffset = sgLat[s],
-                    WalkMode = KhmerAnimMode.WalkNatural
-                });
+                walkers.Add(new RoadWalker { Anim = sg, RelArcOffset = -0.25f, LatOffset = sgLat[s], WalkMode = KhmerAnimMode.WalkNatural });
             }
 
-            // C. Outer Flanks — 2 Ceremonial Pka Sla Holders (hands locked onto brass vase stem via IK!)
             float[] pkaLat = { -2.08f, 2.08f };
             KhmerCharacterStyle[] pkaStyles = { KhmerCharacterStyle.PkaBearerFemale, KhmerCharacterStyle.PkaBearerMale };
             int[] pkaVars = { 21, 23 };
             for (int p = 0; p < 2; p++)
             {
-                var ph = cast.SpawnProcessionOnlyActor(male: p == 1, pkaStyles[p], $"Hae Kon Komlos - Pka Holder {p + 1}", 1.8f + p * 0.67f, castShadows: true, uniqueVariantId: pkaVars[p]);
+                var ph = cast.SpawnProcessionOnlyActor(male: p == 1, pkaStyles[p], $"Hae Junun - Pka Holder {p + 1}", 1.8f + p * 0.67f, castShadows: true, uniqueVariantId: pkaVars[p]);
                 if (!ph) continue;
                 ph.dignifiedGait = true;
                 ph.enableFootIK = true;
                 var pka = props.CreateCeremonialPkaSla(ph.transform);
                 CinematicPropFactory.BindPropGrips(ph, pka);
                 processionProps.Add(pka);
-                walkers.Add(new RoadWalker
-                {
-                    Anim = ph,
-                    RelArcOffset = -0.52f,
-                    LatOffset = pkaLat[p],
-                    WalkMode = KhmerAnimMode.HoldPkaWalk
-                });
+                walkers.Add(new RoadWalker { Anim = ph, RelArcOffset = -0.52f, LatOffset = pkaLat[p], WalkMode = KhmerAnimMode.HoldPkaWalk });
             }
 
-            // D. Behind Groom — 80 Uniquely Dressed Procession Guests (40 front + 40 added behind = 80 total in 2 rows x 40 deep!)
-            const int processionCount = 80;
+            // Keep Achar Om Seng (CoreGuests[1]) standing proudly beside Mother at the archway to welcome the procession!
+            if (achar)
+            {
+                achar.gameObject.SetActive(true);
+                achar.mode = KhmerAnimMode.StandingConverse;
+                achar.emotion = KhmerEmotion.Joyful;
+                Vector3 ap = new(1.35f, CinematicCameraRig.GroundHeightAt(1.35f, -13.2f, SiteLayout.HillElevation) + 0.02f, -13.2f);
+                achar.transform.SetPositionAndRotation(ap, Quaternion.Euler(0f, -165f, 0f));
+            }
+
+            const int processionCount = 72;
             KhmerCharacterStyle[] fStyles = { KhmerCharacterStyle.GuestFemale1_EmeraldBridesmaid, KhmerCharacterStyle.GuestFemale2_LotusPinkCousin, KhmerCharacterStyle.GuestFemale3_PeacockBobFriend, KhmerCharacterStyle.GuestFemale4_MarigoldAuntKrama, KhmerCharacterStyle.GuestFemale5_PurpleElderAunt };
             KhmerCharacterStyle[] mStyles = { KhmerCharacterStyle.GuestMale1_ElderAcharWhite, KhmerCharacterStyle.GuestMale2_YoungFriendNavy, KhmerCharacterStyle.GuestMale3_UncleBurgundyKrama, KhmerCharacterStyle.GuestMale4_YoungCousinOlive, KhmerCharacterStyle.GuestMale5_SeniorUncleGlasses };
             int nextF = 5, nextM = 5;
@@ -298,7 +182,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 int row = i / 2;
                 bool isLeft = (i % 2 == 0);
                 KhmerHumanAnimator gAnim;
-                if (i < cast.CoreGuests.Count)
+                if (i < cast.CoreGuests.Count && i != 1)
                 {
                     gAnim = cast.CoreGuests[i];
                     gAnim.gameObject.SetActive(true);
@@ -308,7 +192,7 @@ namespace ThatNight.ChapterOne.Cinematic
                     bool makeMale = ((row + (isLeft ? 0 : 1)) % 2 == 1);
                     int vId = makeMale ? nextM++ : nextF++;
                     var st = makeMale ? mStyles[vId % 5] : fStyles[vId % 5];
-                    gAnim = cast.SpawnProcessionOnlyActor(makeMale, st, $"Hae Kon Komlos - Guest {i + 1}", i * 0.43f, castShadows: row < 6, uniqueVariantId: vId);
+                    gAnim = cast.SpawnProcessionOnlyActor(makeMale, st, $"Hae Junun - Guest {i + 1}", i * 0.43f, castShadows: row < 6, uniqueVariantId: vId);
                     if (!gAnim) continue;
                 }
                 gAnim.dignifiedGait = true;
@@ -336,112 +220,97 @@ namespace ThatNight.ChapterOne.Cinematic
                     Vector3 center = CinematicCameraRig.SampleSplineAtDistance(roadSpline, sPos, out Vector3 fwd);
                     Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
                     Vector3 p = center + right * w.LatOffset;
-                    // Continuous exact analytical HillHeight EVERY frame (zero 0.4m vertical pop/clicking stutter!)
                     p.y = SiteLayout.HillHeight(p.x, p.z) + 0.01f;
                     w.Anim.transform.SetPositionAndRotation(p, Quaternion.LookRotation(fwd) * Quaternion.Euler(0f, w.YawJitter, 0f));
                     w.Anim.mode = w.WalkMode;
                 }
             }
 
-            // Pre-roll the entire 87-person procession smoothly in pure black BEFORE the camera starts
-            // so the VERY FIRST visible frame shows everyone ALREADY marching up the mountain road in full natural stride!
-            const float procSpeed = 0.96f; // Natural dignified Khmer ceremonial marching pace
+            const float procSpeed = 0.96f;
             float preRollS = groomStartS - 1.4f;
             UpdateProcessionOnRoad(preRollS);
             cast.SnapAllPosesImmediate();
-            for (int pre = 0; pre < 18; pre++)
+            for (int pre = 0; pre < 14; pre++)
             {
-                float preU = (pre + 1) / 18f;
-                UpdateProcessionOnRoad(Mathf.Lerp(preRollS, groomStartS, preU));
+                UpdateProcessionOnRoad(Mathf.Lerp(preRollS, groomStartS, (pre + 1) / 14f));
                 yield return null;
             }
 
-            // =====================================================================
-            // HAE KON KOMLOS — CAMERA 1: TOP EDGE SWEEPING CRANE-DROP HOOK!
-            // Sweeps smoothly down & forward from high above the marquee roof toward the 80-person
-            // procession climbing the sunlit red-dirt road, immediately gripping the player!
-            // =====================================================================
-            ctx.SetBanner("", "Hae Kon Komlos", "");
-            ctx.Audio.PlayPhlengKar(0.38f);
-            ctx.Audio.PlayCrowdAmbience(0.20f);
-            ctx.Audio.PlayMorningBirds(0.26f);
+            ctx.SetBanner(
+                HeaderMorningKhmer,
+                "ពិធីហែជំនូន (ហែកូនកំលោះ)",
+                "គ្រួសារខាងប្រុសដង្ហែផ្លែឈើ និងគ្រឿងបណ្ណាការចូលមកផ្ទះខាងស្រី ដើម្បីសម្តែងការគោរព និងរាប់អានសាច់ញាតិ។");
+            ctx.Audio.PlayPhlengKar(0.32f);
+            ctx.Audio.PlayMorningBirds(0.24f);
 
-            Vector3 topP0 = new( 3.6f, SiteLayout.HillElevation + 9.2f, SiteLayout.RoofFront - 0.8f);
-            Vector3 topP1 = new( 0.9f, SiteLayout.HillElevation + 7.6f, SiteLayout.RoofFront - 1.5f);
-            Vector3 topP2 = new(-1.8f, SiteLayout.HillElevation + 6.4f, SiteLayout.RoofFront - 1.6f);
+            // S01 — Resident Evil Atmospheric Crane Drop over misty Cambodian countryside onto the Groom's Procession
+            Vector3 topP0 = new( 3.6f, SiteLayout.HillElevation + 9.0f, SiteLayout.RoofFront - 0.8f);
+            Vector3 topP1 = new( 0.9f, SiteLayout.HillElevation + 7.4f, SiteLayout.RoofFront - 1.5f);
+            Vector3 topP2 = new(-1.6f, SiteLayout.HillElevation + 6.2f, SiteLayout.RoofFront - 1.6f);
             Vector2 midRoad = SiteLayout.RoadCenter(0.76f);
             Vector2 nearRoad = SiteLayout.RoadCenter(0.89f);
             Vector3 topLookA = new(midRoad.x, SiteLayout.HillHeight(midRoad.x, midRoad.y) + 1.0f, midRoad.y);
             Vector3 topLookB = new(nearRoad.x, SiteLayout.HillHeight(nearRoad.x, nearRoad.y) + 1.25f, nearRoad.y);
 
-            yield return ctx.RunShot("S01_HaeKonKomlos_TopEdge", 5.6f, (u, dt) =>
+            yield return ctx.RunShot("S01_Morning_HaeJunun_Crane", 4.8f, (u, dt) =>
             {
-                float curS = groomStartS + u * (5.6f * procSpeed);
-                UpdateProcessionOnRoad(curS);
+                UpdateProcessionOnRoad(groomStartS + u * (4.8f * procSpeed));
                 float e = CinematicCameraRig.CinemaEase(u, 0.22f);
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(topP0, topP1, topP2, e);
                 Vector3 look = Vector3.Lerp(topLookA, topLookB, e);
                 cam.SetLens(Mathf.Lerp(24f, 30f, e), focusDist: 18f, focusRange: 40f, bokehStrength: 0.04f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.005f, rollAmp: 0.11f);
-            }, fadeInDur: 0.68f, fadeOutDur: 0f);
+            }, fadeInDur: 0.65f, fadeOutDur: 0f);
 
-            // =====================================================================
-            // HAE KON KOMLOS — CAMERA 2: LEFT EDGE (SLOW CALM WEST FLANK TRACK)
-            // =====================================================================
-            float cam2StartS = groomStartS + 5.6f * procSpeed;
+            // S02 — Grounded Steadicam Flank Track alongside Gift Trays + Achar Om Seng's Joyful Announcement
+            float cam2StartS = groomStartS + 4.8f * procSpeed;
             ctx.Audio.PlayFootsteps(0.24f);
-            yield return ctx.RunShot("S02_HaeKonKomlos_LeftEdge", 5.0f, (u, dt) =>
+            var c01FlankCues = new[]
             {
-                float curS = cam2StartS + u * (5.0f * procSpeed);
+                new CinematicCue(0.06f, DialogueSpeaker.Guest, "Achar Om Seng", "The groom's family procession has arrived! Welcome to the bride's home with auspicious blessings!", "C01_Achar_01"),
+            };
+            yield return ctx.RunDialogueShot("S02_Morning_HaeJunun_Flank", 5.6f, c01FlankCues, (u, dt) =>
+            {
+                float curS = cam2StartS + u * (5.6f * procSpeed);
                 UpdateProcessionOnRoad(curS);
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
-                Vector3 anchor = CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS - Mathf.Lerp(4.2f, 1.4f, e), out Vector3 fwd);
+                Vector3 anchor = CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS - Mathf.Lerp(4.0f, 1.4f, e), out Vector3 fwd);
                 Vector3 right = Vector3.Cross(Vector3.up, fwd).normalized;
-                float lat = Mathf.Lerp(4.70f, 4.25f, e);
-                Vector3 eye = anchor - right * lat;
-                float roadY = SiteLayout.HillHeight(anchor.x, anchor.z);
-                float eyeTerrainY = SiteLayout.HillHeight(eye.x, eye.z);
-                eye.y = Mathf.Max(roadY + Mathf.Lerp(2.25f, 2.05f, e), eyeTerrainY + 1.55f);
-                Vector3 lookAnchor = CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS - Mathf.Lerp(10.5f, 5.5f, e), out _);
+                Vector3 eye = anchor - right * Mathf.Lerp(4.65f, 4.20f, e);
+                eye.y = Mathf.Max(SiteLayout.HillHeight(anchor.x, anchor.z) + 2.10f, SiteLayout.HillHeight(eye.x, eye.z) + 1.55f);
+                Vector3 lookAnchor = CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS - Mathf.Lerp(9.5f, 5.0f, e), out _);
                 Vector3 look = new(lookAnchor.x, SiteLayout.HillHeight(lookAnchor.x, lookAnchor.z) + 1.24f, lookAnchor.z);
                 cam.SetLensTrack(Mathf.Lerp(38f, 42f, e), eye, look, focusRange: 8.5f, bokehStrength: 0.22f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.006f, rollAmp: 0.12f);
-            });
+            }, captureAtU: 0.52f);
 
-            // =====================================================================
-            // HAE KON KOMLOS — CAMERA 3: FRONT (UNOBSTRUCTED OPEN-ROAD HERO PULLBACK)
-            // Tracks smoothly directly along the open curved HillRoad centerline ahead of Groom
-            // and stops cleanly outside the entrance archway (z <= -14.90, x >= 0) so the left
-            // gilded portrait easel (-2.80, -14.80), archway pillars, and Mother NEVER block the lens!
-            // =====================================================================
-            float cam3StartS = cam2StartS + 5.0f * procSpeed;
-            yield return ctx.RunShot("S03_HaeKonKomlos_Front", 5.0f, (u, dt) =>
+            // S03 — Hero Front Lead on Groom Vanna Approaching Archway with Respectful Khmer Greeting
+            float cam3StartS = cam2StartS + 5.6f * procSpeed;
+            var c01FrontCues = new[]
             {
-                float curS = cam3StartS + u * (5.0f * procSpeed);
+                new CinematicCue(0.08f, DialogueSpeaker.Groom, "Vanna", "With deep respect to our parents and elders on both sides, we bring these wedding gifts to unite our families.", "C01_Groom_02"),
+            };
+            yield return ctx.RunDialogueShot("S03_Morning_HaeJunun_GroomLead", 5.6f, c01FrontCues, (u, dt) =>
+            {
+                float curS = cam3StartS + u * (5.6f * procSpeed);
                 UpdateProcessionOnRoad(curS);
+                if (cast.Groom && u > 0.72f) cast.Groom.mode = KhmerAnimMode.WalkSompeah;
                 float e = CinematicCameraRig.CinemaEase(u, 0.18f);
                 Vector3 gPos = cast.Groom ? cast.Groom.transform.position : CinematicCameraRig.SampleSplineAtDistance(roadSpline, curS, out _);
-                float camArcS = Mathf.Min(curS + Mathf.Lerp(5.25f, 4.40f, e), roadLen - 0.15f);
+                float camArcS = Mathf.Min(curS + Mathf.Lerp(4.80f, 3.85f, e), roadLen - 0.15f);
                 Vector3 roadAhead = CinematicCameraRig.SampleSplineAtDistance(roadSpline, camArcS, out Vector3 aheadFwd);
                 Vector3 aheadRight = Vector3.Cross(Vector3.up, aheadFwd).normalized;
-                Vector3 eye = roadAhead + aheadRight * Mathf.Lerp(0.18f, -0.08f, e);
-                float eyeGroundY = SiteLayout.HillHeight(eye.x, eye.z);
-                eye.y = Mathf.Max(gPos.y + Mathf.Lerp(1.64f, 1.82f, e), eyeGroundY + 1.62f);
-                Vector3 look = gPos + Vector3.up * Mathf.Lerp(1.32f, 1.38f, e);
-                cam.SetLensTrack(Mathf.Lerp(37f, 41f, e), eye, look, focusRange: 4.8f, bokehStrength: 0.24f);
+                Vector3 eye = roadAhead + aheadRight * Mathf.Lerp(0.18f, -0.06f, e);
+                eye.y = Mathf.Max(gPos.y + Mathf.Lerp(1.58f, 1.72f, e), SiteLayout.HillHeight(eye.x, eye.z) + 1.58f);
+                Vector3 look = gPos + Vector3.up * 1.38f;
+                cam.SetLensTrack(Mathf.Lerp(42f, 48f, e), eye, look, focusRange: 4.4f, bokehStrength: 0.28f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.005f, rollAmp: 0.10f);
-            }, fadeInDur: 0f, fadeOutDur: 0.16f);
+            }, captureAtU: 0.50f, fadeOutDur: 0.18f);
 
-            // =====================================================================
-            // ACT II — STAIR DESCENT GROUNDED ON TOP OF ACTUAL WOODEN STAIR TREADS!
-            // =====================================================================
-            var subBrides = new List<KhmerHumanAnimator>(3);
+            // S04 — Regal Bridal Welcome Descent on the Stilt-House Wooden Stairs (Mother holding Bopha's hand)
             var stairHits = new RaycastHit[16];
-
-            float SampleTopStairSurfaceY(float x, float z, float splineY)
+            float SampleTopStairY(float x, float z, float splineY)
             {
-                // Raycast straight down onto the physical wooden stair treads/landing so feet ALWAYS stand
-                // ON TOP OF the wooden steps and NEVER sink inside the stairs!
                 int n = Physics.RaycastNonAlloc(new Vector3(x, splineY + 0.95f, z), Vector3.down, stairHits, 1.85f);
                 float bestY = -999f;
                 for (int i = 0; i < n; i++)
@@ -450,235 +319,563 @@ namespace ThatNight.ChapterOne.Cinematic
                     if (!col || col.isTrigger) continue;
                     if (col.GetComponentInParent<KhmerHumanAnimator>() || col.GetComponentInParent<MotherNPC>() || col.GetComponentInParent<GroomNPC>())
                         continue;
-                    if (stairHits[i].normal.y < 0.65f) continue; // Only walkable horizontal stair treads/landings/ground!
+                    if (stairHits[i].normal.y < 0.65f) continue;
                     float hy = stairHits[i].point.y;
-                    if (hy >= splineY - 0.18f && hy <= splineY + 0.58f && hy > bestY)
-                        bestY = hy;
+                    if (hy >= splineY - 0.18f && hy <= splineY + 0.58f && hy > bestY) bestY = hy;
                 }
-                // Upper-envelope safeguard: never drop below splineY + 0.04f on stairs so shoes clear every wooden nose!
                 return bestY > -900f ? Mathf.Max(bestY + 0.015f, splineY + 0.03f) : (splineY + 0.06f);
             }
 
-            void UpdateStairWalkers(float brideU, float time)
+            void UpdateStairBrideAndMother(float brideU, float time)
             {
                 Vector3 bp = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, brideU, out Vector3 bDir);
                 Vector3 bRight = Vector3.Cross(Vector3.up, bDir).normalized;
-                float bx = bp.x + bRight.x * 0.16f, bz = bp.z + bRight.z * 0.16f;
-                float by = SampleTopStairSurfaceY(bx, bz, bp.y);
-                Vector3 bridePos = new(bx, by, bz);
+                Vector3 bridePos = new(bp.x + bRight.x * 0.16f, SampleTopStairY(bp.x + bRight.x * 0.16f, bp.z + bRight.z * 0.16f, bp.y), bp.z + bRight.z * 0.16f);
 
-                float mU = Mathf.Clamp01(brideU - 0.032f);
+                float mU = Mathf.Clamp01(brideU - 0.035f);
                 Vector3 mpRaw = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, mU, out Vector3 mDir);
                 Vector3 mRight = Vector3.Cross(Vector3.up, mDir).normalized;
-                float mx = mpRaw.x - mRight.x * 0.20f, mz = mpRaw.z - mRight.z * 0.20f;
-                float my = SampleTopStairSurfaceY(mx, mz, mpRaw.y);
-                Vector3 motherPos = new(mx, my, mz);
+                Vector3 motherPos = new(mpRaw.x - mRight.x * 0.20f, SampleTopStairY(mpRaw.x - mRight.x * 0.20f, mpRaw.z - mRight.z * 0.20f, mpRaw.y), mpRaw.z - mRight.z * 0.20f);
 
-                // Shared stable world midpoint right between Bride's left palm & Mother's right palm!
                 Vector3 handMid = 0.5f * (bridePos + motherPos) + Vector3.up * 0.88f + bDir * 0.06f + Vector3.up * Mathf.Sin(time * 1.4f) * 0.008f;
-
                 if (cast.Bride)
                 {
                     cast.Bride.mode = brideU < 0.91f ? KhmerAnimMode.WalkStairsDown : KhmerAnimMode.WalkNatural;
-                    cast.Bride.holdLeftHandTarget = null;
-                    cast.Bride.holdRightHandTarget = null;
-                    cast.Bride.holdRightHandWorldPos = null;
                     cast.Bride.holdLeftHandWorldPos = handMid - bRight * 0.010f;
                     cast.Bride.transform.SetPositionAndRotation(bridePos, Quaternion.LookRotation(bDir));
-                    if (cast.Groom) cast.Groom.lookWorldPos = bridePos + Vector3.up * 1.48f;
                 }
                 if (cast.Mother)
                 {
                     cast.Mother.mode = mU < 0.91f ? KhmerAnimMode.WalkStairsDown : KhmerAnimMode.WalkNatural;
-                    cast.Mother.holdLeftHandTarget = null;
-                    cast.Mother.holdRightHandTarget = null;
-                    cast.Mother.holdLeftHandWorldPos = null;
                     cast.Mother.holdRightHandWorldPos = handMid + bRight * 0.010f;
                     cast.Mother.transform.SetPositionAndRotation(motherPos, Quaternion.LookRotation(mDir));
                 }
-
-                // 3 Sub-Brides walk cleanly ON TOP OF the wooden stairs behind Bride & Mother!
-                float[] lagU = { 0.15f, 0.28f, 0.41f };
-                for (int k = 0; k < subBrides.Count; k++)
-                {
-                    float sU = Mathf.Clamp01(brideU - lagU[k]);
-                    Vector3 sp = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, sU, out Vector3 sDir);
-                    sp.y = SampleTopStairSurfaceY(sp.x, sp.z, sp.y);
-                    subBrides[k].mode = sU > 0.01f && sU < 0.91f ? KhmerAnimMode.WalkStairsDown : KhmerAnimMode.WalkNatural;
-                    subBrides[k].transform.SetPositionAndRotation(sp, Quaternion.LookRotation(sDir));
-                }
             }
-
-            // Warm morning fill light softly illuminating the timber stairs under the veranda overhang (S04 & S06)
-            var stairFillGo = new GameObject("StairMorningFillLight");
-            props.AllCreated.Add(stairFillGo);
-            stairFillGo.transform.position = new Vector3(-0.35f, 23.05f, 9.20f);
-            var stairFill = stairFillGo.AddComponent<Light>();
-            stairFill.type = LightType.Point;
-            stairFill.color = new Color(1.0f, 0.88f, 0.68f);
-            stairFill.intensity = 1.45f;
-            stairFill.range = 8.5f;
-            stairFill.shadows = LightShadows.None;
-            stairFillGo.SetActive(false);
-
-            // Soft golden portrait eye-catchlight fill for Groom's tight S05 close-up at the archway
-            var groomEyeKeyGo = new GameObject("GroomCloseUpCatchlightFill");
-            props.AllCreated.Add(groomEyeKeyGo);
-            groomEyeKeyGo.transform.position = new Vector3(0.45f, SiteLayout.HillElevation + 1.85f, WaitingGroomZ + 1.45f);
-            var groomEyeKey = groomEyeKeyGo.AddComponent<Light>();
-            groomEyeKey.type = LightType.Point;
-            groomEyeKey.color = new Color(1.0f, 0.92f, 0.76f);
-            groomEyeKey.intensity = 0.85f;
-            groomEyeKey.range = 4.2f;
-            groomEyeKey.shadows = LightShadows.None;
-            groomEyeKeyGo.SetActive(false);
 
             yield return ctx.BlackBeat(0.18f, () =>
             {
-                stairFillGo.SetActive(true);
                 foreach (var p in processionProps) if (p) Object.Destroy(p);
                 processionProps.Clear();
                 cast.CleanupProcessionOnlyCast();
                 cast.ClearAllLookTargets();
                 cast.ClearAllHandHolds();
+                cast.HideAllCoreGuests();
                 cast.SetHouseFrontDoorsOpen(true);
 
-                ctx.Light.ApplySunrise();
-                // Show text ONLY during actual wedding ceremony events (hide during stair walk!)
-                ctx.HideBanner();
+                if (cast.Bride) { cast.Bride.gameObject.SetActive(true); cast.Bride.dignifiedGait = true; cast.Bride.emotion = KhmerEmotion.Joyful; }
+                if (cast.Mother) { cast.Mother.gameObject.SetActive(true); cast.Mother.dignifiedGait = true; cast.Mother.emotion = KhmerEmotion.Joyful; }
+                if (cast.Groom)
+                {
+                    Vector3 gp = new(0.0f, CinematicCameraRig.GroundHeightAt(0f, -2.5f, SiteLayout.HillElevation) + 0.02f, -2.5f);
+                    cast.Groom.gameObject.SetActive(true);
+                    cast.Groom.mode = KhmerAnimMode.SampeahBow;
+                    cast.Groom.emotion = KhmerEmotion.Joyful;
+                    cast.Groom.transform.SetPositionAndRotation(gp, Quaternion.identity);
+                }
+                UpdateStairBrideAndMother(0.70f, Time.time);
+            });
 
+            Vector3 stP0 = new(-3.55f, SiteLayout.HillElevation + 1.52f, 7.50f);
+            Vector3 stP1 = new(-3.00f, SiteLayout.HillElevation + 1.52f, 6.75f);
+            Vector3 stP2 = new(-2.35f, SiteLayout.HillElevation + 1.52f, 6.05f);
+            Vector3 s4LookA = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, 0.70f, out _) + Vector3.up * 1.24f;
+            Vector3 s4LookB = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, 0.96f, out _) + Vector3.up * 1.24f;
+            yield return ctx.RunShot("S04_Morning_BrideStairsWelcome", 4.4f, (u, dt) =>
+            {
+                UpdateStairBrideAndMother(Mathf.Lerp(0.70f, 0.96f, u), Time.time);
+                float e = CinematicCameraRig.CinemaEase(u, 0.18f);
+                Vector3 eye = CinematicCameraRig.EvaluateBezier(stP0, stP1, stP2, e);
+                Vector3 look = Vector3.Lerp(s4LookA, s4LookB, e);
+                cam.SetLensTrack(Mathf.Lerp(38f, 42f, e), eye, look, focusRange: 4.8f, bokehStrength: 0.22f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
+            }, fadeInDur: 0.16f, fadeOutDur: 0.22f);
+            cast.SetHouseFrontDoorsOpen(false);
+
+            // =====================================================================
+            // EVENT 2 — ពិធីរាប់ផ្លែឈើ និងពិធីបំពាក់ចិញ្ចៀន (PHOTO 7 SILVER-BLUE ATTIRE & 4 GOLDEN THRONES)
+            // ចាស់ទុំទាំងសងខាងពិនិត្យមើលគ្រឿងបណ្ណាការ រួចបំពាក់ចិញ្ចៀនភ្ជាប់និស្ស័យឱ្យកូនកំលោះកូនក្រមុំ។
+            // =====================================================================
+            Vector3 ringCenter = new(-1.35f, 23.70f, 20.85f);
+            Quaternion ringRot = Quaternion.Euler(0f, 180f, 0f); // Facing South (-Z) into open 4.8m main hall!
+            GameObject ringSetGo = null;
+            var ringJewelry = new List<GameObject>(2);
+
+            yield return ctx.BlackBeat(0.22f, () =>
+            {
+                cast.ClearAllLookTargets();
+                cast.ClearAllHandHolds();
+                cast.HideAllCoreGuests();
+                cast.SetCoupleCeremonyAttire(CeremonyAttirePreset.RingExchange_SilverBlue);
+
+                ctx.Light.ApplyLateMorning();
+                ctx.Audio.PlayPhlengKar(0.28f);
+                ctx.Audio.PlaySacredBellChime(0.32f);
+                ctx.SetBanner(
+                    HeaderMorningKhmer,
+                    "ពិធីរាប់ផ្លែឈើ និងពិធីបំពាក់ចិញ្ចៀន",
+                    "ចាស់ទុំទាំងសងខាងពិនិត្យមើលគ្រឿងបណ្ណាការ រួចបំពាក់ចិញ្ចៀនភ្ជាប់និស្ស័យឱ្យកូនកំលោះកូនក្រមុំ។");
+
+                indoorKeyGo.SetActive(true);
+                indoorKey.intensity = 1.25f;
+                indoorKeyGo.transform.position = ringCenter + ringRot * new Vector3(0f, 2.05f, 1.85f);
+
+                ringSetGo = props.CreateFruitCountingAndRingSet(ringCenter, ringRot);
+                ringJewelry.AddRange(props.AttachWeddingRings(cast.Bride ? cast.Bride.transform : null, cast.Groom ? cast.Groom.transform : null));
+
+                // 4 Golden Thrones (Photo 7): Groom center-left, Bride center-right, Elder Uncle left, Mother right!
+                if (cast.Groom)
+                {
+                    cast.Groom.gameObject.SetActive(true);
+                    cast.Groom.enableFootIK = false;
+                    cast.Groom.mode = KhmerAnimMode.SeatedChairCalm;
+                    cast.Groom.emotion = KhmerEmotion.Joyful;
+                    cast.Groom.transform.SetPositionAndRotation(ringCenter + ringRot * new Vector3(-0.44f, 0.04f, -0.32f), ringRot * Quaternion.Euler(0f, 6f, 0f));
+                }
                 if (cast.Bride)
                 {
                     cast.Bride.gameObject.SetActive(true);
-                    cast.Bride.dignifiedGait = true;
+                    cast.Bride.enableFootIK = false;
+                    cast.Bride.mode = KhmerAnimMode.SeatedChairCalm;
                     cast.Bride.emotion = KhmerEmotion.Joyful;
+                    cast.Bride.transform.SetPositionAndRotation(ringCenter + ringRot * new Vector3(0.44f, 0.08f, -0.32f), ringRot * Quaternion.Euler(0f, -6f, 0f));
+                }
+                if (elderUncle)
+                {
+                    elderUncle.gameObject.SetActive(true);
+                    elderUncle.enableFootIK = false;
+                    elderUncle.mode = KhmerAnimMode.ElderInspectCountTrays;
+                    elderUncle.emotion = KhmerEmotion.Joyful;
+                    elderUncle.transform.SetPositionAndRotation(ringCenter + ringRot * new Vector3(-1.38f, 0.04f, -0.20f), ringRot * Quaternion.Euler(0f, 16f, 0f));
                 }
                 if (cast.Mother)
                 {
                     cast.Mother.gameObject.SetActive(true);
-                    cast.Mother.dignifiedGait = true;
+                    cast.Mother.enableFootIK = false;
+                    cast.Mother.mode = KhmerAnimMode.SeatedConverse;
                     cast.Mother.emotion = KhmerEmotion.Joyful;
+                    cast.Mother.transform.SetPositionAndRotation(ringCenter + ringRot * new Vector3(1.38f, 0.08f, -0.20f), ringRot * Quaternion.Euler(0f, -16f, 0f));
+                }
+                if (achar)
+                {
+                    // Achar Om Seng kneels beside the 8 counted fruit trays inspecting & announcing the count!
+                    achar.gameObject.SetActive(true);
+                    achar.enableFootIK = false;
+                    achar.mode = KhmerAnimMode.ElderInspectCountTrays;
+                    achar.emotion = KhmerEmotion.Joyful;
+                    Vector3 ap = ringCenter + ringRot * new Vector3(-1.58f, 0f, 1.25f);
+                    achar.transform.SetPositionAndRotation(ap, ringRot * Quaternion.Euler(0f, 68f, 0f));
+                }
+            });
+
+            // S05 — Wide Cinema Slider across the 4 Foreground Bai Sei & 8 Counted Fruit Trays (Photo 7 Framing)
+            var c02CountCues = new[]
+            {
+                new CinematicCue(0.05f, DialogueSpeaker.Guest, "Achar Om Seng", "Thirty-six pairs of auspicious fruits and wedding gifts—every tray is complete and blessed by the elders!", "C02_Achar_01"),
+                new CinematicCue(0.56f, DialogueSpeaker.Guest, "Elder Uncle",   "Both families accept these offerings with full hearts. Now place the rings of destiny upon each other's hands.", "C02_Uncle_02"),
+            };
+            Vector3 s5P0 = ringCenter + ringRot * new Vector3(-0.78f, 1.54f, 3.20f);
+            Vector3 s5P1 = ringCenter + ringRot * new Vector3( 0.00f, 1.56f, 3.26f);
+            Vector3 s5P2 = ringCenter + ringRot * new Vector3( 0.78f, 1.54f, 3.20f);
+            Vector3 s5Look = ringCenter + ringRot * new Vector3(0f, 0.94f, 0.05f);
+            yield return ctx.RunDialogueShot("S05_Morning_CountFruits", 8.8f, c02CountCues, (u, dt) =>
+            {
+                float e = CinematicCameraRig.CinemaEase(u, 0.18f);
+                Vector3 eye = CinematicCameraRig.EvaluateBezier(s5P0, s5P1, s5P2, e);
+                cam.SetLensTrack(Mathf.Lerp(35f, 38f, e), eye, s5Look, focusRange: 3.4f, bokehStrength: 0.24f);
+                cam.SetCinemaPose(eye, s5Look, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
+            }, captureAtU: 0.45f, fadeInDur: 0.22f);
+
+            // S06 — Intimate Telephoto Push-In: Vanna & Bopha Exchanging Wedding Rings & Smiling (Photo 7!)
+            if (cast.Groom) cast.Groom.mode = KhmerAnimMode.SeatedRingExchange;
+            if (cast.Bride) cast.Bride.mode = KhmerAnimMode.SeatedRingExchange;
+            if (achar) achar.gameObject.SetActive(false); // Clear foreground left edge for tight portrait push-in
+            var c02RingCues = new[]
+            {
+                new CinematicCue(0.10f, DialogueSpeaker.Groom, "Vanna", "With this ring, Bopha, my heart and my life belong with yours from this morning onward.", "C02_Groom_03"),
+            };
+            Vector3 s6P0 = ringCenter + ringRot * new Vector3(-0.18f, 1.24f, 1.72f);
+            Vector3 s6P1 = ringCenter + ringRot * new Vector3( 0.00f, 1.25f, 1.58f);
+            Vector3 s6P2 = ringCenter + ringRot * new Vector3( 0.16f, 1.25f, 1.48f);
+            Vector3 s6Look = ringCenter + ringRot * new Vector3(0f, 1.06f, -0.26f);
+            yield return ctx.RunDialogueShot("S06_Morning_RingExchange", 6.4f, c02RingCues, (u, dt) =>
+            {
+                float e = CinematicCameraRig.CinemaEase(u, 0.20f);
+                Vector3 eye = CinematicCameraRig.EvaluateBezier(s6P0, s6P1, s6P2, e);
+                cam.SetLensTrack(Mathf.Lerp(58f, 68f, e), eye, s6Look, focusRange: 1.6f, bokehStrength: 0.44f);
+                cam.SetCinemaPose(eye, s6Look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f);
+            }, captureAtU: 0.68f, fadeOutDur: 0.22f);
+
+            if (ringSetGo) ringSetGo.SetActive(false);
+
+            // =====================================================================
+            // EVENT 3 — ពិធីសែនដូនតា (ANCESTRAL INCENSE PRAYER + RE HORROR FORESHADOWING)
+            // គូស្វាមីភរិយាអុជធូបថ្វាយគ្រឿងសំណែន ដើម្បីរំឭកគុណ និងសុំសេចក្តីសុខពីបុព្វការីជន។
+            // =====================================================================
+            Vector3 altarTablePos = new(-2.45f, 23.70f, 21.65f);
+            Quaternion faceAltar = SiteLayout.HouseRotation; // Facing Riean Preah ancestral wall shrine!
+            Vector3 altarFwd = faceAltar * Vector3.forward;
+            Vector3 altarRight = faceAltar * Vector3.right;
+            GameObject ancestralSetGo = null;
+            var heldIncense = new List<GameObject>(4);
+
+            yield return ctx.BlackBeat(0.22f, () =>
+            {
+                cast.ClearAllLookTargets();
+                cast.ClearAllHandHolds();
+                cast.HideAllCoreGuests();
+                cast.SetCoupleCeremonyAttire(CeremonyAttirePreset.MonkAndAncestor_WhiteTurquoise);
+
+                ctx.Light.ApplyLateMorning();
+                ctx.Audio.PlayPhlengKar(0.24f);
+                ctx.SetBanner(
+                    HeaderMorningKhmer,
+                    "ពិធីសែនដូនតា",
+                    "គូស្វាមីភរិយាអុជធូបថ្វាយគ្រឿងសំណែន ដើម្បីរំឭកគុណ និងសុំសេចក្តីសុខពីបុព្វការីជន។");
+
+                indoorKeyGo.SetActive(true);
+                indoorKey.intensity = 0.98f;
+                indoorKeyGo.transform.position = altarTablePos - altarFwd * 1.25f + Vector3.up * 1.95f;
+
+                ancestralSetGo = props.CreateAncestralOfferingAltarSet(altarTablePos, faceAltar);
+
+                if (cast.Groom)
+                {
+                    cast.Groom.gameObject.SetActive(true);
+                    cast.Groom.mode = KhmerAnimMode.KneelIncensePray;
+                    cast.Groom.emotion = KhmerEmotion.Reverent;
+                    cast.Groom.lookWorldPos = altarTablePos + Vector3.up * 1.15f;
+                    cast.Groom.transform.SetPositionAndRotation(altarTablePos - altarFwd * 1.08f - altarRight * 0.42f, faceAltar);
+                    heldIncense.AddRange(props.AttachLitIncenseSticks(cast.Groom.transform));
+                }
+                if (cast.Bride)
+                {
+                    cast.Bride.gameObject.SetActive(true);
+                    cast.Bride.mode = KhmerAnimMode.KneelIncensePray;
+                    cast.Bride.emotion = KhmerEmotion.Reverent;
+                    cast.Bride.lookWorldPos = altarTablePos + Vector3.up * 1.15f;
+                    cast.Bride.transform.SetPositionAndRotation(altarTablePos - altarFwd * 1.08f + altarRight * 0.42f, faceAltar);
+                    heldIncense.AddRange(props.AttachLitIncenseSticks(cast.Bride.transform));
+                }
+                if (cast.Mother)
+                {
+                    cast.Mother.gameObject.SetActive(true);
+                    cast.Mother.mode = KhmerAnimMode.KneelSampeah;
+                    cast.Mother.emotion = KhmerEmotion.Reverent;
+                    cast.Mother.lookWorldPos = altarTablePos + Vector3.up * 0.95f;
+                    cast.Mother.transform.SetPositionAndRotation(altarTablePos - altarFwd * 1.95f + altarRight * 0.62f, faceAltar);
+                }
+                float[] ancLat = { -1.35f, -0.52f, 1.42f };
+                for (int i = 0; i < ancLat.Length && i < cast.CoreGuests.Count; i++)
+                {
+                    var g = cast.CoreGuests[i];
+                    if (!g) continue;
+                    g.gameObject.SetActive(true);
+                    g.mode = KhmerAnimMode.SeatedFloorNormal;
+                    g.emotion = KhmerEmotion.Reverent;
+                    g.transform.SetPositionAndRotation(altarTablePos - altarFwd * 2.45f + altarRight * ancLat[i], faceAltar);
+                }
+            });
+
+            var c03AncCues = new[]
+            {
+                new CinematicCue(0.06f, DialogueSpeaker.Mother, "Mother", "Dear spirits of our ancestors and grandparents... today Bopha and Vanna light this incense to ask for your protection and peace.", "C03_Mother_01"),
+            };
+            Vector3 s7P0 = altarTablePos + altarRight * 1.82f - altarFwd * 0.15f + Vector3.up * 1.16f;
+            Vector3 s7P1 = altarTablePos + altarRight * 1.56f - altarFwd * 0.48f + Vector3.up * 1.18f;
+            Vector3 s7P2 = altarTablePos + altarRight * 1.30f - altarFwd * 0.82f + Vector3.up * 1.14f;
+            Vector3 s7Look = altarTablePos - altarFwd * 0.72f + Vector3.up * 0.86f;
+            bool s7DraftTriggered = false;
+
+            yield return ctx.RunDialogueShot("S07_Morning_SienDoanTaa", 7.8f, c03AncCues, (u, dt) =>
+            {
+                // Subtle Resident Evil psychological horror beat: unexplained cold draft flickers altar light as Bopha senses a presence!
+                float foreshadow = ctx.Config.horrorForeshadowing;
+                float draft = (u > 0.68f && foreshadow > 0.05f) ? Mathf.Sin(((u - 0.68f) / 0.32f) * Mathf.PI) * foreshadow : 0f;
+                if (!s7DraftTriggered && u > 0.70f && foreshadow > 0.05f)
+                {
+                    s7DraftTriggered = true;
+                    ctx.Audio.PlayWhisper(0.16f * foreshadow);
+                }
+                if (indoorKey)
+                    indoorKey.intensity = 0.98f - draft * 0.28f + Mathf.Sin(Time.time * 23f) * 0.08f * draft;
+                if (cast.Bride)
+                    cast.Bride.emotion = draft > 0.25f ? KhmerEmotion.Uneasy : KhmerEmotion.Reverent;
+                cam.SetGrade(horrorBlend: draft * 0.26f, warmthShift: Mathf.Lerp(0.14f, -0.10f, draft), exposure: Mathf.Lerp(1.04f, 0.95f, draft));
+
+                float e = CinematicCameraRig.CinemaEase(u, 0.18f);
+                Vector3 eye = CinematicCameraRig.EvaluateBezier(s7P0, s7P1, s7P2, e);
+                cam.SetLensTrack(Mathf.Lerp(40f, 46f, e), eye, s7Look, focusRange: 2.2f, bokehStrength: 0.36f);
+                cam.SetCinemaPose(eye, s7Look, Time.time, swayAmp: 0.004f, rollAmp: 0.08f, dutchDeg: draft * -0.8f);
+            }, captureAtU: 0.46f, fadeInDur: 0.22f, fadeOutDur: 0.22f);
+
+            foreach (var inc in heldIncense) if (inc) inc.SetActive(false);
+            if (ancestralSetGo) ancestralSetGo.SetActive(false);
+            cam.SetGrade(horrorBlend: 0f, warmthShift: 0.14f, exposure: 1.05f);
+
+            // =====================================================================
+            // EVENT 4 — ពិធីសូត្រមន្ត (4 SAFFRON BUDDHIST MONKS CHANTING & SPRINKLING HOLY WATER — PHOTO 2!)
+            // ព្រះសង្ឃសូត្រធម៌ប្រសិទ្ធពរជ័យ និងប្រោះទឹកមន្តលើគូស្វាមីភរិយា ដើម្បីលើករាសី និងនាំមកនូវសិរីសួស្តី។
+            // =====================================================================
+            Vector3 monkDaisPos = new(1.20f, 23.70f, 21.35f);
+            Quaternion monkRot = Quaternion.Euler(0f, -126f, 0f); // Facing WSW into wide-open wooden hall!
+            Vector3 monkFwd = monkRot * Vector3.forward;
+            Vector3 monkRight = monkRot * Vector3.right;
+            GameObject monkSetGo = null;
+            GameObject monkWhiskGo = null;
+            GameObject holyWaterFx = null;
+            Vector3 coupleKneelMid = monkDaisPos + monkFwd * 1.62f;
+
+            yield return ctx.BlackBeat(0.22f, () =>
+            {
+                cast.ClearAllLookTargets();
+                cast.ClearAllHandHolds();
+                cast.HideAllCoreGuests();
+                cast.SetCoupleCeremonyAttire(CeremonyAttirePreset.MonkAndAncestor_WhiteTurquoise);
+                cast.EnsureBuddhistMonksSpawned(4);
+
+                ctx.Light.ApplyLateMorning();
+                ctx.Audio.DuckMusic(0.10f);
+                ctx.Audio.PlaySacredBellChime(0.34f);
+                ctx.SetBanner(
+                    HeaderMorningKhmer,
+                    "ពិធីសូត្រមន្ត",
+                    "ព្រះសង្ឃសូត្រធម៌ប្រសិទ្ធពរជ័យ និងប្រោះទឹកមន្តលើគូស្វាមីភរិយា ដើម្បីលើករាសី និងនាំមកនូវសិរីសួស្តី។");
+
+                indoorKeyGo.SetActive(true);
+                indoorKey.intensity = 1.20f;
+                indoorKeyGo.transform.position = monkDaisPos + monkFwd * 1.15f + Vector3.up * 2.15f;
+
+                monkSetGo = props.CreateMonkBlessingDaisSet(monkDaisPos, monkRot);
+
+                for (int m = 0; m < cast.Monks.Count && m < 4; m++)
+                {
+                    var monk = cast.Monks[m];
+                    if (!monk) continue;
+                    monk.gameObject.SetActive(true);
+                    monk.enableFootIK = false;
+                    monk.mode = KhmerAnimMode.MonkSeatedChant;
+                    monk.emotion = KhmerEmotion.Reverent;
+                    float mx = -1.20f + m * 0.80f;
+                    Vector3 mp = monkDaisPos + monkRot * new Vector3(mx, 0.16f, -0.55f);
+                    monk.lookWorldPos = coupleKneelMid + Vector3.up * 0.78f;
+                    monk.transform.SetPositionAndRotation(mp, monkRot);
+                }
+
+                Quaternion faceMonks = Quaternion.LookRotation(-monkFwd);
+                // Photo 2 exact seating: Bride foreground-left (closer to camera on +monkRight), Groom beside her!
+                if (cast.Bride)
+                {
+                    cast.Bride.gameObject.SetActive(true);
+                    cast.Bride.mode = KhmerAnimMode.KneelSampeah;
+                    cast.Bride.emotion = KhmerEmotion.Reverent;
+                    cast.Bride.lookWorldPos = monkDaisPos + Vector3.up * 0.85f;
+                    cast.Bride.transform.SetPositionAndRotation(coupleKneelMid + monkRight * 0.42f, faceMonks);
                 }
                 if (cast.Groom)
                 {
-                    Vector3 gp = new(0.0f, CinematicCameraRig.GroundHeightAt(0.0f, WaitingGroomZ, SiteLayout.HillElevation) + 0.02f, WaitingGroomZ);
                     cast.Groom.gameObject.SetActive(true);
-                    cast.Groom.dignifiedGait = true;
-                    cast.Groom.mode = KhmerAnimMode.IdleWarm;
-                    cast.Groom.emotion = KhmerEmotion.Joyful;
-                    cast.Groom.transform.SetPositionAndRotation(gp, Quaternion.identity);
+                    cast.Groom.mode = KhmerAnimMode.KneelSampeah;
+                    cast.Groom.emotion = KhmerEmotion.Reverent;
+                    cast.Groom.lookWorldPos = monkDaisPos + Vector3.up * 0.85f;
+                    cast.Groom.transform.SetPositionAndRotation(coupleKneelMid - monkRight * 0.42f, faceMonks);
+                }
+                if (cast.Mother)
+                {
+                    cast.Mother.gameObject.SetActive(true);
+                    cast.Mother.mode = KhmerAnimMode.KneelSampeah;
+                    cast.Mother.emotion = KhmerEmotion.Reverent;
+                    cast.Mother.transform.SetPositionAndRotation(coupleKneelMid + monkFwd * 1.15f + monkRight * 0.55f, faceMonks);
+                }
+                if (achar)
+                {
+                    achar.gameObject.SetActive(true);
+                    achar.mode = KhmerAnimMode.KneelSampeah;
+                    achar.emotion = KhmerEmotion.Reverent;
+                    achar.transform.SetPositionAndRotation(coupleKneelMid + monkFwd * 1.15f - monkRight * 0.65f, faceMonks);
+                }
+            });
+
+            // S08 — Photo-2 Diagonal Master Composition: Couple in White/Turquoise kneeling before 4 Golden Boxes & 4 Saffron Monks!
+            var c04ChantCues = new[]
+            {
+                new CinematicCue(0.06f, DialogueSpeaker.Guest, "Head Monk", "May all blessings of the Triple Gem bring longevity, harmony, radiant fortune, and peace to this husband and wife.", "C04_Monk_01"),
+            };
+            Vector3 s8P0 = monkDaisPos + monkRight * 2.25f + monkFwd * 1.95f + Vector3.up * 1.18f;
+            Vector3 s8P1 = monkDaisPos + monkRight * 2.05f + monkFwd * 1.68f + Vector3.up * 1.20f;
+            Vector3 s8P2 = monkDaisPos + monkRight * 1.85f + monkFwd * 1.42f + Vector3.up * 1.18f;
+            Vector3 s8Look = monkDaisPos + monkFwd * 0.55f + Vector3.up * 0.72f;
+            yield return ctx.RunDialogueShot("S08_Morning_SotrMun_Chant", 6.8f, c04ChantCues, (u, dt) =>
+            {
+                float e = CinematicCameraRig.CinemaEase(u, 0.18f);
+                Vector3 eye = CinematicCameraRig.EvaluateBezier(s8P0, s8P1, s8P2, e);
+                cam.SetLensTrack(Mathf.Lerp(36f, 40f, e), eye, s8Look, focusRange: 3.2f, bokehStrength: 0.28f);
+                cam.SetCinemaPose(eye, s8Look, Time.time, swayAmp: 0.0035f, rollAmp: 0.07f);
+            }, captureAtU: 0.50f, fadeInDur: 0.22f);
+
+            // S09 — Head Monk Sprinkling Sacred Holy Water (ប្រោះទឹកមន្ត) over Bowing Bopha & Vanna!
+            if (cast.Monks.Count > 0 && cast.Monks[0])
+            {
+                cast.Monks[0].mode = KhmerAnimMode.MonkSprinkleHolyWater;
+                monkWhiskGo = props.AttachMonkHolyWaterWhisk(cast.Monks[0].transform);
+                holyWaterFx = props.CreateHolyWaterSprinkleParticles(cast.Monks[0].transform, coupleKneelMid);
+            }
+            ctx.Audio.PlayHolyWaterSprinkle(0.42f);
+            var c04WaterCues = new[]
+            {
+                new CinematicCue(0.08f, DialogueSpeaker.Guest, "Head Monk", "May this sacred water wash away every shadow and shield your home with auspicious light.", "C04_Monk_02"),
+            };
+            Vector3 s9P0 = monkDaisPos + monkRight * 1.52f + monkFwd * 1.22f + Vector3.up * 1.12f;
+            Vector3 s9P1 = monkDaisPos + monkRight * 1.38f + monkFwd * 1.08f + Vector3.up * 1.14f;
+            Vector3 s9Look = monkDaisPos + monkFwd * 0.42f - monkRight * 0.35f + Vector3.up * 0.80f;
+            bool secondSplash = false;
+            yield return ctx.RunDialogueShot("S09_Morning_SotrMun_HolyWater", 5.8f, c04WaterCues, (u, dt) =>
+            {
+                if (!secondSplash && u > 0.52f)
+                {
+                    secondSplash = true;
+                    ctx.Audio.PlayHolyWaterSprinkle(0.38f);
+                }
+                float e = CinematicCameraRig.CinemaEase(u, 0.18f);
+                Vector3 eye = Vector3.Lerp(s9P0, s9P1, e);
+                cam.SetLensTrack(Mathf.Lerp(46f, 52f, e), eye, s9Look, focusRange: 2.4f, bokehStrength: 0.34f);
+                cam.SetCinemaPose(eye, s9Look, Time.time, swayAmp: 0.0035f, rollAmp: 0.07f);
+            }, captureAtU: 0.52f, fadeOutDur: 0.22f);
+
+            if (monkWhiskGo) monkWhiskGo.SetActive(false);
+            if (holyWaterFx) holyWaterFx.SetActive(false);
+            if (monkSetGo) monkSetGo.SetActive(false);
+            cast.HideBuddhistMonks();
+            indoorKeyGo.SetActive(false);
+
+            // =====================================================================
+            // EVENT 5 — ពិធីកាត់សក់បង្កក់សិរី (HAIR-CUTTING BLESSING ON FLORAL STAGE — PHOTOS 1 & 5!)
+            // ជាការកាត់សក់ជានិមិត្តរូប ដើម្បីជម្រះភាពសៅហ្មងចាស់ៗ និងចាប់ផ្តើមជីវិតថ្មីដ៏ស្រស់បំព្រង។
+            // =====================================================================
+            Vector3 stageCenter = new(13.20f, 21.24f, 2.15f);
+            GameObject gaatSahTableSet = null;
+            var gaatSahTools = new List<GameObject>(4);
+
+            yield return ctx.BlackBeat(0.22f, () =>
+            {
+                cast.ClearAllLookTargets();
+                cast.ClearAllHandHolds();
+                cast.HideAllCoreGuests();
+                cast.SetCoupleCeremonyAttire(CeremonyAttirePreset.HairCutting_PeachGold);
+
+                ctx.Light.ApplyLateMorning();
+                ctx.Audio.PlayPhlengKar(0.34f);
+                ctx.Audio.PlayCrowdAmbience(0.18f);
+                ctx.SetBanner(
+                    HeaderMorningKhmer,
+                    "ពិធីកាត់សក់បង្កក់សិរី",
+                    "ជាការកាត់សក់ជានិមិត្តរូប ដើម្បីជម្រះភាពសៅហ្មងចាស់ៗ និងចាប់ផ្តើមជីវិតថ្មីដ៏ស្រស់បំព្រង។");
+
+                gaatSahTableSet = props.CreateHairCuttingGoldenTableSet(stageCenter);
+
+                Vector3 groomChairPos = new(12.62f, 21.30f, 2.02f);
+                Vector3 brideChairPos = new(13.78f, 21.38f, 2.02f);
+                if (cast.Groom)
+                {
+                    cast.Groom.gameObject.SetActive(true);
+                    cast.Groom.mode = KhmerAnimMode.SeatedChairCalm;
+                    cast.Groom.emotion = KhmerEmotion.Reverent;
+                    cast.Groom.transform.SetPositionAndRotation(groomChairPos, Quaternion.Euler(0f, 180f, 0f));
+                }
+                if (cast.Bride)
+                {
+                    cast.Bride.gameObject.SetActive(true);
+                    cast.Bride.mode = KhmerAnimMode.SeatedChairCalm;
+                    cast.Bride.emotion = KhmerEmotion.Reverent;
+                    cast.Bride.transform.SetPositionAndRotation(brideChairPos, Quaternion.Euler(0f, 180f, 0f));
+                }
+                if (cast.Mother)
+                {
+                    // Photo 1: Mother in emerald silk standing behind/beside Bride snipping symbolically with golden scissors & comb!
+                    cast.Mother.gameObject.SetActive(true);
+                    cast.Mother.mode = KhmerAnimMode.GaatSahCut;
+                    cast.Mother.emotion = KhmerEmotion.Joyful;
+                    cast.Mother.lookWorldPos = brideChairPos + Vector3.up * 1.24f;
+                    cast.Mother.transform.SetPositionAndRotation(new Vector3(14.32f, 21.24f, 1.94f), Quaternion.Euler(0f, -76f, 0f));
+                    gaatSahTools.AddRange(props.AttachGaatSahTools(cast.Mother.transform));
+                }
+                if (elderUncle)
+                {
+                    // Photo 1: Suit-clad Elder Uncle standing behind/beside Groom snipping symbolically!
+                    elderUncle.gameObject.SetActive(true);
+                    elderUncle.mode = KhmerAnimMode.GaatSahCut;
+                    elderUncle.emotion = KhmerEmotion.Joyful;
+                    elderUncle.lookWorldPos = groomChairPos + Vector3.up * 1.28f;
+                    elderUncle.transform.SetPositionAndRotation(new Vector3(12.06f, 21.24f, 1.94f), Quaternion.Euler(0f, 76f, 0f));
+                    gaatSahTools.AddRange(props.AttachGaatSahTools(elderUncle.transform));
                 }
 
-                subBrides.Clear();
-                for (int k = 0; k < SubBrideIndices.Length; k++)
-                {
-                    int idx = SubBrideIndices[k];
-                    if (idx < cast.CoreGuests.Count && cast.CoreGuests[idx])
-                    {
-                        var sb = cast.CoreGuests[idx];
-                        sb.gameObject.SetActive(true);
-                        sb.dignifiedGait = true;
-                        sb.emotion = KhmerEmotion.Joyful;
-                        subBrides.Add(sb);
-                    }
-                }
-                int flankCount = 0;
+                int seatIdx = 0;
                 for (int i = 0; i < cast.CoreGuests.Count; i++)
                 {
-                    if (i == 0 || i == 2 || i == 4) continue;
-                    bool show = flankCount < 6;
-                    cast.CoreGuests[i].gameObject.SetActive(show);
-                    if (!show) continue;
-                    cast.CoreGuests[i].mode = KhmerAnimMode.ClapCheer;
-                    cast.CoreGuests[i].emotion = KhmerEmotion.Joyful;
-                    float side = (flankCount % 2 == 0) ? -3.15f : 3.15f;
-                    float gz = -8.5f + (flankCount / 2) * 5.2f;
-                    Vector3 gp = new(side, CinematicCameraRig.GroundHeightAt(side, gz, SiteLayout.HillElevation) + 0.02f, gz);
-                    cast.CoreGuests[i].transform.SetPositionAndRotation(gp, Quaternion.Euler(0f, side < 0 ? 82f : -82f, 0f));
-                    flankCount++;
+                    var g = cast.CoreGuests[i];
+                    if (!g || g == elderUncle) continue;
+                    if (g == achar)
+                    {
+                        g.gameObject.SetActive(true);
+                        g.mode = KhmerAnimMode.StandingConverse;
+                        g.emotion = KhmerEmotion.Joyful;
+                        g.transform.SetPositionAndRotation(new Vector3(10.65f, 21.24f, 1.40f), Quaternion.Euler(0f, 138f, 0f));
+                        g.lookWorldPos = stageCenter + Vector3.up * 1.1f;
+                        continue;
+                    }
+                    if (seatIdx < SixAttendantStageChairs.Length)
+                    {
+                        var (cPos, cRotY) = SixAttendantStageChairs[seatIdx++];
+                        g.gameObject.SetActive(true);
+                        g.mode = KhmerAnimMode.SeatedChairCalm;
+                        g.emotion = KhmerEmotion.Joyful;
+                        g.transform.SetPositionAndRotation(cPos, Quaternion.Euler(0f, cRotY, 0f));
+                    }
                 }
-
-                UpdateStairWalkers(0.56f, Time.time);
             });
 
-            // SHOT 04 — INTIMATE TELEPHOTO INSERT ON BRIDE'S GOLDEN KAENG SHOES & SILK SAMPOT DESCENDING TIMBER STAIRS
-            ctx.Audio.PlayFootsteps(0.20f);
-            Vector3 s4P0 = new(-2.45f, SiteLayout.HillElevation + 0.58f, 8.35f);
-            Vector3 s4P1 = new(-2.52f, SiteLayout.HillElevation + 0.58f, 8.05f);
-            Vector3 s4LookA = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, 0.66f, out _) + Vector3.up * 0.36f;
-            Vector3 s4LookB = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, 0.82f, out _) + Vector3.up * 0.36f;
-            yield return ctx.RunShot("S04_BrideStairs_LegsCloseUp", 4.6f, (u, dt) =>
+            // S10 — Photo-5 Wide Front Dolly across Carved Golden Table, Twin Bai Sei, and Hair-Cutting Stage
+            var c05WideCues = new[]
             {
-                // Slow stately descent along the open lower steps (0.66 -> 0.82 over 4.6s)
-                float bU = Mathf.Lerp(0.66f, 0.82f, u);
-                UpdateStairWalkers(bU, Time.time);
+                new CinematicCue(0.06f, DialogueSpeaker.Guest, "Achar Om Seng", "With golden scissors and comb, we trim away every past sorrow so the bride and groom begin a bright, pure new life!", "C05_Achar_01"),
+            };
+            Vector3 s10P0 = new(14.35f, 22.50f, -1.95f);
+            Vector3 s10P1 = new(13.20f, 22.58f, -2.18f);
+            Vector3 s10P2 = new(12.05f, 22.52f, -1.95f);
+            Vector3 s10Look = stageCenter + new Vector3(0f, 0.94f, -0.22f);
+            yield return ctx.RunDialogueShot("S10_Morning_GaatSah_Stage", 6.2f, c05WideCues, (u, dt) =>
+            {
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
-                Vector3 eye = Vector3.Lerp(s4P0, s4P1, e);
-                Vector3 look = Vector3.Lerp(s4LookA, s4LookB, e);
-                cam.SetLensTrack(Mathf.Lerp(62f, 66f, e), eye, look, focusRange: 2.0f, bokehStrength: 0.40f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.002f, rollAmp: 0.05f);
-            }, fadeInDur: 0.14f, fadeOutDur: 0f);
+                Vector3 eye = CinematicCameraRig.EvaluateBezier(s10P0, s10P1, s10P2, e);
+                cam.SetLensTrack(Mathf.Lerp(40f, 44f, e), eye, s10Look, focusRange: 3.6f, bokehStrength: 0.28f);
+                cam.SetCinemaPose(eye, s10Look, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
+            }, captureAtU: 0.50f, fadeInDur: 0.22f);
 
-            // SHOT 05 — CALM EMOTIONAL PORTRAIT CLOSE-UP ON GROOM'S FACE WATCHING HER (WITH WET EYE CATCHLIGHT)
-            groomEyeKeyGo.SetActive(true);
-            yield return ctx.RunShot("S05_GroomWatching_FaceCloseUp", 3.4f, (u, dt) =>
+            // S11 — Photo-1 Intimate Portrait Two-Shot: Mother & Suit Uncle Sharing Warm Blessing with Smiling Couple!
+            var c05CloseCues = new[]
             {
-                UpdateStairWalkers(Mathf.Lerp(0.82f, 0.85f, u), Time.time);
-                Vector3 gPos = cast.Groom ? cast.Groom.transform.position : new Vector3(0f, 20.90f, WaitingGroomZ);
-                Vector3 gFwd = cast.Groom ? cast.Groom.transform.forward : Vector3.forward;
-                Vector3 gRight = Vector3.Cross(Vector3.up, gFwd).normalized;
-                Vector3 gHead = (cast.Groom && cast.Groom.HeadBone) ? cast.Groom.HeadBone.position : gPos + Vector3.up * 1.56f;
-                float e = CinematicCameraRig.CinemaEase(u, 0.22f);
-                Vector3 p0 = gPos + gFwd * 1.48f + gRight * 0.28f; p0.y = gHead.y - 0.02f;
-                Vector3 p1 = gPos + gFwd * 1.38f + gRight * 0.20f; p1.y = gHead.y - 0.01f;
-                Vector3 p2 = gPos + gFwd * 1.30f + gRight * 0.14f; p2.y = gHead.y - 0.01f;
-                Vector3 eye = CinematicCameraRig.EvaluateBezier(p0, p1, p2, e);
-                Vector3 look = gHead + Vector3.up * 0.01f - gRight * 0.03f;
-                cam.SetLensTrack(Mathf.Lerp(82f, 86f, e), eye, gHead, focusRange: 0.90f, bokehStrength: 0.56f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.002f, rollAmp: 0.06f);
-            });
-            groomEyeKeyGo.SetActive(false);
-
-            // SHOT 06 — ROCK-STEADY LEVEL COURTYARD TRACKING SHOT (NEVER DIPS OR GOES DOWN THE STAIRS!)
-            // Constant courtyard height (HillElevation + 1.50) & ultra-slow smooth horizontal glide + smooth fixed look target!
-            Vector3 stP0 = new(-3.65f, SiteLayout.HillElevation + 1.50f, 7.60f);
-            Vector3 stP1 = new(-3.10f, SiteLayout.HillElevation + 1.50f, 6.75f);
-            Vector3 stP2 = new(-2.45f, SiteLayout.HillElevation + 1.50f, 6.00f);
-            Vector3 s6LookA = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, 0.74f, out _) + Vector3.up * 1.24f;
-            Vector3 s6LookB = CinematicCameraRig.SampleSmoothSpline(HouseStairPath, 0.97f, out _) + Vector3.up * 1.24f;
-            yield return ctx.RunShot("S06_BrideWalkingDownStairs_Full", 5.4f, (u, dt) =>
+                new CinematicCue(0.06f, DialogueSpeaker.Guest,  "Elder Uncle", "Snip, snip! May wealth, sweet words, and grandchildren fill this house!", "C05_Uncle_02"),
+                new CinematicCue(0.54f, DialogueSpeaker.Mother, "Mother",      "May my daughter and son-in-law grow old together in happiness forever.", "C05_Mother_03"),
+            };
+            Vector3 s11P0 = new(13.65f, 22.46f, -0.35f);
+            Vector3 s11P1 = new(13.20f, 22.48f, -0.42f);
+            Vector3 s11P2 = new(12.75f, 22.46f, -0.35f);
+            Vector3 s11Look = new(13.20f, 22.36f, 1.98f);
+            yield return ctx.RunDialogueShot("S11_Morning_GaatSah_Blessing", 7.2f, c05CloseCues, (u, dt) =>
             {
-                float bU = Mathf.Lerp(0.74f, 0.97f, u);
-                UpdateStairWalkers(bU, Time.time);
+                if (u > 0.50f)
+                {
+                    if (cast.Bride) cast.Bride.emotion = KhmerEmotion.Joyful;
+                    if (cast.Groom) cast.Groom.emotion = KhmerEmotion.Joyful;
+                }
                 float e = CinematicCameraRig.CinemaEase(u, 0.18f);
-                Vector3 eye = CinematicCameraRig.EvaluateBezier(stP0, stP1, stP2, e);
-                Vector3 focus = Vector3.Lerp(s6LookA, s6LookB, e);
-                cam.SetLensTrack(Mathf.Lerp(38f, 41f, e), eye, focus, focusRange: 5.0f, bokehStrength: 0.20f);
-                cam.SetCinemaPose(eye, focus, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
-            });
+                Vector3 eye = CinematicCameraRig.EvaluateBezier(s11P0, s11P1, s11P2, e);
+                cam.SetLensTrack(Mathf.Lerp(58f, 64f, e), eye, s11Look, focusRange: 2.0f, bokehStrength: 0.42f);
+                cam.SetCinemaPose(eye, s11Look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f);
+            }, captureAtU: 0.48f, fadeOutDur: 0.30f);
 
-            // SHOT 07 — SLOW STATELY LEADING STEADICAM PULLBACK DOWN THE SUNLIT RED CARPET
-            stairFillGo.SetActive(false);
-            ctx.HideBanner();
-            StageAndUpdateBridalWalkParty(cast, 6.80f, stageFlankingGuests: true, time: Time.time);
-            cast.SnapAllPosesImmediate();
-
-            yield return ctx.RunShot("S07_BrideWalk_Anchor1", 4.2f, (u, dt) =>
-            {
-                float leadZ = Mathf.Lerp(6.80f, 4.70f, u); // Calm stately ~0.50 m/s bridal walk!
-                StageAndUpdateBridalWalkParty(cast, leadZ, stageFlankingGuests: false, time: Time.time);
-                float e = CinematicCameraRig.CinemaEase(u, 0.16f);
-                float gy = CinematicCameraRig.GroundHeightAt(0f, leadZ, SiteLayout.HillElevation);
-                Vector3 eye = new(
-                    Mathf.Lerp(-1.10f, -0.68f, e),
-                    gy + 1.46f,
-                    leadZ - Mathf.Lerp(3.35f, 3.10f, e));
-                Vector3 look = new(0.02f, gy + 1.34f, leadZ + 0.25f);
-                cam.SetLensTrack(Mathf.Lerp(42f, 45f, e), eye, look, focusRange: 3.4f, bokehStrength: 0.30f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.005f, rollAmp: 0.09f);
-            }, fadeInDur: 0f, fadeOutDur: 0.12f);
-
-            cast.SetHouseFrontDoorsOpen(false);
+            foreach (var tool in gaatSahTools) if (tool) tool.SetActive(false);
+            if (gaatSahTableSet) gaatSahTableSet.SetActive(false);
         }
     }
 }

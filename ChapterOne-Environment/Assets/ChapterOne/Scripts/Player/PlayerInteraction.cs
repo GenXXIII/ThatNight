@@ -109,7 +109,7 @@ namespace ThatNight.ChapterOne
             if (GameplayReview.IsRunning) return;
             if (Input.GetKeyDown(KeyCode.F7) && !Busy && ChapterOneDirector.Instance == null) { CloseDialogue(); EnterGameplay(); }
             if (!explorer || !explorer.Walking) { CloseDialogue(); Focus = null; return; }
-            if (ChapterOneNarrative.Instance && ChapterOneNarrative.Instance.IsPlaying)
+            if (!Speaker && ChapterOneNarrative.Instance && ChapterOneNarrative.Instance.IsPlaying)
             { Focus = null; return; }
             if (ChapterOneDirector.Instance && ChapterOneDirector.Instance.SequenceBusy)
             { Focus = null; return; }
@@ -245,6 +245,7 @@ namespace ThatNight.ChapterOne
         {
             Speaker = guest;
             speech = guest.greeting;
+            ShowGuestSubtitle();
             if (explorer)
             {
                 explorer.MovementLocked = true;
@@ -257,11 +258,25 @@ namespace ThatNight.ChapterOne
         public void Choose(int choice)
         {
             if (Speaker) speech = choice == 0 ? Speaker.weddingAnswer : Speaker.helpAnswer;
+            ShowGuestSubtitle();
+        }
+
+        void ShowGuestSubtitle()
+        {
+            if (!Speaker) return;
+            var narrative = ChapterOneNarrative.Instance;
+            if (!narrative) return;
+            narrative.ShowBilingualKhmerSubtitles = true;
+            narrative.SetCinematicSubtitle(DialogueSpeaker.Guest, Speaker.displayName, speech);
         }
 
         public void CloseDialogue()
         {
             if (!Speaker) return;
+            var narrative = ChapterOneNarrative.Instance;
+            if (narrative && narrative.CurrentLine.speakerName == Speaker.displayName &&
+                narrative.CurrentLine.text == speech)
+                narrative.ClearCinematicSubtitle();
             Speaker = null;
             if (explorer)
             {
@@ -287,6 +302,7 @@ namespace ThatNight.ChapterOne
 
         void OnDisable()
         {
+            CloseDialogue();
             StopAllCoroutines();
             Busy = false;
             if (activeDoorGrab != null)
@@ -353,12 +369,9 @@ namespace ThatNight.ChapterOne
             }
             else
             {
-                float x = (w - 800) * .5f, y = h - 264;
-                GUI.color = new Color(.025f, .035f, .033f, .96f);
-                GUI.DrawTexture(new Rect(x, y, 800, 240), Texture2D.whiteTexture);
+                float x = (w - 800) * .5f, y = h - 360;
                 GUI.color = Color.white;
                 GUI.Label(new Rect(x + 24, y + 18, 752, 32), Speaker.displayName + "  /  " + Speaker.role, title);
-                GUI.Label(new Rect(x + 24, y + 58, 752, 70), speech, text);
                 if (GUI.Button(new Rect(x + 24, y + 140, 365, 40), "1  About the wedding", button)) Choose(0);
                 if (GUI.Button(new Rect(x + 411, y + 140, 365, 40), "2  Can you help me?", button)) Choose(1);
                 if (GUI.Button(new Rect(x + 24, y + 190, 752, 32), "E / Esc   Leave conversation", button)) CloseDialogue();

@@ -45,7 +45,7 @@ namespace ThatNight.ChapterOne.Cinematic
             cameraMotionScale = 1.0f,
             handheldEnergy = 1.05f,
             horrorForeshadowing = 1.0f,
-            backgroundAtmosphereMix = 0.0f, // Clean voice & foley mix by default (zero unwanted drone)
+            backgroundAtmosphereMix = 0.62f,
             enableKhmerVoiceAudio = true,
             bilingualKhmerSubtitles = true
         };

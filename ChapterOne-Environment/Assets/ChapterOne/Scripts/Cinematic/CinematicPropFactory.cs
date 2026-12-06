@@ -8,7 +8,7 @@ namespace ThatNight.ChapterOne.Cinematic
     /// Shared-material PBR prop builder for all Khmer wedding ceremonies and the hero
     /// Mysterious Antique Necklace worn by Bopha.
     /// </summary>
-    public sealed class CinematicPropFactory
+    public sealed partial class CinematicPropFactory
     {
         public readonly List<GameObject> AllCreated = new();
         public readonly List<Material> AllMaterials = new();
@@ -384,10 +384,25 @@ namespace ThatNight.ChapterOne.Cinematic
             var mf = root.AddComponent<MeshFilter>();
             var mr = root.AddComponent<MeshRenderer>();
             Texture2D sbaiTex = Resources.Load<Texture2D>("Characters/Bride_RoyalSbaiLace");
-            var sbaiMat = MakeMat(new Color(0.98f, 0.84f, 0.34f), 0.50f, 0.24f);
+            var sbaiMat = MakeMat(new Color(0.98f, 0.84f, 0.34f), 0.56f, 0.32f);
             if (sbaiTex) sbaiMat.mainTexture = sbaiTex;
+            Texture2D sbaiBump = Resources.Load<Texture2D>("Characters/Bride_RoyalSbaiLace_Normal");
+            if (sbaiBump)
+            {
+                sbaiMat.SetTexture("_BumpMap", sbaiBump);
+                sbaiMat.SetFloat("_BumpScale", 0.85f);
+                sbaiMat.EnableKeyword("_NORMALMAP");
+            }
             mr.sharedMaterial = sbaiMat;
             mr.shadowCastingMode = ShadowCastingMode.On;
+
+            // Image 6 Detail: Crimson-red silk border lining along the underside/edge of the held Sbai tail!
+            var liningGo = new GameObject("SbaiCrimsonEdgeLining");
+            liningGo.transform.SetParent(root.transform, false);
+            var lMf = liningGo.AddComponent<MeshFilter>();
+            var lMr = liningGo.AddComponent<MeshRenderer>();
+            lMr.sharedMaterial = CrimsonSilk;
+            lMr.shadowCastingMode = ShadowCastingMode.Off;
 
             var tether = root.AddComponent<DynamicSbaiHoldRibbon>();
             tether.Init(
@@ -396,7 +411,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 FindDeep(brideRoot, "Bip01 Spine2"),
                 groomRoot,
                 FindDeep(groomRoot, "Bip01 L Hand"),
-                FindDeep(groomRoot, "Bip01 L Finger2"));
+                FindDeep(groomRoot, "Bip01 L Finger2"),
+                lMf);
 
             AllCreated.Add(root);
             return root;
@@ -666,15 +682,19 @@ namespace ThatNight.ChapterOne.Cinematic
         const int TotalSegs = SpanSegs + TailSegs;
 
         MeshFilter meshFilter;
+        MeshFilter liningMeshFilter;
         Mesh dynMesh;
+        Mesh liningMesh;
         Transform brideRoot, brideChest, groomRoot, groomLeftHand, groomLeftMidKnuckle;
         Vector3[] verts;
+        Vector3[] liningVerts;
         Vector2[] uvs;
         int[] tris;
 
-        public void Init(MeshFilter mf, Transform bride, Transform bChest, Transform groom, Transform gLHand, Transform gLFinger2)
+        public void Init(MeshFilter mf, Transform bride, Transform bChest, Transform groom, Transform gLHand, Transform gLFinger2, MeshFilter liningMf = null)
         {
             meshFilter = mf;
+            liningMeshFilter = liningMf;
             brideRoot = bride;
             brideChest = bChest;
             groomRoot = groom;
@@ -712,11 +732,23 @@ namespace ThatNight.ChapterOne.Cinematic
             dynMesh.uv = uvs;
             dynMesh.triangles = tris;
             meshFilter.sharedMesh = dynMesh;
+
+            if (liningMeshFilter)
+            {
+                liningVerts = new Vector3[verts.Length];
+                liningMesh = new Mesh { name = "DynamicTongSbaiCrimsonLining" };
+                liningMesh.MarkDynamic();
+                liningMesh.vertices = liningVerts;
+                liningMesh.uv = uvs;
+                liningMesh.triangles = tris;
+                liningMeshFilter.sharedMesh = liningMesh;
+            }
         }
 
         void OnDestroy()
         {
             if (dynMesh) Destroy(dynMesh);
+            if (liningMesh) Destroy(liningMesh);
         }
 
         void LateUpdate()
@@ -781,12 +813,28 @@ namespace ThatNight.ChapterOne.Cinematic
                 verts[i * 2 + 1]        = vR + thickOff;
                 verts[backBase + i * 2]     = vL - thickOff;
                 verts[backBase + i * 2 + 1] = vR - thickOff;
+
+                if (liningVerts != null)
+                {
+                    Vector3 vLL = center - side * (halfW * 1.12f) - upN * 0.0045f;
+                    Vector3 vRL = center + side * (halfW * 1.12f) - upN * 0.0045f;
+                    liningVerts[i * 2]            = vLL + upN * 0.0012f;
+                    liningVerts[i * 2 + 1]        = vRL + upN * 0.0012f;
+                    liningVerts[backBase + i * 2]     = vLL - upN * 0.0012f;
+                    liningVerts[backBase + i * 2 + 1] = vRL - upN * 0.0012f;
+                }
             }
 
             transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             dynMesh.vertices = verts;
             dynMesh.RecalculateNormals();
             dynMesh.RecalculateBounds();
+            if (liningMesh != null)
+            {
+                liningMesh.vertices = liningVerts;
+                liningMesh.RecalculateNormals();
+                liningMesh.RecalculateBounds();
+            }
         }
     }
 

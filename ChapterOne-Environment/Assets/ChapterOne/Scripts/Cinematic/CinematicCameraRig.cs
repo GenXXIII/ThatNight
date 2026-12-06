@@ -363,6 +363,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 Cam.targetTexture = rt;
                 Cam.Render();
                 RenderTexture.active = rt;
+                StampCinematicHudOntoActiveRT(w, h);
                 var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
                 tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
                 tex.Apply();
@@ -377,6 +378,71 @@ namespace ThatNight.ChapterOne.Cinematic
             {
                 Debug.LogWarning($"[CinematicCameraRig] Failed capture {shotId}: {ex.Message}");
             }
+        }
+
+        static void StampCinematicHudOntoActiveRT(int w, int h)
+        {
+            var dir = ChapterOneDirector.Instance;
+            if (!dir || !dir.IsCinematicLetterboxActive) return;
+
+            GL.PushMatrix();
+            GL.LoadPixelMatrix(0f, w, h, 0f);
+
+            float barH = h * 0.075f;
+            Graphics.DrawTexture(new Rect(0f, 0f, w, barH), Texture2D.blackTexture);
+            Graphics.DrawTexture(new Rect(0f, h - barH, w, barH), Texture2D.blackTexture);
+
+            if (!string.IsNullOrEmpty(dir.ActiveCeremonyTitle))
+            {
+                float curX = 52f;
+                float curY = barH + 16f;
+                if (!string.IsNullOrEmpty(dir.ActiveTimeCaption))
+                {
+                    var pProg = KhmerShapedTextRenderer.GetOrCreatePlate(
+                        $"✦  {dir.ActiveTimeCaption}  ✦", KhmerFontRole.CeremonyHeader, 15, 640,
+                        new Color(1.00f, 0.90f, 0.56f, 1f), new Color(0.84f, 0.66f, 0.28f, 1f), false);
+                    if (pProg.IsValid)
+                    {
+                        Graphics.DrawTexture(new Rect(curX, curY, pProg.LogicalWidth, pProg.LogicalHeight), pProg.Texture);
+                        curY += Mathf.Max(22f, pProg.LogicalHeight - 6f);
+                    }
+                }
+
+                var pTitle = KhmerShapedTextRenderer.GetOrCreatePlate(
+                    dir.ActiveCeremonyTitle, KhmerFontRole.RoyalMuolTitle, 23, 740,
+                    new Color(1.00f, 0.95f, 0.74f, 1f), new Color(0.86f, 0.63f, 0.22f, 1f), false);
+                if (pTitle.IsValid)
+                {
+                    Graphics.DrawTexture(new Rect(curX, curY, pTitle.LogicalWidth, pTitle.LogicalHeight), pTitle.Texture);
+                    curY += Mathf.Max(30f, pTitle.LogicalHeight - 4f) + 5f;
+                }
+
+                if (!string.IsNullOrEmpty(dir.ActiveCeremonyMeaning))
+                {
+                    var pMean = KhmerShapedTextRenderer.GetOrCreatePlate(
+                        dir.ActiveCeremonyMeaning, KhmerFontRole.BodyAndSubtitle, 15, 700,
+                        new Color(0.98f, 0.96f, 0.90f, 1f), new Color(0.88f, 0.84f, 0.75f, 1f), false);
+                    if (pMean.IsValid)
+                        Graphics.DrawTexture(new Rect(curX, curY, pMean.LogicalWidth, pMean.LogicalHeight), pMean.Texture);
+                }
+            }
+
+            var narr = ChapterOneNarrative.Instance;
+            if (narr != null)
+            {
+                string khSub = narr.GetActiveShapedKhmerSubtitle(out Color spCol);
+                if (!string.IsNullOrEmpty(khSub))
+                {
+                    Color topKh = Color.Lerp(spCol, Color.white, 0.35f);
+                    Color botKh = Color.Lerp(spCol, new Color(0.95f, 0.92f, 0.84f), 0.55f);
+                    var pSub = KhmerShapedTextRenderer.GetOrCreatePlate(
+                        khSub, KhmerFontRole.BodyAndSubtitle, 19, 1020, topKh, botKh, true);
+                    if (pSub.IsValid)
+                        Graphics.DrawTexture(new Rect((w - pSub.LogicalWidth) * 0.5f, h - 146f, pSub.LogicalWidth, pSub.LogicalHeight), pSub.Texture);
+                }
+            }
+
+            GL.PopMatrix();
         }
 
         public static float GroundHeightAt(float x, float z, float fallbackY = 20.88f)

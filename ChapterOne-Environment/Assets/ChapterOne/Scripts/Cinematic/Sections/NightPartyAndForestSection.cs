@@ -120,6 +120,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 ctx.Light.ApplyEveningReception();
 
                 // Upstairs, Bopha & Vanna have now changed out of their heavy morning Chada crown & royal coat!
+                cast.SetCoupleCeremonyAttire(CeremonyAttirePreset.AfternoonRoyal_BurgundyGold);
                 cast.SetCoupleNightEscapeAttire(true);
                 cast.SetHeroNecklaceVisible(true);
 

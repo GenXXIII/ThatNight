@@ -23,7 +23,8 @@ namespace ThatNight.ChapterOne
                             speaker = DialogueSpeaker.Bride,
                             speakerName = "Bopha (Thought)",
                             text = "The antique gold necklace I found earlier... Mother placed it here with my wedding jewelry.",
-                            duration = 3.5f
+                            duration = 3.5f,
+                            voiceId = "Jewelry_01"
                         };
                         narrative.PlaySequence(new List<DialogueLine> { line });
                     }

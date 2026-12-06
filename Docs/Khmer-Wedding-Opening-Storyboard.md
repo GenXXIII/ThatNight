@@ -624,40 +624,46 @@
 
 ---
 
-## PHASE 3 — UNITY PRODUCTION PLAN
+## PHASE 3 — REMASTERED RESIDENT EVIL EDITION ARCHITECTURE (ALL 9 KHMER CEREMONIES)
 
-### 1. Modular File Architecture (Clean, Zero Monolith)
+### 1. All 9 Authentic Khmer Morning & Afternoon Ceremonies
+- **កម្មវិធីពេលព្រឹក (`MorningWeddingSection.cs`)**
+  1. `ពិធីហែជំនូន (ហែកូនកំលោះ)` — Groom's sunrise procession (`MorningProcession_GoldMaroon` attire) & archway welcome + Bridal stair descent
+  2. `ពិធីរាប់ផ្លែឈើ និងពិធីបំពាក់ចិញ្ចៀន` — 4 ornate golden thrones, 4 tall multi-tier *Bai Sei*, 8 counted fruit trays & ring exchange (`RingExchange_SilverBlue` attire)
+  3. `ពិធីសែនដូនតា` — Ancestral shrine incense prayer (`MonkAndAncestor_WhiteTurquoise` attire) + subtle Resident Evil cold-draft candle flicker foreshadowing
+  4. `ពិធីសូត្រមន្ត` — 4 Saffron-robed Buddhist Monks (`Preah Song`) chanting on the raised dais with 4 golden *Pachay* boxes & sprinkling holy water (`ប្រោះទឹកមន្ត`)
+  5. `ពិធីកាត់សក់បង្កក់សិរី` — Symbolic hair-cutting blessing behind the carved golden low table (`HairCutting_PeachGold` attire, Mother & Suit-clad Elder Uncle)
+- **កម្មវិធីពេលរសៀល (`AfternoonWeddingSection.cs`)**
+  6. `ពិធីបុកល័ក្ដ និងបាចផ្កាស្លា` — Wooden mortar & pestle lac pounding + ivory *Phka Sla* palm-blossom sheaf (`AfternoonRoyal_BurgundyGold` attire)
+  7. `ពិធីសំពះផ្ទឹម និងចងដៃ` — `ក្រាបផ្ទឹម` prostration bow onto twin crimson bolsters + sacred red-thread wrist-tying (`អំបោះក្រហម`)
+  8. `ពិធីបង្វិលពពិល` — 360° clockwise Popil candle passing & inward smoke-waving (`បក់ផ្សែងចូល`) around floral candle centerpiece
+  9. `ពិធីបាចផ្កា (បញ្ចប់កិច្ចពិធី)` — Joyful *Bach Pka* blossom shower -> authentic `តោងស្បៃកូនក្រមុំចូលបន្ទប់មង្គល` walk (Bride carrying golden *Phan Phka Sla*, Groom holding golden *Dav* sword & crimson-lined *Sbai*) physically entering the Bridal Chamber!
+
+### 2. Modular File Architecture
 ```text
 Assets/ChapterOne/
 ├── Resources/
-│   ├── Shaders/
-│   │   └── KhmerCharacterCloth.shader       (existing — UV-masked unique NPC clothing)
-│   └── Audio/Cinematic/                     (generated high-quality atmospheric & ceremonial audio)
-│       ├── PhlengKarMorning.wav
-│       ├── RomvongEvening.wav
-│       ├── SupernaturalWhisper.wav
-│       ├── HorrorSubDrone.wav
-│       ├── WeddingCrowdAmbience.wav
-│       └── FootstepsDirt.wav
-├── Shaders/
-│   └── CameraGrade.shader                   (upgraded with real depth-based Rack Focus / DoF + Exposure/Warmth)
+│   ├── Characters/                          (19 remastered PBR silk, Kbach normal maps, Monk & Elder textures)
+│   └── Audio/Voices/                        (93 humanized 48 kHz Khmer WAVs + HumanOverrides/ drop-in folder)
+├── Scripts/UI/
+│   └── KhmerShapedTextRenderer.cs           (Win32 GDI/Uniscribe OpenType Khmer Muol & subtitle shaper)
+├── Scripts/Story/
+│   ├── KhmerCharacterStyler.cs              (5 ceremony attire presets + BuddhistMonk, AcharMaster, ElderSuitUncle)
+│   ├── KhmerRoyalGarmentBuilder.cs          (PBR normal-mapped Sbai, burgundy lining, mid-shin Av Phay, Monk Civara)
+│   ├── KhmerHumanAnimator.cs                (walk/run kinematics + 2-bone Foot/Arm IK)
+│   └── KhmerHumanAnimator.Ceremonies.cs     (live speech hand/finger overlay, listener nods, 9 ritual poses)
 └── Scripts/Cinematic/
-    ├── WeddingCinematicOrchestrator.cs      (master coordinator + F6 trigger + automated visual verification capture)
-    ├── CinematicCameraRig.cs                (focal-length mm lens system, dolly/crane/orbit/track/handheld, rack focus)
-    ├── CinematicLightingRig.cs              (continuous sunrise -> afternoon -> twilight -> cold moonlit night blending)
-    ├── CinematicAudioRig.cs                 (crossfading music stems, J-cuts/L-cuts, spatial whisper & SFX)
-    ├── CinematicPropFactory.cs              (Hero Antique Necklace, Jerng Pean, Pka Sla, Gaat Sah tray, Tea set, Popil, Chong Dai bowl, Cake, MC mic, Bass stacks)
-    ├── CinematicCastManager.cs              (Bride, Groom, Mother, Achar/MC, 2 Kids, 2 Sub-Grooms, 2 Pka Holders, 40 unique NPCs)
+    ├── WeddingCinematicOrchestrator.cs
+    ├── CinematicCameraRig.cs
+    ├── CinematicLightingRig.cs
+    ├── CinematicAudioRig.cs                 (Phleng Kar, birds, crowd murmur, sacred chime, water sprinkle, RE drone)
+    ├── CinematicPropFactory.cs
+    ├── CinematicPropFactory.Ceremonies.cs   (house mats, Bridal Room curtains, thrones, Bai Sei, monk dais, Bok Lak)
+    ├── CinematicCastManager.cs
     └── Sections/
-        ├── MorningWeddingSection.cs         (Shots 001–010)
-        ├── AfternoonWeddingSection.cs       (Shots 011–016)
-        ├── EveningWeddingSection.cs         (Shots 017–025)
-        ├── SupernaturalTransitionSection.cs (Shots 026–029)
-        └── ForestClimaxSection.cs           (Shots 030–033)
+        ├── MorningWeddingSection.cs         (Ceremonies 1–5)
+        ├── AfternoonWeddingSection.cs       (Ceremonies 6–9 + Tong Sbai into Bridal Room)
+        ├── EntranceDisplaySection.cs        (Evening Reception Greeting)
+        ├── BridalRoomConversationSection.cs (Bridal Suite Heart-to-Heart & Mother's Visit)
+        └── NightPartyAndForestSection.cs    (Romvong Party, Supernatural Trance Escape & Midnight Forest Search)
 ```
-
-### 2. Why Modular C# Sequencer + Cinemachine-Style Focal/Rack-Focus Rig (Zero Package Breakage Risk)
-- Since `com.unity.timeline` and `com.unity.cinemachine` are not installed in `manifest.json` and the project uses custom procedural `KhmerHumanAnimator` rigs + runtime-instantiated 47-person crowds + `EnvironmentCamera` (`OnRenderImage` `CameraGrade.shader`), our modular `CinematicCameraRig` + 5 dedicated Section controllers deliver **true focal-length lenses (`24mm–100mm`), real depth-based Rack Focus/DoF, smooth damped tracking/crane/orbit moves, J-cuts/L-cuts, and instant F6 playback** with **100% reliability, zero package conflicts, and zero broken serialized references**.
-
-### 3. Visual Verification Plan (PHASE 5)
-- Build an opt-in Editor/Runtime verification hook inside `WeddingCinematicOrchestrator` that captures real rendered PNG frames at key shots across ALL 5 acts (Village Sunrise, Hae Kon Komlos Top Edge, Footsteps/Trays, Arrival OTS, Sien Doan Taa, Gaat Sah, Tea, Lunch, Mirror Antique Necklace, Outfit Reveal, Bongvil Popil, Chong Dai, Pka Sla, Family Portrait, Evening Hall, Grand Entrance, Cake, Romvong/Saravan, Antique Necklace ECU, Whisper Face Push-In, Bride Leaving, Groom Following, Ancient Tree Reveal, Final Tree Close-Up), inspect them visually, and fix any framing, lighting, grounding, or clipping issues before finishing.

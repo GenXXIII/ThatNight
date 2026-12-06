@@ -91,8 +91,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 ctx.ClearSubtitle();
                 ctx.Light.ApplyEveningReception();
 
-                // Couple still wears heavy wedding silks here (Mother comes in to tell them to change clothes!)
-                cast.SetCoupleNightEscapeAttire(false);
+                // Couple still wears their royal burgundy-and-gold brocade attire here before Mother invites them to change for Romvong!
+                cast.SetCoupleCeremonyAttire(CeremonyAttirePreset.AfternoonRoyal_BurgundyGold);
                 cast.SetHeroNecklaceVisible(true);
 
                 bedWarmLight    = AddWarmRoomLight("BridalRoomBedWarmKey",    new Vector3(-6.95f, 25.68f, 24.25f), 1.38f, 7.5f, new Color(1.0f, 0.80f, 0.52f));

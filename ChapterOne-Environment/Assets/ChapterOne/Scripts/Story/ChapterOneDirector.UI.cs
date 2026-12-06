@@ -205,26 +205,69 @@ namespace ThatNight.ChapterOne
                 GUI.DrawTexture(new Rect(0, barH - 1f, sw, 1f), Texture2D.whiteTexture);
                 GUI.DrawTexture(new Rect(0, sh - barH, sw, 1f), Texture2D.whiteTexture);
 
-                if (cinematicCaptionAlpha > 0.01f && !string.IsNullOrEmpty(cinematicCeremonyTitle))
+                float bannerAlpha = EvaluateCeremonyBannerAlpha();
+                if (bannerAlpha > 0.01f && !string.IsNullOrEmpty(cinematicCeremonyTitle))
                 {
-                    // Clean middle-bottom event text with NO background box — just crisp text with a solid black outline like [ ... ]!
-                    float a = Mathf.Clamp01(cinematicCaptionAlpha);
-                    string caption = $"[ {cinematicCeremonyTitle} ]";
-                    Rect r = new Rect(0f, sh - barH - 42f, sw, 34f);
+                    float a = Mathf.Clamp01(bannerAlpha);
+                    float slideX = (1f - a) * -14f;
+                    float cardX = 52f + slideX;
+                    float cardY = barH + 16f;
 
-                    GUI.color = new Color(0f, 0f, 0f, 0.96f * a);
-                    const float o = 1.6f;
-                    GUI.Label(new Rect(r.x - o, r.y - o, r.width, r.height), caption, uiCinematicBottomStyle);
-                    GUI.Label(new Rect(r.x,     r.y - o, r.width, r.height), caption, uiCinematicBottomStyle);
-                    GUI.Label(new Rect(r.x + o, r.y - o, r.width, r.height), caption, uiCinematicBottomStyle);
-                    GUI.Label(new Rect(r.x - o, r.y,     r.width, r.height), caption, uiCinematicBottomStyle);
-                    GUI.Label(new Rect(r.x + o, r.y,     r.width, r.height), caption, uiCinematicBottomStyle);
-                    GUI.Label(new Rect(r.x - o, r.y + o, r.width, r.height), caption, uiCinematicBottomStyle);
-                    GUI.Label(new Rect(r.x,     r.y + o, r.width, r.height), caption, uiCinematicBottomStyle);
-                    GUI.Label(new Rect(r.x + o, r.y + o, r.width, r.height), caption, uiCinematicBottomStyle);
+                    // Soft cinema vignette behind upper-left Khmer Ceremony Title Card so bright sky/silk never washes out text
+                    GUI.color = new Color(1f, 1f, 1f, 0.72f * a);
+                    GUI.DrawTexture(new Rect(0f, barH, 760f, 152f), GetLeftVignetteTex());
+                    GUI.color = Color.white;
 
-                    GUI.color = new Color(0.98f, 0.96f, 0.90f, a);
-                    GUI.Label(r, caption, uiCinematicBottomStyle);
+                    float curY = cardY;
+                    if (!string.IsNullOrEmpty(cinematicTimeCaption))
+                    {
+                        string progHeader = $"✦  {cinematicTimeCaption}  ✦";
+                        float hProg = KhmerShapedTextRenderer.DrawPlate(
+                            new Vector2(cardX, curY),
+                            progHeader,
+                            KhmerFontRole.CeremonyHeader,
+                            fontSize: 15,
+                            maxWidth: 640,
+                            topColor: new Color(1.00f, 0.90f, 0.56f, 1f),
+                            bottomColor: new Color(0.84f, 0.66f, 0.28f, 1f),
+                            alpha: a,
+                            centered: false);
+                        curY += Mathf.Max(22f, hProg - 6f);
+                    }
+
+                    // Royal Khmer Muol Event Title (ពិធីហែជំនូន, ពិធីសំពះផ្ទឹម និងចងដៃ, etc.)
+                    float hTitle = KhmerShapedTextRenderer.DrawPlate(
+                        new Vector2(cardX, curY),
+                        cinematicCeremonyTitle,
+                        KhmerFontRole.RoyalMuolTitle,
+                        fontSize: 23,
+                        maxWidth: 740,
+                        topColor: new Color(1.00f, 0.95f, 0.74f, 1f),
+                        bottomColor: new Color(0.86f, 0.63f, 0.22f, 1f),
+                        alpha: a,
+                        centered: false);
+                    curY += Mathf.Max(30f, hTitle - 4f);
+
+                    // Angkorian gold hairline divider
+                    GUI.color = new Color(0.92f, 0.76f, 0.36f, 0.62f * a);
+                    GUI.DrawTexture(new Rect(cardX + 10f, curY + 1f, 320f, 1.2f), Texture2D.whiteTexture);
+                    GUI.color = Color.white;
+                    curY += 5f;
+
+                    // Full Khmer cultural meaning & description
+                    if (!string.IsNullOrEmpty(cinematicCeremonyMeaning))
+                    {
+                        KhmerShapedTextRenderer.DrawPlate(
+                            new Vector2(cardX, curY),
+                            cinematicCeremonyMeaning,
+                            KhmerFontRole.BodyAndSubtitle,
+                            fontSize: 15,
+                            maxWidth: 700,
+                            topColor: new Color(0.98f, 0.96f, 0.90f, 1f),
+                            bottomColor: new Color(0.88f, 0.84f, 0.75f, 1f),
+                            alpha: a * 0.96f,
+                            centered: false);
+                    }
                 }
 
                 GUI.color = Color.white;
@@ -251,11 +294,29 @@ namespace ThatNight.ChapterOne
                 const float leftX = 85f;
                 float topY = sh * 0.22f;
 
-                GUI.Label(new Rect(leftX, topY, 440, 26), "✦   យ  ប់  នោះ   ✦", uiKhmerHeadingStyle);
+                KhmerShapedTextRenderer.DrawPlate(
+                    new Vector2(leftX - 10f, topY - 6f),
+                    "✦  យប់នោះ  ✦",
+                    KhmerFontRole.RoyalMuolTitle,
+                    fontSize: 20,
+                    maxWidth: 420,
+                    topColor: new Color(1.00f, 0.92f, 0.62f, 1f),
+                    bottomColor: new Color(0.84f, 0.64f, 0.26f, 1f),
+                    alpha: 0.96f,
+                    centered: false);
                 GUI.Label(new Rect(leftX + 2, topY + 28, 440, 56), "THAT NIGHT", uiTitleShadowStyle);
                 GUI.Label(new Rect(leftX, topY + 26, 440, 56), "THAT NIGHT", uiTitleStyle);
-                GUI.Label(new Rect(leftX, topY + 84, 440, 22), "CHAPTER ONE: THE WEDDING · បុណ្យអាពាហ៍ពិពាហ៍", uiChapterStyle);
-                GUI.Label(new Rect(leftX, topY + 106, 440, 20), "Battambang Countryside, Cambodia — April 2006", uiSettingStyle);
+                KhmerShapedTextRenderer.DrawPlate(
+                    new Vector2(leftX - 10f, topY + 80f),
+                    "CHAPTER ONE: THE WEDDING · ពិធីមង្គលការ",
+                    KhmerFontRole.CeremonyHeader,
+                    fontSize: 14,
+                    maxWidth: 480,
+                    topColor: new Color(0.92f, 0.88f, 0.78f, 1f),
+                    bottomColor: new Color(0.78f, 0.72f, 0.60f, 1f),
+                    alpha: 0.94f,
+                    centered: false);
+                GUI.Label(new Rect(leftX, topY + 108, 440, 20), "Battambang Countryside, Cambodia — April 2006", uiSettingStyle);
 
                 GUI.color = new Color(0.72f, 0.58f, 0.30f, 0.40f);
                 GUI.DrawTexture(new Rect(leftX, topY + 134, 340, 1), Texture2D.whiteTexture);
@@ -319,9 +380,28 @@ namespace ThatNight.ChapterOne
                 float sw = Screen.width / scale, sh = Screen.height / scale;
 
                 GUI.color = Color.white;
-                GUI.Label(new Rect(0, sh * 0.34f, sw, 30), "A CAMBODIAN SUPERNATURAL HORROR GAME", uiTaglineStyle);
-                GUI.Label(new Rect(0, sh * 0.43f, sw, 80), "THAT NIGHT", uiCardTitleStyle);
-                GUI.Label(new Rect(0, sh * 0.56f, sw, 30), "CHAPTER ONE — THE WEDDING", uiCardChapterStyle);
+                GUI.Label(new Rect(0, sh * 0.29f, sw, 30), "A CAMBODIAN SUPERNATURAL HORROR GAME", uiTaglineStyle);
+                KhmerShapedTextRenderer.DrawPlate(
+                    new Vector2(sw * 0.5f, sh * 0.35f),
+                    "យប់នោះ",
+                    KhmerFontRole.RoyalMuolTitle,
+                    fontSize: 34,
+                    maxWidth: 640,
+                    topColor: new Color(1.00f, 0.92f, 0.64f, 1f),
+                    bottomColor: new Color(0.78f, 0.24f, 0.18f, 1f),
+                    alpha: 1f,
+                    centered: true);
+                GUI.Label(new Rect(0, sh * 0.45f, sw, 80), "THAT NIGHT", uiCardTitleStyle);
+                KhmerShapedTextRenderer.DrawPlate(
+                    new Vector2(sw * 0.5f, sh * 0.58f),
+                    "ជំពូកទី ១ — ពិធីមង្គលការ  ·  CHAPTER ONE: THE WEDDING",
+                    KhmerFontRole.CeremonyHeader,
+                    fontSize: 17,
+                    maxWidth: 820,
+                    topColor: new Color(0.92f, 0.84f, 0.64f, 1f),
+                    bottomColor: new Color(0.76f, 0.64f, 0.44f, 1f),
+                    alpha: 0.92f,
+                    centered: true);
 
                 GUI.matrix = prev;
             }

@@ -24,6 +24,34 @@ namespace ThatNight.ChapterOne
         /// Launches the flexible, modular AAA Khmer Wedding Opening Cinematic immediately after
         /// Bopha finishes her makeup conversation with Mother (also previewable via F6 in Play Mode).
         /// </summary>
+        float cinematicBannerShownTime = -99f;
+        bool cinematicBannerActive;
+        bool cinematicBannerForceFullAlpha;
+
+        public bool IsCinematicLetterboxActive => cinematicLetterbox && !titleCard && !showIntroMenu;
+        public string ActiveTimeCaption => cinematicTimeCaption;
+        public string ActiveCeremonyTitle => cinematicCeremonyTitle;
+        public string ActiveCeremonyMeaning => cinematicCeremonyMeaning;
+
+        public float EvaluateCeremonyBannerAlpha()
+        {
+            if (!cinematicBannerActive || string.IsNullOrEmpty(cinematicCeremonyTitle))
+                return 0f;
+            if (cinematicBannerForceFullAlpha)
+                return 1f;
+            float elapsed = Mathf.Max(0f, Time.time - cinematicBannerShownTime);
+            const float fadeIn = 0.48f;
+            const float hold = 8.2f;
+            const float fadeOut = 0.85f;
+            if (elapsed < fadeIn)
+                return Mathf.SmoothStep(0f, 1f, elapsed / fadeIn);
+            if (elapsed < fadeIn + hold)
+                return 1f;
+            if (elapsed < fadeIn + hold + fadeOut)
+                return 1f - Mathf.SmoothStep(0f, 1f, (elapsed - fadeIn - hold) / fadeOut);
+            return 0f;
+        }
+
         IEnumerator PlayFullKhmerWeddingOpeningCinematic(
             bool captureReviewFrames = false,
             string captureDir = null,
@@ -31,9 +59,18 @@ namespace ThatNight.ChapterOne
         {
             var cfg = openingConfig;
             if (cfg.cameraMotionScale <= 0.01f) cfg = OpeningFlowConfig.Default();
+            if (cfg.backgroundAtmosphereMix <= 0.001f) cfg.backgroundAtmosphereMix = 0.62f;
             if (startActOverride.HasValue) cfg.startAct = startActOverride.Value;
-            var orchestrator = new WeddingCinematicOrchestrator();
-            yield return orchestrator.RunFullOpeningCinematic(this, cfg, captureReviewFrames, captureDir);
+            cinematicBannerForceFullAlpha = captureReviewFrames;
+            try
+            {
+                var orchestrator = new WeddingCinematicOrchestrator();
+                yield return orchestrator.RunFullOpeningCinematic(this, cfg, captureReviewFrames, captureDir);
+            }
+            finally
+            {
+                cinematicBannerForceFullAlpha = false;
+            }
         }
 
         /// <summary>Runs the opening cinematic in fast visual-review capture mode, saving PNG frames for every shot.</summary>
@@ -90,6 +127,7 @@ namespace ThatNight.ChapterOne
             else
             {
                 cinematicLetterbox = false;
+                cinematicBannerActive = false;
                 cinematicCaptionAlpha = 0f;
                 cinematicTimeCaption = "";
                 cinematicCeremonyTitle = "";
@@ -101,14 +139,21 @@ namespace ThatNight.ChapterOne
 
         public void SetCinematicBannerExternal(string timeText, string titleText, string meaningText)
         {
-            cinematicTimeCaption = timeText;
-            cinematicCeremonyTitle = titleText;
-            cinematicCeremonyMeaning = meaningText;
-            cinematicCaptionAlpha = 1f;
+            bool changed = !cinematicBannerActive
+                        || !string.Equals(cinematicCeremonyTitle, titleText, StringComparison.Ordinal)
+                        || !string.Equals(cinematicTimeCaption, timeText, StringComparison.Ordinal);
+            cinematicTimeCaption = timeText ?? "";
+            cinematicCeremonyTitle = titleText ?? "";
+            cinematicCeremonyMeaning = meaningText ?? "";
+            cinematicBannerActive = !string.IsNullOrEmpty(cinematicCeremonyTitle);
+            if (changed && cinematicBannerActive)
+                cinematicBannerShownTime = Time.time;
+            cinematicCaptionAlpha = cinematicBannerActive ? 1f : 0f;
         }
 
         public void HideCinematicBannerExternal()
         {
+            cinematicBannerActive = false;
             cinematicCaptionAlpha = 0f;
             cinematicTimeCaption = "";
             cinematicCeremonyTitle = "";
