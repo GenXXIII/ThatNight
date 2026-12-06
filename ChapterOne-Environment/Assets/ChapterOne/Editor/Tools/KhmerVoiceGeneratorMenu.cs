@@ -6,8 +6,7 @@ using UnityEngine;
 namespace ThatNight.ChapterOne.Editor
 {
     /// <summary>
-    /// One-click Unity Editor menu to synthesize authentic 48 kHz Khmer character voices
-    /// using the project's local open-source VoxCPM2 Khmer TTS kit (voxcpm2-khmer-tts-).
+    /// Unity Editor menu for the expressive Khmer voice model and basic synthetic previews.
     /// Generated WAVs are saved into Assets/ChapterOne/Resources/Audio/Voices/ and auto-played in-game.
     /// </summary>
     public static class KhmerVoiceGeneratorMenu
@@ -16,16 +15,13 @@ namespace ThatNight.ChapterOne.Editor
         static string ScriptPath => Path.Combine(ProjectRoot, "Tools", "GenerateKhmerVoices.py");
         static string ManifestPath => Path.Combine(ProjectRoot, "Tools", "KhmerVoiceDialogue.json");
 
-        [MenuItem("Tools/THAT NIGHT/Khmer Voices (VoxCPM2)/Generate Act V & VI Cinematic Voices", priority = 10)]
-        public static void GenerateCinematicVoices() => LaunchGenerator("--scene Cinematic");
+        [MenuItem("Tools/THAT NIGHT/Khmer Voices/Generate Expressive Opening Voices (VoxCPM2)", priority = 10)]
+        public static void GenerateCinematicVoices() => LaunchGenerator("--scene Cinematic --engine voxcpm2 --overwrite");
 
-        [MenuItem("Tools/THAT NIGHT/Khmer Voices (VoxCPM2)/Generate Wake-Up & Morning Voices", priority = 11)]
-        public static void GenerateMorningVoices() => LaunchGenerator("--scene WakeUp,PhoneCall,LivingRoom,DressingTable");
+        [MenuItem("Tools/THAT NIGHT/Khmer Voices/Generate All Expressive Chapter 1 Voices (VoxCPM2)", priority = 11)]
+        public static void GenerateAllVoices() => LaunchGenerator("--scene all --engine voxcpm2 --overwrite");
 
-        [MenuItem("Tools/THAT NIGHT/Khmer Voices (VoxCPM2)/Generate ALL Opening Khmer Voices", priority = 12)]
-        public static void GenerateAllVoices() => LaunchGenerator("--scene all");
-
-        [MenuItem("Tools/THAT NIGHT/Khmer Voices (VoxCPM2)/Open Khmer Voice Script (JSON)", priority = 30)]
+        [MenuItem("Tools/THAT NIGHT/Khmer Voices/Open Khmer Voice Script (JSON)", priority = 30)]
         public static void OpenVoiceManifest()
         {
             if (File.Exists(ManifestPath))
@@ -49,7 +45,7 @@ namespace ThatNight.ChapterOne.Editor
                 UseShellExecute = true
             };
             Process.Start(psi);
-            UnityEngine.Debug.Log($"[KhmerVoices] Launched VoxCPM2 Khmer voice generator ({args}). Once finished, return to Unity so new WAVs import automatically.");
+            UnityEngine.Debug.Log($"[KhmerVoices] Launched Khmer voice generator ({args}). Once finished, return to Unity so new WAVs import automatically.");
         }
     }
 }

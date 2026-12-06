@@ -48,7 +48,19 @@ Shader "ThatNight/CameraGrade" {
    }
 
    fixed4 frag(v2f_img i) : SV_Target {
-    float3 c = tex2D(_MainTex, i.uv).rgb;
+    // Resident-Evil-style anamorphic lens edge chromatic stress on supernatural horror spikes
+    // (zero cost in calm scenes; subtle radial RGB separation only toward outer frame edges).
+    float3 c;
+    if (_Horror > 0.01) {
+     float2 edgeVec = i.uv - 0.5;
+     float edgeMask = dot(edgeVec, edgeVec) * _Horror * 0.011;
+     float2 caOff = edgeVec * edgeMask;
+     c.r = tex2D(_MainTex, saturate(i.uv + caOff)).r;
+     c.g = tex2D(_MainTex, i.uv).g;
+     c.b = tex2D(_MainTex, saturate(i.uv - caOff)).b;
+    } else {
+     c = tex2D(_MainTex, i.uv).rgb;
+    }
 
     float2 depthUV = i.uv;
     #if UNITY_UV_STARTS_AT_TOP

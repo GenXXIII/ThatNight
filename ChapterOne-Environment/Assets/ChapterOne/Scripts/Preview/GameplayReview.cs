@@ -39,7 +39,7 @@ namespace ThatNight.ChapterOne
             player=FindFirstObjectByType<PlayerInteraction>();explorer=player.explorer;
             result.gpu=SystemInfo.graphicsDeviceName;result.resolution=Screen.width+"x"+Screen.height;
             Check(explorer.Walking&&explorer.Body.isGrounded,"Arrival walking and grounded");
-            Check(player.body.lowerBody.gameObject.activeInHierarchy&&player.body.leftHand.gameObject.activeInHierarchy,"Visible first person body and hands");
+            Check(player.body != null && player.body.holdSocket != null, "First person item grip socket configured");
             yield return Capture("arrival-native");
             foreach(var guest in FindObjectsByType<WeddingGuest>(FindObjectsSortMode.None))
             {

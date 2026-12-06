@@ -8,21 +8,15 @@ namespace ThatNight.ChapterOne
         public Transform lowerBody;
         public ForestExploration explorer;
         public Transform flashlightModel, holdSocket;
-        public float ReachBlend { get; set; }
-        public Vector3 ReachTarget { get; set; }
-        public bool Holding { get; set; }
-
-        public Transform leftHand => transform;
-        public Transform rightHand => transform;
-
-        void Awake()
-        {
-            if (lowerBody) lowerBody.gameObject.SetActive(false);
-        }
-
         void OnEnable()
         {
             if (lowerBody) lowerBody.gameObject.SetActive(false);
+            if (Application.isPlaying && !holdSocket)
+            {
+                holdSocket = new GameObject("Held item grip").transform;
+                holdSocket.SetParent(transform, false);
+                holdSocket.localPosition = new Vector3(0.24f, -0.25f, 0.48f);
+            }
         }
 
         void LateUpdate()

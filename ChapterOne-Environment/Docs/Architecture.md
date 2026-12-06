@@ -57,8 +57,7 @@ All launchers use `Builds/ChapterOne/THAT NIGHT.exe`:
 - Tools/Review.ps1: `-environmentReview`, environment captures.
 
 Old executable folders are not launch targets. Rebuild after changing a scene.
-`EnvironmentBuild.Generate()` only reports that legacy regeneration was removed;
-there is no regeneration menu. Existing forest and Chapter 1 setup commands reject
+There is no regeneration menu or legacy generator entry point. Existing forest and Chapter 1 setup commands reject
 reinstallation rather than replacing hand-edited content. Use targeted repair
 commands for existing components.
 

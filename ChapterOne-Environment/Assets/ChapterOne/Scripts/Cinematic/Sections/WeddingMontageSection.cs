@@ -100,6 +100,7 @@ namespace ThatNight.ChapterOne.Cinematic
                     cast.Bride.gameObject.SetActive(true);
                     cast.Bride.mode = KhmerAnimMode.KneelSampeah;
                     cast.Bride.emotion = KhmerEmotion.Reverent;
+                    cast.Bride.lookWorldPos = altarPos;
                     cast.Bride.transform.SetPositionAndRotation(houseCenter + right * 0.44f + toAltar.normalized * 0.45f, faceAltar);
                 }
                 if (cast.Groom)
@@ -107,6 +108,7 @@ namespace ThatNight.ChapterOne.Cinematic
                     cast.Groom.gameObject.SetActive(true);
                     cast.Groom.mode = KhmerAnimMode.KneelSampeah;
                     cast.Groom.emotion = KhmerEmotion.Reverent;
+                    cast.Groom.lookWorldPos = altarPos;
                     cast.Groom.transform.SetPositionAndRotation(houseCenter - right * 0.44f + toAltar.normalized * 0.45f, faceAltar);
                 }
                 if (cast.Mother)
@@ -300,6 +302,7 @@ namespace ThatNight.ChapterOne.Cinematic
                     cast.Bride.gameObject.SetActive(true);
                     cast.Bride.mode = KhmerAnimMode.TeaPourOffer;
                     cast.Bride.emotion = KhmerEmotion.Reverent;
+                    cast.Bride.lookWorldPos = houseCenter + new Vector3(-0.10f, 0.92f, -1.10f);
                     cast.Bride.transform.SetPositionAndRotation(houseCenter + new Vector3(-0.55f, 0f, 0.55f), Quaternion.Euler(0f, 145f, 0f));
                 }
                 if (cast.Groom)
@@ -307,6 +310,7 @@ namespace ThatNight.ChapterOne.Cinematic
                     cast.Groom.gameObject.SetActive(true);
                     cast.Groom.mode = KhmerAnimMode.KneelSampeah;
                     cast.Groom.emotion = KhmerEmotion.Reverent;
+                    cast.Groom.lookWorldPos = houseCenter + new Vector3(-0.10f, 0.92f, -1.10f);
                     cast.Groom.transform.SetPositionAndRotation(houseCenter + new Vector3(0.45f, 0f, 0.55f), Quaternion.Euler(0f, 200f, 0f));
                 }
                 if (cast.Mother)
@@ -849,11 +853,12 @@ namespace ThatNight.ChapterOne.Cinematic
             bool s20ForeshadowFired = false;
             yield return ctx.RunShot("S20_Event_TongSbai_GroomGrabsBride", 4.2f, (u, dt) =>
             {
-                // Razor-subtle supernatural whisper foreshadowing right before the 90-degree Entrance Sompeah -> 4s dark hold!
+                // Razor-subtle supernatural whisper + micro lens shudder right before the 90-degree Entrance Sompeah -> 4s dark hold!
                 if (!s20ForeshadowFired && u > 0.72f && ctx.Config.horrorForeshadowing > 0.05f)
                 {
                     s20ForeshadowFired = true;
-                    ctx.Audio.PlayWhisper(0.22f * ctx.Config.horrorForeshadowing);
+                    ctx.Audio.PlayWhisper(0.24f * ctx.Config.horrorForeshadowing);
+                    cam.TriggerImpulse(0.012f * ctx.Config.horrorForeshadowing, -0.75f, 2.4f);
                 }
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
                 // Slow graceful walk starting right from their sitting mat -> half-circle (~0.55 m/s)!

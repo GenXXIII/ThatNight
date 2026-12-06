@@ -183,6 +183,7 @@ namespace ThatNight.ChapterOne
             }
 
             if (key != null) RenderSettings.sun = key;
+            WeddingEveningStageSwap.ApplyForAtmosphere(stage);
         }
 
         private void SetPracticals(bool enabled, float intensityMultiplier)

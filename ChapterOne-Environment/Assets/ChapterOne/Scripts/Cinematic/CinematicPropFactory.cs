@@ -464,17 +464,138 @@ namespace ThatNight.ChapterOne.Cinematic
                 lGo.transform.localPosition = new Vector3(0f, 0f, 0.20f);
                 var lt = lGo.AddComponent<Light>();
                 lt.type = LightType.Spot;
-                lt.color = new Color(0.96f, 0.95f, 0.88f);
-                lt.intensity = 5.4f;
-                lt.range = 30f;
-                lt.spotAngle = 40f;
+                lt.color = new Color(0.92f, 0.95f, 1.0f);
+                lt.intensity = 1.15f;
+                lt.range = 14.5f;
+                lt.spotAngle = 34f;
                 lt.shadows = LightShadows.None;
             }
+
+            // Resident-Evil-style translucent volumetric flashlight mist cone slicing through the dark jungle!
+            var coneGo = new GameObject("VolumetricBeamCone");
+            coneGo.transform.SetParent(root.transform, false);
+            coneGo.transform.localPosition = new Vector3(0f, 0f, 0.19f);
+            var coneMf = coneGo.AddComponent<MeshFilter>();
+            coneMf.sharedMesh = BuildVolumetricFlashlightConeMesh(length: 8.2f, rStart: 0.024f, rEnd: 1.75f);
+            AllCreated.Add(coneGo);
+            var coneMr = coneGo.AddComponent<MeshRenderer>();
+            Shader beamSh = Shader.Find("Legacy Shaders/Particles/Additive")
+                         ?? Shader.Find("Particles/Standard Unlit")
+                         ?? Shader.Find("Sprites/Default");
+            var beamMat = new Material(beamSh);
+            if (beamMat.HasProperty("_TintColor"))
+                beamMat.SetColor("_TintColor", new Color(0.76f, 0.88f, 1.0f, 0.135f));
+            if (beamMat.HasProperty("_Color"))
+                beamMat.SetColor("_Color", new Color(0.76f, 0.88f, 1.0f, 0.135f));
+            AllMaterials.Add(beamMat);
+            coneMr.sharedMaterial = beamMat;
+            coneMr.shadowCastingMode = ShadowCastingMode.Off;
+            coneMr.receiveShadows = false;
 
             var tracker = root.AddComponent<DynamicFlashlightBeam>();
             tracker.Init(actorRoot, rHand);
             AllCreated.Add(root);
             return root;
+        }
+
+        /// <summary>
+        /// Forest Search Climax Trace: Bopha's fallen golden jasmine hair garland, scattered white jasmine buds,
+        /// and torn golden silk ribbon resting on the wet forest floor where the villager's flashlight finds it.
+        /// </summary>
+        public GameObject CreateDroppedBridalJasmineOrnament(Vector3 worldPos)
+        {
+            var root = new GameObject("Dropped Bridal Jasmine Hair Ornament");
+            root.transform.position = worldPos;
+            root.transform.rotation = Quaternion.Euler(6f, 34f, -8f);
+
+            // Fallen golden Kbach hair pin + jasmine ring resting in the damp forest litter
+            var garland = AddMeshPart(root.transform, "FallenJasmineGarland", new Vector3(0f, 0.024f, 0f), new Vector3(1.22f, 1.15f, 1.22f), Jasmine, KhmerMeshLibrary.SculptedJasmineGarland());
+            garland.localRotation = Quaternion.Euler(8f, 0f, 12f);
+
+            var crescent = AddMeshPart(root.transform, "FallenGoldHairPin", new Vector3(0.035f, 0.032f, -0.015f), new Vector3(1.15f, 1.15f, 1.15f), BrightGold, KhmerMeshLibrary.SculptedKhmerHairCrescent());
+            crescent.localRotation = Quaternion.Euler(78f, 24f, 15f);
+
+            // Torn golden silk Sbai strip caught on the forest roots
+            var silkMat = MakeMat(new Color(0.96f, 0.80f, 0.28f), 0.58f, 0.30f);
+            var ribbon1 = AddPart(root.transform, "TornSilkRibbon1", new Vector3(-0.11f, 0.014f, 0.06f), new Vector3(0.24f, 0.008f, 0.055f), silkMat, PrimitiveType.Cube);
+            ribbon1.localRotation = Quaternion.Euler(3f, -28f, 0f);
+            var ribbon2 = AddPart(root.transform, "TornSilkRibbon2", new Vector3(-0.24f, 0.012f, 0.14f), new Vector3(0.18f, 0.007f, 0.042f), CrimsonSilk, PrimitiveType.Cube);
+            ribbon2.localRotation = Quaternion.Euler(-2f, -44f, 0f);
+
+            // Scattered fallen white jasmine & marigold petals leading deeper toward the dark trees
+            Vector3[] buds =
+            {
+                new( 0.10f, 0.015f, -0.06f),
+                new(-0.08f, 0.014f, -0.09f),
+                new( 0.18f, 0.014f,  0.08f),
+                new(-0.32f, 0.014f,  0.24f),
+                new(-0.48f, 0.015f,  0.38f),
+            };
+            for (int i = 0; i < buds.Length; i++)
+                AddPart(root.transform, $"ScatteredJasmine_{i}", buds[i], new Vector3(0.028f, 0.018f, 0.028f), i % 3 == 2 ? Marigold : Jasmine, PrimitiveType.Sphere);
+
+            // Subtle bounce fill light when flashlight hits the gold filigree so close-ups read with crisp clarity!
+            var glintGo = new GameObject("OrnamentFlashlightGlint");
+            glintGo.transform.SetParent(root.transform, false);
+            glintGo.transform.localPosition = new Vector3(0f, 0.32f, 0f);
+            var glint = glintGo.AddComponent<Light>();
+            glint.type = LightType.Point;
+            glint.color = new Color(1.0f, 0.90f, 0.62f);
+            glint.intensity = 0.28f;
+            glint.range = 1.35f;
+            glint.shadows = LightShadows.None;
+
+            AllCreated.Add(root);
+            return root;
+        }
+
+        static Mesh BuildVolumetricFlashlightConeMesh(float length, float rStart, float rEnd)
+        {
+            const int segs = 18;
+            const int rings = 5;
+            var verts = new Vector3[(rings + 1) * segs];
+            var cols  = new Color[(rings + 1) * segs];
+            var uvs   = new Vector2[(rings + 1) * segs];
+            var tris  = new List<int>(rings * segs * 6);
+
+            for (int r = 0; r <= rings; r++)
+            {
+                float t = r / (float)rings;
+                float z = t * length;
+                float rad = Mathf.Lerp(rStart, rEnd, Mathf.Pow(t, 0.94f));
+                // Smooth soft fade near nozzle and smooth exponential falloff into dark jungle mist
+                float alpha = Mathf.SmoothStep(0f, 0.14f, t) * Mathf.Pow(1f - t, 1.85f);
+                for (int s = 0; s < segs; s++)
+                {
+                    float a = (s / (float)segs) * Mathf.PI * 2f;
+                    int idx = r * segs + s;
+                    verts[idx] = new Vector3(Mathf.Cos(a) * rad, Mathf.Sin(a) * rad, z);
+                    cols[idx]  = new Color(0.82f, 0.90f, 1.0f, alpha * 0.42f);
+                    uvs[idx]   = new Vector2(s / (float)segs, t);
+                }
+            }
+            for (int r = 0; r < rings; r++)
+            {
+                for (int s = 0; s < segs; s++)
+                {
+                    int sn = (s + 1) % segs;
+                    int i00 = r * segs + s, i01 = r * segs + sn;
+                    int i10 = (r + 1) * segs + s, i11 = (r + 1) * segs + sn;
+                    // Double-sided cone so beam reads naturally from both outside and inside angles
+                    tris.Add(i00); tris.Add(i10); tris.Add(i11);
+                    tris.Add(i00); tris.Add(i11); tris.Add(i01);
+                    tris.Add(i00); tris.Add(i11); tris.Add(i10);
+                    tris.Add(i00); tris.Add(i01); tris.Add(i11);
+                }
+            }
+            var mesh = new Mesh { name = "VolumetricFlashlightCone" };
+            mesh.vertices = verts;
+            mesh.colors = cols;
+            mesh.uv = uvs;
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         public void DisposeAll()
@@ -782,14 +903,16 @@ namespace ThatNight.ChapterOne.Cinematic
     }
 
     /// <summary>
-    /// Anchors a villager's 3D flashlight cleanly inside Bip01 R Hand and aims the beam smoothly forward
-    /// with natural sweeping search motion across dark forest trees and mist.
+    /// Anchors a villager's 3D flashlight cleanly inside Bip01 R Hand (post-IK ExecutionOrder 55!)
+    /// and aims the volumetric beam either across dark forest mist OR directly onto a discovered ground clue.
     /// </summary>
+    [DefaultExecutionOrder(55)]
     public sealed class DynamicFlashlightBeam : MonoBehaviour
     {
         Transform actorRoot;
         Transform rightHand;
         float phase;
+        public Vector3? FocusWorldTarget;
 
         public void Init(Transform actor, Transform rHand)
         {
@@ -802,11 +925,25 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             if (!actorRoot) return;
             Vector3 handPos = rightHand
-                ? rightHand.position - rightHand.right * 0.045f
+                ? rightHand.position - rightHand.right * 0.048f
                 : actorRoot.position + actorRoot.forward * 0.38f + actorRoot.right * 0.18f + Vector3.up * 1.18f;
-            float sweepYaw = Mathf.Sin(Time.time * 1.95f + phase) * 26f;
-            float sweepPitch = 4f + Mathf.Cos(Time.time * 1.35f + phase) * 5f;
-            Quaternion aim = actorRoot.rotation * Quaternion.Euler(sweepPitch, sweepYaw, 0f);
+
+            Quaternion aim;
+            if (FocusWorldTarget.HasValue)
+            {
+                Vector3 toTgt = FocusWorldTarget.Value - handPos;
+                float tremorX = Mathf.Sin(Time.time * 8.5f + phase) * 0.7f;
+                float tremorY = Mathf.Cos(Time.time * 7.1f + phase) * 0.7f;
+                aim = toTgt.sqrMagnitude > 1e-4f
+                    ? Quaternion.LookRotation(toTgt.normalized) * Quaternion.Euler(tremorX, tremorY, 0f)
+                    : actorRoot.rotation;
+            }
+            else
+            {
+                float sweepYaw = Mathf.Sin(Time.time * 1.85f + phase) * 28f + Mathf.Sin(Time.time * 4.3f + phase) * 3.5f;
+                float sweepPitch = 6f + Mathf.Cos(Time.time * 1.40f + phase) * 6.5f;
+                aim = actorRoot.rotation * Quaternion.Euler(sweepPitch, sweepYaw, 0f);
+            }
             transform.SetPositionAndRotation(handPos, aim);
         }
     }

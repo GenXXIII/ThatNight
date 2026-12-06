@@ -31,10 +31,6 @@ namespace ThatNight.ChapterOne.Editor
                 throw new InvalidOperationException("Chapter 1 build failed. See the Console.");
         }
 
-        // Existing automation fails clearly instead of resetting the authored scene.
-        public static void Generate() => throw new NotSupportedException(
-            "Legacy regeneration was removed. Edit the saved scene and use Build current Chapter 1 preview.");
-
         public static string PrepareScene()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -53,6 +49,16 @@ namespace ThatNight.ChapterOne.Editor
             ValidateScenePath(scene.path);
             if (!scene.IsValid() || !scene.isLoaded)
                 throw new InvalidOperationException("Open your saved Chapter 1 scene first.");
+
+            // Ensure the daytime ceremony zone is cleanly separated from static render batches so Evening Bass & Dance swap works at full batched FPS!
+            var ceremonyZone = GameObject.Find("Right hair cutting ceremony zone - Gaat Sah");
+            if (ceremonyZone != null && ceremonyZone.GetComponentInChildren<RenderBatchSource>(true) != null)
+            {
+                SpatialRenderBatcher.Rebuild();
+                SpatialRenderBatcher.CleanUpUnusedBatchAssets();
+                EditorSceneManager.MarkSceneDirty(scene);
+            }
+
             if (scene.isDirty && !EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("Scene could not be saved. Build cancelled.");
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scene.path, true) };

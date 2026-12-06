@@ -16,14 +16,15 @@ namespace ThatNight.ChapterOne.Cinematic
 
     public enum OpeningPacingPreset
     {
-        CinematicAAA = 0,       // Balanced AAA horror-game opening flow (1.0x)
-        TrailerHookFast = 1,    // Snappier high-momentum movie-trailer rhythm (0.82x)
-        AtmosphericSlow = 2,    // Lingering slow-burn psychological horror pace (1.16x)
+        CinematicAAA = 0,       // Balanced Resident-Evil-style opening flow (1.0x)
+        TrailerHookFast = 1,    // Snappier high-momentum rhythm (0.86x)
+        AtmosphericSlow = 2,    // Lingering slow-burn psychological horror pace (1.14x)
     }
 
     /// <summary>
-    /// Flexible, Inspector-tunable director configuration controlling pacing, camera motion energy,
-    /// horror foreshadowing, layered background sound volume, Khmer TTS playback, and direct Act jumping.
+    /// Flexible, Inspector-tunable Resident-Evil-grade director configuration controlling pacing,
+    /// camera operator weight, handheld adrenaline, horror foreshadowing, Khmer voice playback,
+    /// bilingual Khmer+English subtitle display, and direct Act jumping.
     /// </summary>
     [Serializable]
     public struct OpeningFlowConfig
@@ -31,24 +32,28 @@ namespace ThatNight.ChapterOne.Cinematic
         public OpeningStartAct startAct;
         public OpeningPacingPreset pacingPreset;
         [Range(0.4f, 1.6f)] public float cameraMotionScale;
-        [Range(0f, 1.5f)]   public float handheldEnergy;
+        [Range(0f, 1.6f)]   public float handheldEnergy;
         [Range(0f, 1.2f)]   public float horrorForeshadowing;
+        [Range(0f, 1.0f)]   public float backgroundAtmosphereMix;
         public bool enableKhmerVoiceAudio;
+        public bool bilingualKhmerSubtitles;
 
         public static OpeningFlowConfig Default() => new()
         {
             startAct = OpeningStartAct.AllActs,
             pacingPreset = OpeningPacingPreset.CinematicAAA,
             cameraMotionScale = 1.0f,
-            handheldEnergy = 1.0f,
+            handheldEnergy = 1.05f,
             horrorForeshadowing = 1.0f,
-            enableKhmerVoiceAudio = true
+            backgroundAtmosphereMix = 0.0f, // Clean voice & foley mix by default (zero unwanted drone)
+            enableKhmerVoiceAudio = true,
+            bilingualKhmerSubtitles = true
         };
 
         public float GetPacingMultiplier() => pacingPreset switch
         {
-            OpeningPacingPreset.TrailerHookFast => 0.82f,
-            OpeningPacingPreset.AtmosphericSlow => 1.16f,
+            OpeningPacingPreset.TrailerHookFast => 0.86f,
+            OpeningPacingPreset.AtmosphericSlow => 1.14f,
             _ => 1.0f
         };
     }

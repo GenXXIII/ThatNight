@@ -66,13 +66,32 @@ Shader "ThatNight/KhmerCharacterCloth"
 
             if (_ClothMode > 2.5)
             {
-                // Mode 3: Human Head / Face with warm skin tint & subtle living subsurface skin sheen
+                // Mode 3: RE-grade Human Face, Dermal Subsurface Scatter, Lip Satin & Wet Corneal Eye Specular!
+                float hu = IN.uv_MainTex.x;
+                float hv = IN.uv_MainTex.y;
+                bool isEyeIsland = (hu > 0.185 && hu < 0.335 && hv > 0.012 && hv < 0.145);
+
+                if (isEyeIsland)
+                {
+                    // Crisp eyeball sclera & deep iris contrast + wet glossy corneal specular catchlights (0.92)!
+                    half irisMask = 1.0 - smoothstep(0.18, 0.48, luma);
+                    o.Albedo = saturate(lerp(rgb * 1.03, rgb * 0.88, irisMask));
+                    o.Emission = half3(0.018, 0.020, 0.024) * (1.0 - irisMask) + fresnel * 0.05;
+                    o.Metallic = 0.0;
+                    o.Smoothness = 0.92;
+                    o.Alpha = tex.a;
+                    return;
+                }
+
                 rgb *= _SkinTone.rgb;
-                half skinGlow = smoothstep(0.16, 0.45, luma);
+                half skinGlow = smoothstep(0.14, 0.46, luma);
+                half lipRosy = smoothstep(0.13, 0.25, rgb.r - rgb.g) * smoothstep(0.08, 0.38, luma) * (hv < 0.55 ? 1.0 : 0.0);
+                // Warm dermal blood-vessel subsurface rim scatter on cheeks, ears & jawline
+                half3 sssCol = rgb * half3(1.08, 0.52, 0.36);
                 o.Albedo = saturate(rgb);
-                o.Emission = rgb * (fresnel * 0.08 * skinGlow);
+                o.Emission = sssCol * (pow(1.0 - ndv, 3.3) * 0.11 * skinGlow);
                 o.Metallic = 0.0;
-                o.Smoothness = lerp(0.14, 0.30, skinGlow);
+                o.Smoothness = lerp(lerp(0.15, 0.31, skinGlow), 0.48, lipRosy);
                 o.Alpha = tex.a;
                 return;
             }

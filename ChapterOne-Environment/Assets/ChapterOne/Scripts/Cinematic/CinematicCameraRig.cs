@@ -29,6 +29,12 @@ namespace ThatNight.ChapterOne.Cinematic
         float impulseStartTime = -99f;
         float lastFocalMm = 35f;
 
+        // Resident-Evil organic camera operator inertia state (auto-snaps cleanly across shot cuts!)
+        bool snapOperatorNextPose = true;
+        Quaternion prevOperatorLookRot = Quaternion.identity;
+        float prevOperatorTime = -1f;
+        float smoothedPanBankDeg;
+
         public CinematicCameraRig(Camera cam, EnvironmentCamera envCam)
         {
             Cam = cam;
@@ -169,8 +175,28 @@ namespace ThatNight.ChapterOne.Cinematic
             Vector3 desiredEye = baseEye + new Vector3(nx * sAmp, ny * sAmp * 0.72f, nz * sAmp * 0.55f) + impOff;
             Vector3 dir = lookTarget - desiredEye;
             if (dir.sqrMagnitude < 0.0001f) dir = Cam.transform.forward;
-            Quaternion lookRot = Quaternion.LookRotation(dir.normalized);
-            Quaternion microRoll = Quaternion.Euler(ny * rAmp * 0.22f, 0f, dutchDeg + nr * rAmp + impRoll);
+            Quaternion rawLookRot = Quaternion.LookRotation(dir.normalized);
+
+            // Resident-Evil Steadicam/handheld operator rotational inertia & subtle pan-coupled horizon roll!
+            float frameDt = (prevOperatorTime >= 0f) ? Mathf.Clamp(time - prevOperatorTime, 0.001f, 0.05f) : 0.016f;
+            prevOperatorTime = time;
+            Quaternion lookRot;
+            if (snapOperatorNextPose || Quaternion.Angle(prevOperatorLookRot, rawLookRot) > 28f)
+            {
+                snapOperatorNextPose = false;
+                lookRot = rawLookRot;
+                smoothedPanBankDeg = 0f;
+            }
+            else
+            {
+                float yawDelta = Mathf.DeltaAngle(prevOperatorLookRot.eulerAngles.y, rawLookRot.eulerAngles.y);
+                float yawSpeed = Mathf.Clamp(yawDelta / frameDt, -120f, 120f);
+                smoothedPanBankDeg = Mathf.Lerp(smoothedPanBankDeg, -yawSpeed * 0.018f, 1f - Mathf.Exp(-7f * frameDt));
+                lookRot = Quaternion.Slerp(prevOperatorLookRot, rawLookRot, 1f - Mathf.Exp(-14f * frameDt));
+            }
+            prevOperatorLookRot = lookRot;
+
+            Quaternion microRoll = Quaternion.Euler(ny * rAmp * 0.24f, 0f, dutchDeg + smoothedPanBankDeg + nr * rAmp + impRoll);
             Cam.transform.SetPositionAndRotation(desiredEye, lookRot * microRoll);
         }
 
@@ -252,14 +278,17 @@ namespace ThatNight.ChapterOne.Cinematic
         public void ApplyPose(Vector3 baseEye, Vector3 lookTarget, float time, float swayAmp = 0.010f, float rollAmp = 0.22f)
             => SetCinemaPose(baseEye, lookTarget, time, swayAmp, rollAmp, 0f);
 
-        public void ForceSnapNextFrame() { }
+        public void ForceSnapNextFrame() => snapOperatorNextPose = true;
 
         public void SnapPose(Vector3 eye, Vector3 lookTarget)
         {
             if (!Cam) return;
             Vector3 dir = lookTarget - eye;
             if (dir.sqrMagnitude < 0.0001f) dir = Vector3.forward;
-            Cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(dir.normalized));
+            prevOperatorLookRot = Quaternion.LookRotation(dir.normalized);
+            snapOperatorNextPose = false;
+            smoothedPanBankDeg = 0f;
+            Cam.transform.SetPositionAndRotation(eye, prevOperatorLookRot);
         }
 
         /// <summary>Quadratic Bezier curve for fluid crane sweeps, sweeping dollies, and arcing Steadicam moves.</summary>

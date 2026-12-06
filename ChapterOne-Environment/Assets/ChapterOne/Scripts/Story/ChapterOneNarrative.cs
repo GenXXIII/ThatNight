@@ -54,17 +54,21 @@ namespace ThatNight.ChapterOne
 
         // ── State ──────────────────────────────────────────────────────────
         public bool ShowSubtitles { get; set; } = true;
+        public bool ShowBilingualKhmerSubtitles { get; set; } = true;
         public bool EnableKhmerVoiceAudio { get; set; } = true;
         public DialogueLine CurrentLine { get; private set; }
         public bool IsPlaying { get; private set; }
         public bool IsVoiceAudioPlaying => voice != null && voice.isPlaying;
         public float CurrentVoiceAmplitude { get; private set; }
+        public float CurrentVoiceBrightness { get; private set; }
 
         Coroutine activeSequence;
         float lineAlpha; // For fade in/out of subtitles
         readonly Queue<(List<DialogueLine> lines, Action complete)> pending = new();
         readonly Dictionary<string, AudioClip> cachedVoiceClips = new();
-        readonly float[] voiceSamples = new float[128];
+        readonly Dictionary<string, string> khmerTextByVoiceId = new(StringComparer.OrdinalIgnoreCase);
+        bool khmerManifestLoaded;
+        readonly float[] voiceSamples = new float[256];
         AudioSource voice;
         Transform motherSpeaker, groomSpeaker, ghostSpeaker;
         bool advanceLine;
@@ -79,13 +83,22 @@ namespace ThatNight.ChapterOne
             {
                 voice.GetOutputData(voiceSamples, 0);
                 float sumSq = 0f;
+                int zeroCrossings = 0;
                 for (int i = 0; i < voiceSamples.Length; i++)
-                    sumSq += voiceSamples[i] * voiceSamples[i];
-                CurrentVoiceAmplitude = Mathf.Clamp01(Mathf.Sqrt(sumSq / voiceSamples.Length) * 4.5f);
+                {
+                    float s = voiceSamples[i];
+                    sumSq += s * s;
+                    if (i > 0 && ((voiceSamples[i - 1] >= 0f && s < 0f) || (voiceSamples[i - 1] < 0f && s >= 0f)))
+                        zeroCrossings++;
+                }
+                CurrentVoiceAmplitude = Mathf.Clamp01(Mathf.Sqrt(sumSq / voiceSamples.Length) * 5.2f);
+                // Normalized zero-crossing rate [0..1]: low = open resonant Khmer vowel (jaw wide), high = sibilant/dental consonant (lip spread)
+                CurrentVoiceBrightness = Mathf.Clamp01(zeroCrossings / (voiceSamples.Length * 0.28f));
             }
             else
             {
                 CurrentVoiceAmplitude = 0f;
+                CurrentVoiceBrightness = 0f;
             }
 
             if (IsPlaying)
@@ -115,6 +128,56 @@ namespace ThatNight.ChapterOne
         {
             if (Instance == null) Instance = this;
             else if (Instance != this) { Destroy(this); return; }
+        }
+
+        [Serializable]
+        sealed class KhmerManifestEntry { public string id; public string text; }
+        [Serializable]
+        sealed class KhmerManifestWrapper { public KhmerManifestEntry[] lines; }
+
+        void EnsureKhmerManifestLoaded()
+        {
+            if (khmerManifestLoaded) return;
+            khmerManifestLoaded = true;
+            var asset = Resources.Load<TextAsset>("Audio/Voices/khmer_dialogue");
+            if (!asset || string.IsNullOrEmpty(asset.text)) return;
+            try
+            {
+                string raw = asset.text.Trim();
+                string json = raw.StartsWith("[", StringComparison.Ordinal) ? "{\"lines\":" + raw + "}" : raw;
+                var parsed = JsonUtility.FromJson<KhmerManifestWrapper>(json);
+                if (parsed?.lines == null) return;
+                for (int i = 0; i < parsed.lines.Length; i++)
+                {
+                    var item = parsed.lines[i];
+                    if (item != null && !string.IsNullOrEmpty(item.id) && !string.IsNullOrEmpty(item.text))
+                        khmerTextByVoiceId[item.id] = item.text;
+                }
+            }
+            catch (Exception) { }
+        }
+
+        public string GetKhmerLineText(string voiceId)
+        {
+            if (string.IsNullOrEmpty(voiceId)) return null;
+            EnsureKhmerManifestLoaded();
+            return khmerTextByVoiceId.TryGetValue(voiceId, out var kh) ? kh : null;
+        }
+
+        public bool IsCurrentSpeaker(DialogueSpeaker? role, string actorName = null)
+        {
+            if (!IsPlaying || !role.HasValue || CurrentLine.speaker != role.Value ||
+                string.IsNullOrEmpty(CurrentLine.text)) return false;
+
+            // Several visible actors share the Guest role. Only the actor named by the cue may speak.
+            if (role.Value == DialogueSpeaker.Guest &&
+                (string.IsNullOrEmpty(actorName) ||
+                 !string.Equals(actorName, CurrentLine.speakerName, StringComparison.OrdinalIgnoreCase)))
+                return false;
+
+            // The subtitle can remain for reading after a recorded line ends. The face and hands cannot.
+            if (ResolveVoiceClip(CurrentLine) && !IsVoiceAudioPlaying) return false;
+            return true;
         }
 
         AudioClip ResolveVoiceClip(DialogueLine line)
@@ -177,6 +240,7 @@ namespace ThatNight.ChapterOne
         {
             if (voice && voice.isPlaying) voice.Stop();
             CurrentVoiceAmplitude = 0f;
+            CurrentVoiceBrightness = 0f;
             IsPlaying = false;
             CurrentLine = default;
             lineAlpha = 0f;
@@ -331,6 +395,8 @@ namespace ThatNight.ChapterOne
         DialogueSpeaker lastRawSpeakerEnum;
         string lastRawSpeaker;
         string lastRawText;
+        string lastRawVoiceId;
+        bool lastBilingualState;
         string cachedOutlineLine = "";
         string cachedColoredLine = "";
 
@@ -351,8 +417,12 @@ namespace ThatNight.ChapterOne
 
             if (cachedOutlineStyle == null)
             {
+                Font khmerCapableFont = Font.CreateDynamicFontFromOSFont(
+                    new[] { "Khmer OS Battambang", "Khmer OS Siemreap", "Leelawadee UI", "Segoe UI", "Arial" }, 21);
+                if (khmerCapableFont) khmerCapableFont.hideFlags = HideFlags.HideAndDontSave;
                 cachedOutlineStyle = new GUIStyle(GUI.skin.label)
                 {
+                    font = khmerCapableFont,
                     fontSize = 21,
                     fontStyle = FontStyle.Normal,
                     alignment = TextAnchor.MiddleCenter,
@@ -362,16 +432,32 @@ namespace ThatNight.ChapterOne
                 cachedLineStyle = new GUIStyle(cachedOutlineStyle);
             }
 
-            if (lastRawSpeakerEnum != CurrentLine.speaker || lastRawSpeaker != CurrentLine.speakerName || lastRawText != CurrentLine.text)
+            if (lastRawSpeakerEnum != CurrentLine.speaker ||
+                lastRawSpeaker != CurrentLine.speakerName ||
+                lastRawText != CurrentLine.text ||
+                lastRawVoiceId != CurrentLine.voiceId ||
+                lastBilingualState != ShowBilingualKhmerSubtitles)
             {
                 lastRawSpeakerEnum = CurrentLine.speaker;
                 lastRawSpeaker = CurrentLine.speakerName;
                 lastRawText = CurrentLine.text;
+                lastRawVoiceId = CurrentLine.voiceId;
+                lastBilingualState = ShowBilingualKhmerSubtitles;
 
                 string displayName = ResolveDisplaySpeakerName(CurrentLine.speaker, CurrentLine.speakerName);
                 string hex = ColorUtility.ToHtmlStringRGB(GetSpeakerColor(CurrentLine.speaker));
-                cachedOutlineLine = $"<b>{displayName}:</b> {lastRawText}";
-                cachedColoredLine = $"<color=#{hex}><b>{displayName}:</b></color> {lastRawText}";
+                string khmerLine = ShowBilingualKhmerSubtitles ? GetKhmerLineText(CurrentLine.voiceId) : null;
+
+                if (!string.IsNullOrEmpty(khmerLine))
+                {
+                    cachedOutlineLine = $"<b>{displayName}:</b> {khmerLine}\n<size=17><b>{displayName}:</b> {lastRawText}</size>";
+                    cachedColoredLine = $"<color=#{hex}><b>{displayName}:</b></color> {khmerLine}\n<size=17><color=#E6E2D6><b>{displayName}:</b> {lastRawText}</color></size>";
+                }
+                else
+                {
+                    cachedOutlineLine = $"<b>{displayName}:</b> {lastRawText}";
+                    cachedColoredLine = $"<color=#{hex}><b>{displayName}:</b></color> {lastRawText}";
+                }
             }
 
             float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
@@ -380,9 +466,9 @@ namespace ThatNight.ChapterOne
 
             float sw = Screen.width / scale;
             float sh = Screen.height / scale;
-            const float boxW = 920f, boxH = 74f;
+            const float boxW = 980f, boxH = 98f;
             float x = (sw - boxW) * 0.5f;
-            float y = sh - 118f;
+            float y = sh - 132f;
             Rect r = new Rect(x, y, boxW, boxH);
 
             float alpha = lineAlpha;

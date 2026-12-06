@@ -1,0 +1,754 @@
+[
+  {
+    "id": "S02_MomDark_01",
+    "scene": "WakeUp",
+    "speaker": "Mother",
+    "role_voice": "mother_urgent",
+    "style": "Warm, urgent middle-aged Cambodian mother calling from outside bedroom door at dawn",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "បុប្ផាកូន! ក្រោកឡើងកូន! ទូរស័ព្ទកូនកំពុងរោទ៍ហើយ!",
+    "english": "Bopha!! Wake up, daughter! Your phone is ringing!"
+  },
+  {
+    "id": "S02_Wake_01",
+    "scene": "WakeUp",
+    "speaker": "Bride",
+    "role_voice": "bride_breathless",
+    "style": "Breathless, startled young Cambodian woman waking up in shock from a nightmare",
+    "cfg_value": 2.2,
+    "inference_timesteps": 10,
+    "text": "ហាស... ហាស... បន្ទប់ខ្ញុំទេតើ? វាគ្រាន់តែជាសុបិន្តអាក្រក់ប៉ុណ្ណោះ...",
+    "english": "Hah...! Hah...! My room...?! It was just a nightmare..."
+  },
+  {
+    "id": "S02_Wake_02",
+    "scene": "WakeUp",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Warm, cheerful middle-aged Cambodian mother calling lovingly through door",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "បុប្ផាកូន! ក្រោកហើយឬនៅ? ថ្ងៃនេះជាថ្ងៃរៀបការរបស់កូនហើយ ប្រញាប់លើកទូរស័ព្ទទៅកូន!",
+    "english": "Bopha!! Are you awake?! Today is your wedding day—hurry up and answer your phone!"
+  },
+  {
+    "id": "S02_Wake_03",
+    "scene": "WakeUp",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Gentle young Cambodian woman replying slightly breathless to her mother",
+    "cfg_value": 2.0,
+    "inference_timesteps": 10,
+    "text": "កូនក្រោកហើយម៉ាក់! កូនឮហើយ កូនកំពុងក្រោកឥឡូវនេះហើយ!",
+    "english": "I'm awake, Mom! I hear it—I'm getting up right now!"
+  },
+  {
+    "id": "S02_OutBed_01",
+    "scene": "WakeUp",
+    "speaker": "Bride",
+    "role_voice": "bride_uneasy",
+    "style": "Soft, uneasy young Cambodian woman murmuring to herself",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ហេតុអ្វីបានជាខ្ញុំយល់សប្តិប្លែកបែបនេះ...?",
+    "english": "Why did I have a dream like that...?"
+  },
+  {
+    "id": "S02_OutBed_02",
+    "scene": "WakeUp",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Curious, gentle young Cambodian woman noticing ringing phone",
+    "cfg_value": 2.0,
+    "inference_timesteps": 10,
+    "text": "អ្នកណាតេមកពីព្រលឹមម្ល៉េះ? បងប្រុសឬ...?",
+    "english": "Who is calling me? Brother...?"
+  },
+  {
+    "id": "S04_Phone_01",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Gentle young Cambodian woman answering phone",
+    "text": "អាឡូ?",
+    "english": "Hello?"
+  },
+  {
+    "id": "S04_Phone_02",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "role_voice": "brother_phone",
+    "style": "Warm, caring older Cambodian brother voice speaking kindly on phone",
+    "text": "អាឡូប្អូនស្រី! ក្រោកហើយឬនៅ?",
+    "english": "Hey, little sister. Are you awake?"
+  },
+  {
+    "id": "S04_Phone_03",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "role_voice": "bride_joyful",
+    "style": "Excited, affectionate young Cambodian woman talking to her older brother",
+    "text": "បងប្រុស! ប្អូនចាំទូរស័ព្ទបងយូរហើយ! ឥឡូវបងនៅឯណា?",
+    "english": "Brother! I've been waiting for your call! Where are you?"
+  },
+  {
+    "id": "S04_Phone_04",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "role_voice": "brother_phone",
+    "style": "Warm, heartfelt older Cambodian brother congratulating his sister",
+    "text": "សូមអបអរសាទរថ្ងៃរៀបការណាបុប្ផា។",
+    "english": "Happy wedding day, Bopha."
+  },
+  {
+    "id": "S04_Phone_05",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Slightly pouty, disappointed young Cambodian woman talking to brother",
+    "text": "តែប៉ុណ្ណឹងទេឬ? បងមិនទាន់មកដល់ផ្ទះទៀត! បងបានសន្យាថានឹងមកមុនកម្មវិធីចាប់ផ្តើម!",
+    "english": "That's all? You aren't even here yet! You promised you'd be here before the ceremony!"
+  },
+  {
+    "id": "S04_Phone_06",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "role_voice": "brother_phone",
+    "style": "Sincere, apologetic older Cambodian brother voice",
+    "text": "បងសុំទោសបុប្ផា... បងពិតជាចង់ទៅចូលរួមខ្លាំងណាស់។",
+    "english": "I'm sorry, Bopha... I wanted to be there. More than anything."
+  },
+  {
+    "id": "S04_Phone_07",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "role_voice": "bride_uneasy",
+    "style": "Worried, questioning young Cambodian woman",
+    "text": "ចុះហេតុអ្វីបងមិនមក? ម៉ាក់ និងអ្នកគ្រប់គ្នាសួររកបងគ្រប់គ្នាហើយ។",
+    "english": "Then why aren't you here? Mom and everyone have been asking for you."
+  },
+  {
+    "id": "S04_Phone_08",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "role_voice": "brother_phone",
+    "style": "Regretful, warm older Cambodian brother explaining work emergency",
+    "text": "ការងារនៅភ្នំពេញមានរឿងបន្ទាន់។ ឥឡូវបងមិនទាន់អាចចេញមកបានទេ ប៉ុន្តែបងសន្យាថានឹងប្រញាប់ទៅជួបប្អូនឱ្យលឿនបំផុត។",
+    "english": "Something came up with my work in the city. I can't leave right now, but I promise I'll come see you as soon as I can."
+  },
+  {
+    "id": "S04_Phone_09",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "role_voice": "bride_uneasy",
+    "style": "Soft, sad young Cambodian woman missing her brother",
+    "text": "បងតែងតែមានរឿងបន្ទាន់រហូត។ ថ្ងៃរៀបការគ្មានបងប្រុស វាដូចជាខ្វះអ្វីម្យ៉ាងអ៊ីចឹង។",
+    "english": "You always have something urgent. It doesn't feel right having my wedding without my big brother."
+  },
+  {
+    "id": "S04_Phone_10",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "role_voice": "brother_phone",
+    "style": "Loving, encouraging older Cambodian brother comforting sister",
+    "text": "បងដឹងថាបងធ្វើឱ្យប្អូនខកចិត្ត។ កុំឱ្យរឿងបងធ្វើឱ្យខូចថ្ងៃល្អរបស់ប្អូនណា ញញឹមឡើងបុប្ផា ប្អូននឹងក្លាយជាកូនក្រមុំដ៏ស្អាតបំផុត។",
+    "english": "I know I keep disappointing you. Don't let me ruin your day. Smile, okay? You're going to be a beautiful bride."
+  },
+  {
+    "id": "S04_Phone_11",
+    "scene": "PhoneCall",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Tender, wistful young Cambodian woman",
+    "text": "ប្អូនពិតជាចង់ឱ្យបងនៅទីនេះណាស់បងប្រុស។",
+    "english": "I wish you were here, brother."
+  },
+  {
+    "id": "S04_Phone_12",
+    "scene": "PhoneCall",
+    "speaker": "Brother",
+    "role_voice": "brother_phone",
+    "style": "Gentle, affectionate older Cambodian brother saying goodbye",
+    "text": "បងក៏ចង់នៅទីនោះដែរ។ ថែរក្សាខ្លួនណាប្អូនស្រី... អបអរសាទរថ្ងៃមង្គលការរបស់ប្អូន។",
+    "english": "I wish I was too. Take care of yourself, little sister... and congratulations."
+  },
+  {
+    "id": "S03_Living_01",
+    "scene": "LivingRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Gentle, caring young Cambodian daughter talking to mother at 4 AM",
+    "text": "ម៉ាក់? ហេតុអ្វីម៉ាក់ក្រោកពីព្រលឹមម្ល៉េះ? ទើបតែម៉ោងបួនភ្លឺទេណាម៉ាក់។",
+    "english": "Mom? Why are you awake so early? It's only four in the morning."
+  },
+  {
+    "id": "S03_Living_02",
+    "scene": "LivingRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Warm, loving middle-aged Cambodian mother smiling softly",
+    "text": "ព្រោះថ្ងៃនេះជាថ្ងៃរៀបការរបស់កូនស្រីម៉ាក់ណាកូន។ តើម៉ាក់ដេកលក់យ៉ាងម៉េចបាន ពេលកូនស្រីជិតចូលរោងការ?",
+    "english": "Because today is your wedding day, sweetheart. How could I sleep when my daughter is getting married?"
+  },
+  {
+    "id": "S03_Living_03",
+    "scene": "LivingRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Concerned, affectionate young Cambodian daughter",
+    "text": "ចុះហេតុអ្វីម៉ាក់អង្គុយលើកៅអី? ម៉ាក់មិនស្រួលខ្លួនមែនទេ?",
+    "english": "Then why are you sitting here in the chair? Are you okay, Mom?"
+  },
+  {
+    "id": "S03_Living_04",
+    "scene": "LivingRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_soft",
+    "style": "Warm, slightly tired middle-aged Cambodian mother speaking calmly",
+    "text": "ម៉ាក់ក្រោករៀបចំតាំងពីម៉ោងបីភ្លឺម្ល៉េះ មើលផ្ទះបាយ ថាសផ្លែឈើ និងផ្កាភ្ញី។ ម៉ាក់រាងហត់បន្តិច ទើបអង្គុយសម្រាកមួយភ្លែត។",
+    "english": "I've been up preparing everything since three o'clock—checking the kitchen, the fruit trays, and the flowers. I got a little tired, so I'm just resting for a few minutes."
+  },
+  {
+    "id": "S03_Living_05",
+    "scene": "LivingRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Loving, gentle young Cambodian daughter",
+    "text": "ម៉ាក់នឿយហត់ច្រើនពេកហើយ... សូមម៉ាក់សម្រាកឱ្យបានស្រួលចុះណាម៉ាក់។",
+    "english": "You work too hard, Mom... Please sit and rest as long as you need."
+  },
+  {
+    "id": "S03_Living_06",
+    "scene": "LivingRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Warm, encouraging middle-aged Cambodian mother",
+    "text": "កុំបារម្ភពីម៉ាក់អីបុប្ផា។ កូនទៅផ្ទះបាយលុបលាងមុខឱ្យស្រស់ស្រាយសិនទៅ រួចត្រឡប់ទៅតុសម្អាងវិញ ចាំម៉ាក់ធូរហត់បន្តិច ម៉ាក់ទៅជួយតែងខ្លួនឱ្យកូន។",
+    "english": "Don't worry about me, Bopha. Go to the kitchen and wash your face to freshen up first, then head back to your dressing table. Once I catch my breath, I'll come help you get ready."
+  },
+  {
+    "id": "S03_Living_07",
+    "scene": "LivingRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Warm, obedient young Cambodian daughter",
+    "text": "ចាសម៉ាក់ កូនទៅលាងមុខឥឡូវនេះហើយ។",
+    "english": "Okay, Mom. I'll go clean up right now."
+  },
+  {
+    "id": "S05_Prep_01",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Deeply affectionate, proud Cambodian mother admiring her bride daughter",
+    "text": "មើលកូនស្រីម៉ាក់មើល៍... ថ្ងៃនេះកូនស្អាតខ្លាំងណាស់។",
+    "english": "Look at you, my daughter... You look so beautiful today."
+  },
+  {
+    "id": "S05_Prep_02",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "role_voice": "mother_soft",
+    "style": "Warm, emotional Cambodian mother voice",
+    "text": "ថ្ងៃនេះជាថ្ងៃដែលមានសុភមង្គលបំផុតរបស់កូនហើយបុប្ផា។ អ្វីៗដែលយើងធ្លាប់ស្រមៃបានមកដល់ហើយ។",
+    "english": "Today is your happiest day, Bopha. Everything we dreamed of for you is finally here."
+  },
+  {
+    "id": "S05_Prep_03",
+    "scene": "DressingTable",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Tender, noticing young Cambodian daughter",
+    "text": "អរគុណម៉ាក់... ឈប់សិន ម៉ាក់រលីងរលោងទឹកភ្នែកហើយ។ ម៉ាក់ពិបាកចិត្តមែនទេ?",
+    "english": "Thank you, Mom... Wait—your eyes are glistening. Are you sad?"
+  },
+  {
+    "id": "S05_Prep_04",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "role_voice": "mother_soft",
+    "style": "Soft, nostalgic tearful Cambodian mother",
+    "text": "អូ កូនសម្លាញ់... ដូចជាទើបតែម្សិលមិញទេ ដែលកូននៅក្មេងតូចរត់លេងពេញផ្ទះនេះ។",
+    "english": "Oh, sweetheart... It just feels like yesterday you were a little girl running around this house."
+  },
+  {
+    "id": "S05_Prep_05",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "role_voice": "mother_soft",
+    "style": "Gentle, bittersweet loving Cambodian mother",
+    "text": "ក្រោយថ្ងៃនេះទៅ កូននឹងមានគ្រួសារផ្ទាល់ខ្លួនហើយ... ផ្ទះនេះច្បាស់ជាស្ងាត់ណាស់ពេលគ្មានកូន។",
+    "english": "After today, you're starting a new life with your own family... This house is going to feel so quiet without you."
+  },
+  {
+    "id": "S05_Prep_06",
+    "scene": "DressingTable",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Comforting, deeply loving young Cambodian daughter",
+    "text": "ម៉ាក់ កុំពិបាកចិត្តអីណា... កូននៅតែជាកូនស្រីតូចរបស់ម៉ាក់ជានិច្ច។",
+    "english": "Mom, please don't be sad... I will always be your little girl."
+  },
+  {
+    "id": "S05_Prep_07",
+    "scene": "DressingTable",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Warm, promising young Cambodian daughter",
+    "text": "កូនមិនទុកម៉ាក់ចោលទេ។ កូនសន្យាថានឹងមកលេងម៉ាក់រៀងរាល់សប្តាហ៍។",
+    "english": "I'm not leaving you behind. I promise I'll come home and visit you every week."
+  },
+  {
+    "id": "S05_Prep_08",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Touched, happy Cambodian mother smiling through tears",
+    "text": "ឮកូននិយាយបែបនេះ ម៉ាក់កក់ក្តៅក្នុងចិត្តណាស់បុប្ផា។",
+    "english": "Hearing you say that makes my heart so warm, Bopha."
+  },
+  {
+    "id": "S05_Prep_09",
+    "scene": "DressingTable",
+    "speaker": "Bride",
+    "role_voice": "bride_joyful",
+    "style": "Sweet, bright young Cambodian bride",
+    "text": "ញញឹមឱ្យកូនមើលបន្តិចណាម៉ាក់ ថ្ងៃនេះជាថ្ងៃសប្បាយបំផុតរបស់យើង។",
+    "english": "Smile for me today, okay? It's our happiest day together."
+  },
+  {
+    "id": "S05_Prep_10",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Warm, cheerful Cambodian mother wiping tears",
+    "text": "ត្រូវហើយកូនសម្លាញ់... លែងយំទៀតហើយ។ តោះ រៀបចំខ្លួនឱ្យហើយទៅកូន។",
+    "english": "You're right, my sweet child... No more tears. Let's finish getting you ready."
+  },
+  {
+    "id": "S05_Prep_11",
+    "scene": "DressingTable",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Warm, heartfelt young Cambodian daughter",
+    "text": "កូនស្រឡាញ់ម៉ាក់ខ្លាំងណាស់។",
+    "english": "I love you so much, Mom."
+  },
+  {
+    "id": "S05_Prep_12",
+    "scene": "DressingTable",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Tender, loving Cambodian mother",
+    "text": "ម៉ាក់ក៏ស្រឡាញ់កូនដែរ កូនស្រីរបស់ម៉ាក់។",
+    "english": "I love you too, my daughter."
+  },
+  {
+    "id": "S26_Groom_01",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_warm",
+    "style": "Warm, intimate young Cambodian groom speaking softly in quiet bridal bedroom",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ទីបំផុតបានស្ងាត់បន្តិចហើយ... អូនហត់ទេបុប្ផា? ថ្ងៃនេះយើងឈរទទួលភ្ញៀវតាំងពីព្រលឹមរហូតដល់យប់។",
+    "english": "Finally, a quiet moment alone... Are you exhausted, Bopha? We've been standing since dawn."
+  },
+  {
+    "id": "S26_Bride_02",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Soft, affectionate young Cambodian bride smiling at her husband",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ហត់បន្តិចដែរ... ប៉ុន្តែពេលឃើញបងឈរចាំអូននៅមុខខ្លោងទ្វារព្រឹកមិញ អូនភ្លេចហត់អស់រលីងហើយ។",
+    "english": "A little... but seeing you waiting for me at the archway this morning made me forget every bit of it."
+  },
+  {
+    "id": "S26_Groom_03",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_tender",
+    "style": "Romantic, sincere young Cambodian groom voice",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ពេលអូនដើរចុះតាមជណ្តើរមក បងស្ទើរតែភ្លេចដកដង្ហើមទៅហើយ។",
+    "english": "Watching you come down those wooden stairs... I almost forgot how to breathe."
+  },
+  {
+    "id": "S27_Bride_01",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_uneasy",
+    "style": "Quiet, slightly uneasy young Cambodian bride feeling a strange chill at her vanity mirror",
+    "cfg_value": 2.2,
+    "inference_timesteps": 10,
+    "text": "វណ្ណា... បងមានអារម្មណ៍ថា ខ្យល់ក្នុងបន្ទប់នេះរាងត្រជាក់ប្លែកទេ?",
+    "english": "Vanna... does the air in this room feel strangely cold to you?"
+  },
+  {
+    "id": "S27_Bride_02",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_uneasy",
+    "style": "Haunted yet tender young Cambodian bride recalling her dawn nightmare and mother's red thread",
+    "cfg_value": 2.2,
+    "inference_timesteps": 10,
+    "text": "តាំងពីយល់សប្តិព្រឹកមិញមក... សូម្បីពេលម៉ាក់ចងអំបោះក្រហមលើដៃអូន ក៏បេះដូងអូនចេះតែញ័រមិនបាត់សោះ។",
+    "english": "Ever since that dream at dawn... even when Mom tied the red thread on my wrist, my heart wouldn't stop racing."
+  },
+  {
+    "id": "S27_Groom_03",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_tender",
+    "style": "Warm, reassuring young Cambodian husband comforting his bride",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "កុំគិតច្រើនអីអូនសម្លាញ់។ អូនគ្រាន់តែអស់កម្លាំងពេកប៉ុណ្ណោះ... ឥឡូវបងនៅក្បែរអូនហើយ។",
+    "english": "Don't overthink it, my love. You're just worn out from a long day... I'm right here beside you now."
+  },
+  {
+    "id": "S28_Groom_01",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_warm",
+    "style": "Earnest, devoted young Cambodian groom making a solemn wedding vow",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "បងបានសន្យាជាមួយម៉ាក់អូននៅមុខជំនាងផ្ទះហើយ ថាបងនឹងការពារអូនអស់មួយជីវិត មិនឱ្យអ្វីមកប៉ះពាល់អូនបានឡើយ។",
+    "english": "I promised your mother before the ancestors today—I'll protect you with my life, no matter what comes."
+  },
+  {
+    "id": "S28_Bride_02",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_joyful",
+    "style": "Lighthearted, smiling young Cambodian bride teasing gently",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "បងនិយាយម៉ឺងម៉ាត់ពេកហើយវណ្ណា... មើលគ្រឿងមាសធ្ងន់ៗនេះទៅ អូនស្ទើរតែកម្រើកស្មាមិនរួចទេ!",
+    "english": "You sound way too serious, Vanna... Look at all this heavy gold—I can barely move my shoulders!"
+  },
+  {
+    "id": "S28_Groom_03",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_joyful",
+    "style": "Playful, cheerful young Cambodian groom chuckling",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ហាហា បងក៏មិនហ៊ានរអ៊ូមួយម៉ាត់ដែរ ពេលពាក់អាវសូត្រធ្ងន់នេះកណ្តាលថ្ងៃក្តៅ!",
+    "english": "Haha, hey—I didn't complain once wearing this heavy silk collar under the afternoon sun!"
+  },
+  {
+    "id": "S29_Bride_01",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Dreamy, touched young Cambodian bride",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ថ្ងៃនេះអ្នកភូមិមកជូនពរយើងច្រើនណាស់... អ្វីៗហាក់ដូចជាសុបិន្តអ៊ីចឹង។",
+    "english": "The whole village came out to bless us today... Everything still feels like a dream."
+  },
+  {
+    "id": "S29_Groom_02",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_tender",
+    "style": "Soft, deeply loving young Cambodian groom",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "វាមិនមែនជាសុបិន្តទៀតទេបុប្ផា។ ចាប់ពីយប់នេះទៅ អូនជាភរិយារបស់បងពិតប្រាកដហើយ។",
+    "english": "It isn't a dream anymore, Bopha. Starting tonight, you're truly my wife."
+  },
+  {
+    "id": "S29_Bride_03",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_warm",
+    "style": "Alert, warm young Cambodian bride hearing a knock on the wooden door",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ឈប់សិន... មានអ្នកគោះទ្វារខាងក្រៅ។ ប្រហែលជាម៉ាក់ហើយ!",
+    "english": "Wait—someone's knocking outside the door. That must be Mom!"
+  },
+  {
+    "id": "S30_Mother_01",
+    "scene": "BridalRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Warm, playful Cambodian mother walking into bedroom smiling",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "កូនទាំងពីរនៅលាក់ខ្លួនក្នុងបន្ទប់នេះទៀតឬ? ភ្ញៀវខាងក្រោមសួររកកូនគ្រប់គ្នាហើយ!",
+    "english": "Are you two still hiding away in here? Everyone downstairs is asking for you!"
+  },
+  {
+    "id": "S31_Mother_01",
+    "scene": "BridalRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Affectionate Cambodian mother checking on the bride and groom",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "មើលមុខកូនទាំងពីរមើល៍ រាងហត់បន្តិចហើយមែនទេក្នុងឈុតសូត្រធ្ងន់បែបនេះ?",
+    "english": "Look at the two of you... worn out in those heavy wedding silks, aren't you?"
+  },
+  {
+    "id": "S31_Groom_02",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_warm",
+    "style": "Polite, respectful young Cambodian groom replying warmly to his mother-in-law",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "បាទម៉ាក់ ពួកកូនសប្បាយចិត្តណាស់ គ្រាន់តែអង្គុយសម្រាកយកកម្លាំងមួយភ្លែតប៉ុណ្ណោះបាទ។",
+    "english": "We're really happy, Mom—just catching our breath together for a moment."
+  },
+  {
+    "id": "S31_Mother_03",
+    "scene": "BridalRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Warm, encouraging Cambodian mother inviting couple to dance",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ល្អណាស់កូន! ប្រញាប់ដូរសម្លៀកបំពាក់ឱ្យស្រួលខ្លួនទៅ រួចចុះមករាំរាំវង់ជាមួយញាតិមិត្តយើងណា!",
+    "english": "Good! Hurry and change into comfortable clothes, then come down and dance Romvong with our guests!"
+  },
+  {
+    "id": "S31_Bride_04",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_joyful",
+    "style": "Cheerful, loving young Cambodian bride agreeing happily",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ចាសម៉ាក់! ទុកពេលឱ្យពួកកូនតែមួយភ្លែតទេ ពួកកូននឹងចុះទៅភ្លាម!",
+    "english": "We will, Mom! Give us just a few minutes and we'll be right down!"
+  },
+  {
+    "id": "S31_Groom_05",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_joyful",
+    "style": "Warm, respectful young Cambodian groom promising happily",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "បាទម៉ាក់ បន្តិចទៀតកូននាំបុប្ផាចុះទៅរាំជាមួយម៉ាក់ភ្លាម!",
+    "english": "I promise, Mom—we'll be right out on the dance floor!"
+  },
+  {
+    "id": "S31_Mother_06",
+    "scene": "BridalRoom",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Smiling, loving Cambodian mother heading back downstairs",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "កុំយូរពេកណាកូន ម៉ាក់ចុះទៅចាំខាងក្រោមជាមួយមីងស្រីមុំសិនហើយ!",
+    "english": "Don't take too long now—I'll be waiting downstairs with Auntie Sreymom!"
+  },
+  {
+    "id": "S32_Couple_01",
+    "scene": "BridalRoom",
+    "speaker": "Groom",
+    "role_voice": "groom_joyful",
+    "style": "Happy, amused young Cambodian groom laughing warmly",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ហាហា មើលទៅយប់នេះ ម៉ាក់មិនឱ្យយើងគេចពីវង់រាំវង់ដាច់ខាត!",
+    "english": "Haha... Looks like Mom isn't letting us skip the Romvong circle tonight!"
+  },
+  {
+    "id": "S32_Couple_02",
+    "scene": "BridalRoom",
+    "speaker": "Bride",
+    "role_voice": "bride_joyful",
+    "style": "Radiant, laughing young Cambodian bride",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ហិហិ តោះប្រញាប់ដូរខោអាវទៅ មុនពេលមីងស្រីមុំឡើងមកហៅយើងដល់បន្ទប់!",
+    "english": "Hehe, come on then—let's change quickly before she sends Auntie Sreymom up after us!"
+  },
+  {
+    "id": "S33_Friend_01",
+    "scene": "NightParty",
+    "speaker": "Guest",
+    "role_voice": "auntie_lively",
+    "style": "Warm, lively Cambodian middle-aged auntie praising her friend's wedding",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "បងស្រីអើយ មង្គលការថ្ងៃនេះអធិកអធមណាស់! ចាស់ទុំក្នុងភូមិសរសើរគ្រប់គ្នាថាបុប្ផាស្អាតដូចទេពអប្សរអ៊ីចឹង។",
+    "english": "What a grand wedding, Sister! Every elder in the village said Bopha looked just like an Apsara today."
+  },
+  {
+    "id": "S33_Mother_02",
+    "scene": "NightParty",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Proud, joyful Cambodian mother chatting warmly at wedding party",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ខ្ញុំធូរទ្រូងណាស់ស្រីមុំ... វណ្ណាជាក្មេងស្លូតបូត ចេះគោរពចាស់ទុំ។ ឃើញកូនទាំងពីរស្រឡាញ់គ្នាបែបនេះ ខ្ញុំអស់ហត់រលីងហើយ។",
+    "english": "My heart feels so full, Sreymom... Vanna is such a kind, respectful boy. Seeing them smile together makes every tired hour worth it."
+  },
+  {
+    "id": "S33_Friend_03",
+    "scene": "NightParty",
+    "speaker": "Guest",
+    "role_voice": "auntie_lively",
+    "style": "Happy, warm Cambodian auntie",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ពិតជាគូព្រេងមែន! ឥឡូវពួកគេកំពុងដូរខោអាវនៅលើផ្ទះមែនទេបង?",
+    "english": "Truly a blessed match! They're upstairs changing clothes right now, aren't they?"
+  },
+  {
+    "id": "S34_Guest_01",
+    "scene": "NightParty",
+    "speaker": "Guest",
+    "role_voice": "villager_festive",
+    "style": "Energetic, festive Cambodian male wedding guest calling out happily over music",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "អ៊ំស្រី! មីងស្រីមុំ! កុំឈរជជែកគ្នាតែពីរនាក់អី មករាំរាំវង់សប្បាយជាមួយពួកយើងមក!",
+    "english": "Auntie! Auntie Sreymom! Don't just stand over there—come dance Romvong with us!"
+  },
+  {
+    "id": "S34_Friend_02",
+    "scene": "NightParty",
+    "speaker": "Guest",
+    "role_voice": "auntie_lively",
+    "style": "Cheerful, laughing Cambodian auntie nudging Mother",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ហាហា ឮក្មួយៗហៅទេបងស្រី! តោះ ទៅរាំលេងជាមួយគេមួយបទសិន!",
+    "english": "Haha! Hear them calling us, Sister? Come on—let's dance!"
+  },
+  {
+    "id": "S34_Mother_03",
+    "scene": "NightParty",
+    "speaker": "Mother",
+    "role_voice": "mother_warm",
+    "style": "Happy, festive Cambodian mother",
+    "cfg_value": 2.1,
+    "inference_timesteps": 10,
+    "text": "ចាសៗ ទៅហើយក្មួយ! ទុកកន្លែងឱ្យអ៊ំផង!",
+    "english": "Alright, alright, we're coming! Save a spot for us!"
+  },
+  {
+    "id": "S36_FriendAlert_01",
+    "scene": "ForestHorror",
+    "speaker": "Guest",
+    "role_voice": "auntie_alarmed",
+    "style": "Suddenly shocked, alarmed Cambodian woman shouting urgently pointing at the house",
+    "cfg_value": 2.3,
+    "inference_timesteps": 12,
+    "text": "ឈប់សិនបងស្រី! មើលទៅមាត់ទ្វារផ្ទះមើល៍! បុប្ផាកើតអីហ្នឹង?!",
+    "english": "Wait—Sister!! Look at the house doorway!! What is wrong with Bopha?!"
+  },
+  {
+    "id": "S37_GroomChase_01",
+    "scene": "ForestHorror",
+    "speaker": "Groom",
+    "role_voice": "groom_panic",
+    "style": "Panicked, desperate young Cambodian man shouting while chasing his entranced wife",
+    "cfg_value": 2.3,
+    "inference_timesteps": 12,
+    "text": "បុប្ផា! ឈប់សិនអូន! ដឹងខ្លួនឡើងបុប្ផា អូនរត់ទៅណា?!",
+    "english": "Bopha!! Stop—wake up, Bopha!! Where are you running?!"
+  },
+  {
+    "id": "S37_MotherScream_02",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "role_voice": "mother_scream",
+    "style": "Terrified, frantic Cambodian mother screaming at the top of her lungs in shock",
+    "cfg_value": 2.4,
+    "inference_timesteps": 12,
+    "text": "កូនទាំងពីរកើតអីហ្នឹង?! បុប្ផា! វណ្ណា! ឈប់សិនកូន!",
+    "english": "WHAT HAPPENED TO BOTH OF YOU?! BOPHA!! VANNA!! STOP!!"
+  },
+  {
+    "id": "S38_MotherRun_01",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "role_voice": "mother_panic",
+    "style": "Breathless, panicked Cambodian mother shouting while sprinting at full speed",
+    "cfg_value": 2.3,
+    "inference_timesteps": 12,
+    "text": "បុប្ផា! វណ្ណា! ចាំម៉ាក់ផងកូន! កុំរត់ទៅនោះ!",
+    "english": "BOPHA!! VANNA!! WAIT FOR MOM!! DON'T RUN THAT WAY!!"
+  },
+  {
+    "id": "S39_MotherForest_01",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "role_voice": "mother_scream",
+    "style": "Horrified, desperate Cambodian mother screaming toward the dark forest",
+    "cfg_value": 2.4,
+    "inference_timesteps": 12,
+    "text": "ទេ! កុំរត់ចូលក្នុងព្រៃងងឹតឱ្យសោះកូន!",
+    "english": "NO!! DON'T GO INTO THE DARK FOREST!!"
+  },
+  {
+    "id": "S39_MotherForest_02",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "role_voice": "mother_panic",
+    "style": "Frantic, crying Cambodian mother calling villagers for help",
+    "cfg_value": 2.4,
+    "inference_timesteps": 12,
+    "text": "ជួយផងអ្នកភូមិអើយ! ជួយកូនខ្ញុំផង ពួកគេរត់ចូលក្នុងព្រៃបាត់ហើយ!",
+    "english": "SOMEBODY HELP US!! PLEASE—THEY RAN STRAIGHT INTO THE FOREST!!"
+  },
+  {
+    "id": "S40_MotherSearch_01",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "role_voice": "mother_panic",
+    "style": "Trembling, tearful Cambodian mother calling into the dark midnight jungle",
+    "cfg_value": 2.2,
+    "inference_timesteps": 12,
+    "text": "បុប្ផាកូន! វណ្ណា! ឮសំឡេងម៉ាក់ទេកូន?! ឆ្លើយម៉ាក់មួយម៉ាត់មក!",
+    "english": "BOPHA!! VANNA!! CAN YOU HEAR MOM?! PLEASE ANSWER ME!!"
+  },
+  {
+    "id": "S40_VillagerSearch_02",
+    "scene": "ForestHorror",
+    "speaker": "Guest",
+    "role_voice": "villager_urgent",
+    "style": "Urgent, tense Cambodian male villager shouting across dark forest with flashlight",
+    "cfg_value": 2.2,
+    "inference_timesteps": 12,
+    "text": "បំបែកគ្នាដើររកតាមគុម្ពឈើ! បញ្ចាំងពិលមើលស្នាមជើងឱ្យសព្វកន្លែង!",
+    "english": "Spread out through the trees! Shine your lights along the ground for footprints!"
+  },
+  {
+    "id": "S40_VillagerFind_03",
+    "scene": "ForestHorror",
+    "speaker": "Guest",
+    "role_voice": "villager_urgent",
+    "style": "Shocked, urgent Cambodian villager discovering Bopha's fallen bridal ornament in the forest mud",
+    "cfg_value": 2.3,
+    "inference_timesteps": 12,
+    "text": "អ៊ំស្រី! មកមើលត្រង់នេះឱ្យលឿនឡើង! ខ្ញុំរកឃើញផ្កាម្លិះមាសរបស់បុប្ផាជ្រុះនៅទីនេះហើយ!",
+    "english": "Auntie!! Hurry—over here!! I found Bopha's golden jasmine ornament dropped right here!!"
+  },
+  {
+    "id": "S40_MotherSearch_04",
+    "scene": "ForestHorror",
+    "speaker": "Mother",
+    "role_voice": "mother_broken",
+    "style": "Broken, sobbing Cambodian mother on her knees holding her daughter's ornament in the dark jungle",
+    "cfg_value": 2.2,
+    "inference_timesteps": 12,
+    "text": "បុប្ផាកូនម៉ាក់... កូនបាត់ទៅណាហើយកូន... សូមមេត្តាឆ្លើយម៉ាក់ផង...",
+    "english": "Bopha... my sweet child... where did you go...? Please answer me..."
+  }
+]

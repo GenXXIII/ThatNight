@@ -1,3 +1,77 @@
+# Dialogue, voice and action sync check - 2026-12-06
+
+All 74 Khmer voice IDs in the manifest are referenced by the current scripts, and all
+74 WAVs exist. The sampled cinematic cue labels, roles and English text match their
+manifest entries. The Khmer strings are valid Unicode. The subtitle now shows the
+same speaker name on the Khmer and English lines. Named guest actors alone receive
+their own lines: Auntie Sreymom, the male dancing guest, and the male lead forest
+searcher. A voice clip ending stops that actor's lip sync and speaking gestures even
+if the subtitle remains visible. Seated and standing speech gestures now follow a
+smoothed voice envelope and return to listening poses through pauses.
+
+The current game clips came from basic neural TTS. That engine uses two base voices
+and does not apply the manifest's emotion directions; pitch, speed and EQ cannot
+turn those recordings into human acting. The VoxCPM2 CPU runtime was installed,
+but its Khmer model weights are not cached. A test download proved too slow for
+a sample render in this check; the partial model downloads were removed.
+The Editor now exposes expressive generation explicitly, and the command checks
+the required model runtime before touching the 74 existing clips. The basic neural
+CLI path warns that its emotional directions are ignored. The existing WAVs were
+preserved. A Khmer voice actor recording
+or a working expressive model, followed by native-speaker review of each line, is
+still required for natural emotional delivery. No subjective voice-quality
+acceptance is claimed.
+
+Unity recompiled with zero errors/warnings. A Play Mode probe confirmed that an
+Auntie Sreymom line activates that named guest, leaves another guest inactive, and
+ends speaking state when the voice source stops. The Editor console had zero active
+errors after the probe. This does not verify final facial appearance, every shot,
+the full animation set, or subjective Khmer pronunciation and emotion.
+
+---
+
+# Character motion and cleanup check - 2026-12-06
+
+The cinematic animator now caches bones after actor sex and phase are set. Walk,
+run, trance and stair gait phase follows measured root travel; the chase shots no
+longer impose fixed animation speeds. Running down stairs uses the stair foot
+grounding path, and shot progress uses real elapsed time so dialogue and motion
+stay aligned during a slow frame. The unused legacy `EnvironmentBuild.Generate`
+entry point was removed after a source reference search found no callers.
+
+Unity 6000.3.28f1 recompilation finished with zero errors and warnings. Three
+short Play Mode previews covered the ceremony, evening party and horror alert /
+stair chase. The Editor advanced frames and reported no new console errors. A
+male/female rig check found 12 active cinematic animators, including five male
+rigs, each with a head bone. The authored scene and shared sky material hashes
+matched before and after Play Mode. No Windows player build, full playthrough,
+motion capture review, foot sliding measurement or FPS benchmark was performed.
+
+The two character FBXs contain no imported motion clips, and there are no
+standalone `.anim` or Animator Controller files in Chapter One. The present
+motions are procedural. The rendered previews still need authored animation,
+character art and shot-by-shot review to reach the requested human realism.
+An attempted visible first-person body exposed the source mesh's open neck and
+torso cutout in the camera view, so that change was reverted. Gameplay reaches
+and pickups still need a suitable first-person hand/body asset and animation.
+Unused reach/hold state was removed from `FirstPersonBody`. The scene's missing
+pickup grip is created at runtime, and its opt-in review checks that grip instead
+of claiming hidden hands are visible. A Play Mode pickup and return probe
+confirmed an item attaches to that grip and returns to its original parent.
+The existing uncommitted render-batch assets and review captures were kept
+because they belong to the current authored scene/work in progress.
+The byte-identical root `Docs/Story-Bible-ChapterOne.md` copy was removed;
+the project copy in this Docs folder remains the story reference.
+The root first-person design contained a newer Scene 06 wedding sequence; that
+sequence was copied into the project design document and the root copy removed.
+
+The check used the Unity guidance in `craft-game-floors.md`, `unity-cli.md`,
+`unity-pipeline.md`, `build-run-test.md`, `diagnostics-maintenance.md`,
+`playmode-verification-loop.md`, and the installed Pipeline `commands/capture.md`
+and `commands/wait.md`.
+
+---
+
 # Project cleanup validation - 2026-11-23
 
 The authored Chapter 1 scene is now the source of truth. The obsolete generator,

@@ -31,6 +31,8 @@ namespace ThatNight.ChapterOne.Cinematic
         readonly bool groomPrevEnabled;
         readonly bool motherPrevEnabled;
         readonly List<(GameObject go, bool prevActive)> reactivatedGroomChildren = new();
+        readonly List<GameObject> royalCeremonyOnlyParts = new();
+        GameObject brideEveningHairGo;
         SkinnedMeshRenderer motherBareFeetSmr;
         bool motherBareFeetWasEnabled;
 
@@ -170,7 +172,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 KhmerCharacterStyler.ApplyStyle(clone, style, props.AllMaterials, uniqueVariantId: isSubBrideSlot ? -1 : idx);
                 var anim = clone.AddComponent<KhmerHumanAnimator>();
                 anim.Initialize(maleRig: makeMale, phase: i * 0.73f);
-                anim.dialogueRole = DialogueSpeaker.Guest;
+                // Guests receive a speaking identity only when a shot casts one of them.
+                anim.dialogueRole = null;
                 anim.enableFootIK = true;
                 spawnedCore.Add(clone);
                 CoreGuests.Add(anim);
@@ -335,6 +338,76 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
             }
             if (houseFruitFloorProp) houseFruitFloorProp.SetActive(visible);
+        }
+
+        /// <summary>
+        /// Switches Bride &amp; Groom cleanly between full Royal Golden Wedding Attire (Acts I–V)
+        /// and Night Escape Evening Attire (Act VI — after Mother tells them to change clothes!):
+        /// - Bride: removes tall Chada gold crescents, royal Sbai train &amp; heavy Sangvar chains; enables
+        ///          soft flowing evening hair + her glinting Mysterious Antique Heirloom Necklace!
+        /// - Groom: removes heavy knee-length outer royal Av Krov coat &amp; ceremonial medallion for agile night sprinting!
+        /// </summary>
+        public void SetCoupleNightEscapeAttire(bool nightEscape)
+        {
+            if (royalCeremonyOnlyParts.Count == 0)
+            {
+                if (Bride)
+                {
+                    foreach (var tr in Bride.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (!tr) continue;
+                        string n = tr.name;
+                        if (n == "KbachCrescentL" || n == "KbachCrescentR" || n == "JasmineGarland" || n == "BridalHighBun" ||
+                            n.StartsWith("SangvarBead_") || n.StartsWith("RoyalChain_") || n == "RoyalPendantCore" || n == "RoyalPendantDrop" ||
+                            n == KhmerRoyalGarmentBuilder.GarmentTagPrefix + "BrideGoldBelt")
+                        {
+                            royalCeremonyOnlyParts.Add(tr.gameObject);
+                        }
+                    }
+                    if (Bride.HeadBone)
+                    {
+                        brideEveningHairGo = new GameObject("BrideEveningFlowingHair");
+                        brideEveningHairGo.transform.SetParent(Bride.HeadBone, false);
+                        brideEveningHairGo.transform.position = Bride.HeadBone.position;
+                        brideEveningHairGo.transform.rotation = Bride.transform.rotation;
+                        brideEveningHairGo.transform.localPosition += new Vector3(0f, 0.010f, -0.006f);
+                        var mf = brideEveningHairGo.AddComponent<MeshFilter>();
+                        mf.sharedMesh = KhmerMeshLibrary.SculptedFlowingHairBack();
+                        var mr = brideEveningHairGo.AddComponent<MeshRenderer>();
+                        mr.sharedMaterial = props.MakeMat(new Color(0.028f, 0.024f, 0.022f), 0.20f, 0.0f);
+                        props.AllCreated.Add(brideEveningHairGo);
+                    }
+                }
+                if (Groom)
+                {
+                    foreach (var tr in Groom.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (!tr) continue;
+                        string n = tr.name;
+                        if (n == KhmerRoyalGarmentBuilder.GarmentTagPrefix + "GroomRoyalRobe" ||
+                            n.StartsWith("RoyalChain_") || n == "RoyalPendantCore" || n == "RoyalPendantDrop" || n == "GroomBeltBuckle")
+                        {
+                            royalCeremonyOnlyParts.Add(tr.gameObject);
+                        }
+                    }
+                }
+            }
+
+            foreach (var part in royalCeremonyOnlyParts)
+                if (part) part.SetActive(!nightEscape);
+            if (brideEveningHairGo)
+                brideEveningHairGo.SetActive(nightEscape);
+            if (HeroNecklace && HeroNecklace.parent)
+                HeroNecklace.parent.gameObject.SetActive(nightEscape);
+        }
+
+        /// <summary>
+        /// Reveals or hides Bopha's Mysterious Antique Heirloom Necklace independently (e.g. subtle foreshadowing in Act V).
+        /// </summary>
+        public void SetHeroNecklaceVisible(bool visible)
+        {
+            if (HeroNecklace && HeroNecklace.parent)
+                HeroNecklace.parent.gameObject.SetActive(visible);
         }
 
         /// <summary>

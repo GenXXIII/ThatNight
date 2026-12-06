@@ -237,11 +237,51 @@ namespace ThatNight.ChapterOne
             objective = "Talking with Mother at the dressing table";
             if (narrative) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene05_PreparationLines());
 
-            // 5. Seamless golden-dawn fade bridge directly into the Full Opening Wedding & Disappearance Cinematic!
+            // 5. Resident-Evil-style intimate vanity mirror push-in transition seamlessly into the Opening Cinematic!
             objective = "";
             LockPlayer();
-            yield return FadeToBlack(1.05f);
-            yield return new WaitForSeconds(0.35f);
+            if (cam != null)
+            {
+                float origFov = cam.fieldOfView;
+                if (explorer != null)
+                {
+                    explorer.CinematicOverride = true;
+                    explorer.LookClamped = false;
+                    explorer.MovementLocked = true;
+                    explorer.ControlsLocked = true;
+                }
+
+                Quaternion fromRot = cam.transform.rotation;
+                Vector3 mirrorPushEnd = seatPos + (mirrorLookPt - seatPos).normalized * 0.24f + Vector3.up * 0.02f;
+                const float bridgeDur = 2.15f;
+                for (float t = 0f; t < bridgeDur; t += Time.deltaTime)
+                {
+                    float u = Mathf.Clamp01(t / bridgeDur);
+                    float turnU = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.62f));
+                    float pushU = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.18f) / 0.82f));
+                    Vector3 curP = Vector3.Lerp(seatPos, mirrorPushEnd, pushU);
+                    curP.y += Mathf.Sin(t * 1.9f) * 0.004f; // Subtle calm bridal breath
+                    Quaternion curR = Quaternion.Slerp(fromRot, mirrorRot, turnU);
+
+                    if (explorer != null)
+                        explorer.MoveRigAndCamera(curP, curR, seated: true);
+                    else
+                        cam.transform.SetPositionAndRotation(curP, curR);
+
+                    cam.fieldOfView = Mathf.Lerp(origFov, Mathf.Max(38f, origFov - 9f), pushU);
+                    if (u > 0.52f)
+                        SetFadeImmediate(Mathf.SmoothStep(0f, 1f, (u - 0.52f) / 0.48f));
+
+                    yield return null;
+                }
+                SetFadeImmediate(1f);
+                cam.fieldOfView = origFov;
+            }
+            else
+            {
+                yield return FadeToBlack(1.05f);
+            }
+            yield return new WaitForSeconds(0.28f);
             yield return PlayFullKhmerWeddingOpeningCinematic();
         }
     }

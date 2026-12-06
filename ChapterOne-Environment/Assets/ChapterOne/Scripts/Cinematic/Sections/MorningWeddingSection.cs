@@ -521,6 +521,18 @@ namespace ThatNight.ChapterOne.Cinematic
             stairFill.shadows = LightShadows.None;
             stairFillGo.SetActive(false);
 
+            // Soft golden portrait eye-catchlight fill for Groom's tight S05 close-up at the archway
+            var groomEyeKeyGo = new GameObject("GroomCloseUpCatchlightFill");
+            props.AllCreated.Add(groomEyeKeyGo);
+            groomEyeKeyGo.transform.position = new Vector3(0.45f, SiteLayout.HillElevation + 1.85f, WaitingGroomZ + 1.45f);
+            var groomEyeKey = groomEyeKeyGo.AddComponent<Light>();
+            groomEyeKey.type = LightType.Point;
+            groomEyeKey.color = new Color(1.0f, 0.92f, 0.76f);
+            groomEyeKey.intensity = 0.85f;
+            groomEyeKey.range = 4.2f;
+            groomEyeKey.shadows = LightShadows.None;
+            groomEyeKeyGo.SetActive(false);
+
             yield return ctx.BlackBeat(0.18f, () =>
             {
                 stairFillGo.SetActive(true);
@@ -607,7 +619,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.002f, rollAmp: 0.05f);
             }, fadeInDur: 0.14f, fadeOutDur: 0f);
 
-            // SHOT 05 — CALM EMOTIONAL PORTRAIT CLOSE-UP ON GROOM'S FACE WATCHING HER
+            // SHOT 05 — CALM EMOTIONAL PORTRAIT CLOSE-UP ON GROOM'S FACE WATCHING HER (WITH WET EYE CATCHLIGHT)
+            groomEyeKeyGo.SetActive(true);
             yield return ctx.RunShot("S05_GroomWatching_FaceCloseUp", 3.4f, (u, dt) =>
             {
                 UpdateStairWalkers(Mathf.Lerp(0.82f, 0.85f, u), Time.time);
@@ -620,10 +633,11 @@ namespace ThatNight.ChapterOne.Cinematic
                 Vector3 p1 = gPos + gFwd * 1.38f + gRight * 0.20f; p1.y = gHead.y - 0.01f;
                 Vector3 p2 = gPos + gFwd * 1.30f + gRight * 0.14f; p2.y = gHead.y - 0.01f;
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(p0, p1, p2, e);
-                Vector3 look = gHead + Vector3.up * 0.01f;
-                cam.SetLensTrack(Mathf.Lerp(82f, 86f, e), eye, look, focusRange: 0.90f, bokehStrength: 0.54f);
+                Vector3 look = gHead + Vector3.up * 0.01f - gRight * 0.03f;
+                cam.SetLensTrack(Mathf.Lerp(82f, 86f, e), eye, gHead, focusRange: 0.90f, bokehStrength: 0.56f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.002f, rollAmp: 0.06f);
             });
+            groomEyeKeyGo.SetActive(false);
 
             // SHOT 06 — ROCK-STEADY LEVEL COURTYARD TRACKING SHOT (NEVER DIPS OR GOES DOWN THE STAIRS!)
             // Constant courtyard height (HillElevation + 1.50) & ultra-slow smooth horizontal glide + smooth fixed look target!

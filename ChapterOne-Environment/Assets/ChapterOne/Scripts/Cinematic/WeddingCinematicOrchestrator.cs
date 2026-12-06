@@ -89,6 +89,7 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             Director.SetFadeImmediate(1f);
             onBlack?.Invoke();
+            Cam?.ForceSnapNextFrame();
             // Let 2 clean rendered frames settle completely hidden in pure black (eliminates spawn hitch on fade-in!)
             yield return null;
             yield return null;
@@ -96,6 +97,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 yield return new WaitForSeconds(holdSeconds * DurationScale);
             // Snap all actors right AFTER the black hold so walking smoothedSpeed NEVER decays to zero before frame 0!
             Cast.SnapAllPosesImmediate();
+            Cam?.ForceSnapNextFrame();
         }
 
         /// <summary>
@@ -119,8 +121,9 @@ namespace ThatNight.ChapterOne.Cinematic
             float fIn  = Mathf.Min(fadeInDur  * DurationScale, scaledDur * 0.45f);
             float fOut = Mathf.Min(fadeOutDur * DurationScale, scaledDur * 0.45f);
 
-            // Position camera & actors on frame 0 BEFORE revealing from black (zero stale-frame flash!)
+            // Position camera & actors on frame 0 BEFORE revealing from black, resetting operator inertia across hard cuts!
             Director.SetFadeImmediate(fIn > 0.001f ? 1f : 0f);
+            Cam?.ForceSnapNextFrame();
             onFrame?.Invoke(0f, 0.016f);
 
             float elapsed = 0f;
@@ -128,8 +131,11 @@ namespace ThatNight.ChapterOne.Cinematic
             bool hadChill = false;
             while (elapsed < scaledDur)
             {
-                float dt = Mathf.Min(Time.deltaTime, 0.05f);
-                elapsed += dt;
+                float frameDt = Time.deltaTime;
+                float dt = Mathf.Min(frameDt, 0.05f);
+                // Shot progress must use the same real time as voice playback and actor
+                // gestures. Capping elapsed time makes low frame rates desync dialogue and feet.
+                elapsed += frameDt;
                 float u = Mathf.Clamp01(elapsed / scaledDur);
 
                 float inAlpha = 0f;
@@ -219,9 +225,14 @@ namespace ThatNight.ChapterOne.Cinematic
                 HandheldScale = config.handheldEnergy
             };
             var lightRig = new CinematicLightingRig(director.lighting, camRig);
-            var audioRig = new CinematicAudioRig(director.transform, director);
+            var audioRig = new CinematicAudioRig(director.transform, director)
+            {
+                BackgroundMixScale = config.backgroundAtmosphereMix
+            };
             var props = new CinematicPropFactory();
             var cast = new CinematicCastManager(director.mother, director.groom, props);
+            cast.SetCoupleNightEscapeAttire(false);
+            cast.SetHeroNecklaceVisible(false);
 
             var ctx = new WeddingCinematicContext
             {
@@ -237,12 +248,14 @@ namespace ThatNight.ChapterOne.Cinematic
             };
 
             bool prevSubtitles = director.narrative ? director.narrative.ShowSubtitles : true;
+            bool prevBilingual = director.narrative ? director.narrative.ShowBilingualKhmerSubtitles : true;
             bool prevVoiceAudio = director.narrative ? director.narrative.EnableKhmerVoiceAudio : true;
             try
             {
                 if (director.narrative)
                 {
                     director.narrative.ShowSubtitles = false;
+                    director.narrative.ShowBilingualKhmerSubtitles = config.bilingualKhmerSubtitles;
                     director.narrative.EnableKhmerVoiceAudio = config.enableKhmerVoiceAudio;
                     director.narrative.StopAllCoroutines();
                 }
@@ -272,8 +285,11 @@ namespace ThatNight.ChapterOne.Cinematic
                 {
                     director.narrative.ClearCinematicSubtitle();
                     director.narrative.ShowSubtitles = prevSubtitles;
+                    director.narrative.ShowBilingualKhmerSubtitles = prevBilingual;
                     director.narrative.EnableKhmerVoiceAudio = prevVoiceAudio;
                 }
+                cast.SetCoupleNightEscapeAttire(false);
+                cast.SetHeroNecklaceVisible(false);
                 audioRig.HardSilenceAll();
                 audioRig.Dispose();
                 cast.Dispose();

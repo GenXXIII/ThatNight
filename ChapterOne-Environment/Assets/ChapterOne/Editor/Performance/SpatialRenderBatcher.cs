@@ -226,13 +226,14 @@ namespace ThatNight.ChapterOne.Editor
             var filter = renderer.GetComponent<MeshFilter>();
             if (filter == null || filter.sharedMesh == null) return false;
 
-            // Never batch house interior items, bedrooms, or furniture so they remain individually selectable
+            // Never batch house interior items, bedrooms, or the daytime Gaat Sah ceremony zone (toggled off in Evening for Bass & Dancing!)
             var cur = renderer.transform;
             while (cur != null)
             {
                 if (cur.name.IndexOf("bedroom", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     cur.name.IndexOf("bed", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    cur.name.IndexOf("01 house", StringComparison.OrdinalIgnoreCase) >= 0)
+                    cur.name.IndexOf("01 house", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cur.name.IndexOf("Right hair cutting ceremony zone", StringComparison.OrdinalIgnoreCase) >= 0)
                     return false;
                 cur = cur.parent;
             }

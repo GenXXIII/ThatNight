@@ -226,7 +226,6 @@ namespace ThatNight.ChapterOne
             {
                 item.PutBack();
                 HeldItem = null;
-                if (body) body.Holding = false;
             });
         }
 
@@ -240,7 +239,6 @@ namespace ThatNight.ChapterOne
         {
             HeldItem = item;
             if (body && body.holdSocket) item.Attach(body.holdSocket);
-            if (body) body.Holding = true;
         }
 
         public void Talk(WeddingGuest guest)

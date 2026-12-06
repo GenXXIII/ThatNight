@@ -159,10 +159,23 @@ flowchart TD
 
 ---
 
-### Scene 06 — Traditional Wedding Ceremony
-* **Atmosphere Stage**: `AtmosphereStage.AfternoonCelebration` (Bright golden daylight, festive wedding marquee).
+### Scene 06 — Traditional Wedding Ceremony (Starts Directly After Makeup Discussion With Mother)
+* **Opening Transition (`Hae Kon Komlos` — 6:00 AM Morning Ceremony)**:
+  * **Atmosphere Stage**: `AtmosphereStage.MorningPeaceful` (`AmbienceScene.Ceremony`).
+  * **First Camera**: Perched at the **top front edge of the wedding marquee**, sweeping smoothly across the upper entrance edge to frame the wedding entrance and the entire procession formation below.
+  * **Hae Kon Komlos Formation (facing the wedding entrance)**:
+    * **In Front of Groom (2 children)**: 2 children standing ahead of the groom holding ornate golden **Jerng Pean** pedestal offering trays.
+    * **Center**: The **Groom** standing in front of the wedding entrance in Royal Khmer Groom attire.
+    * **Beside Groom — Left 2 & Right 2**:
+      * **Inner Left & Inner Right**: 2 **Sub-Grooms (groomsmen)** directly beside the groom.
+      * **Outer Left & Outer Right (more aside)**: 2 ceremonial **Pka (Pka Sla)** holders holding tall traditional floral sprays.
+    * **Behind Groom**: **40 procession guests** arranged in **2 long rows (20 left, 20 right)** carrying varied Khmer fruit/gift offering trays.
+    * **Unique NPC Appearance Rule**: Every single NPC (all 40 guests + attendants) uses unique UV-masked Cambodian silk blouse/jacket colors, *Sampot Hol* skirt/trouser colors, 3D hairstyles, Khmer accessories (*Sbai*, *Krama*, jewelry, spectacles), skin warmth, and height/build proportions so no two NPCs look like duplicates.
+* **Subsequent Traditional Khmer Wedding Flow**:
+  * **Morning (6:00 AM – 11:30 AM)**: Hae Kon Komlos -> Ancestor Ceremony (*Sien Doan Taa*) & Hair-Cutting (*Gaat Sah*) -> Tea Offerings & Family Gathering.
+  * **Afternoon (12:00 PM – 5:00 PM)**: Outfit Preparation -> *Bongvil Popil* & Wrist Tying (*Chong Dai*) -> Flower Shower (*Pka Sla*) & Photos.
+  * **Evening Reception (5:00 PM – 10:00 PM)**: Grand Entrance & Wedding Cake -> *Romvong* Dance beside Cambodian bass speaker towers.
 * **Audio**: Authentic Khmer wedding orchestra (*Phleng Kar* — Pinpeat, Tro, Roneat Ek).
-* **Rites**: Groom procession, fruit offerings, hair cutting (*Gaat Sah*), wrist-tying (*Sompeas Ptem*) with sacred red thread and *Pka Sla* flowers.
 * **Dialogue (Mother & Bride)**:
   * **Mother:** *"Are you ready?"*
   * **Bride:** *"I think so."*
