@@ -115,14 +115,20 @@ Shader "ThatNight/CameraGrade" {
      c += _MoonGlowColor.rgb * (moonHalo * smoothstep(14.0, 75.0, eyeDist) * _MistStrength * 0.22);
     }
 
-    // Lightweight 4-tap diagonal bloom for lanterns, bulbs, and moonlit mist highlights.
-    float2 texel = _MainTex_TexelSize.xy * 3.4;
+    // Lightweight 8-tap soft cinematic bloom for glowing tungsten bulbs, lanterns, and moonlit mist
+    // (threshold 0.90 eliminates orange rim halos on skin/silk/speakers while keeping lights luminous).
+    float2 texel = _MainTex_TexelSize.xy * 3.0;
     float3 bloom = 0;
-    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel.x, -texel.y)).rgb - 0.68);
-    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel.x, -texel.y)).rgb - 0.68);
-    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel.x,  texel.y)).rgb - 0.68);
-    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel.x,  texel.y)).rgb - 0.68);
-    c += bloom * lerp(0.070, 0.110, _Horror);
+    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel.x, -texel.y)).rgb - 0.90);
+    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel.x, -texel.y)).rgb - 0.90);
+    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel.x,  texel.y)).rgb - 0.90);
+    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel.x,  texel.y)).rgb - 0.90);
+    float2 texel2 = texel * 1.9;
+    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel2.x, 0)).rgb - 0.92) * 0.55;
+    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel2.x, 0)).rgb - 0.92) * 0.55;
+    bloom += max(0, tex2D(_MainTex, i.uv + float2(0,  texel2.y)).rgb - 0.92) * 0.55;
+    bloom += max(0, tex2D(_MainTex, i.uv + float2(0, -texel2.y)).rgb - 0.92) * 0.55;
+    c += bloom * lerp(0.052, 0.082, _Horror);
 
     // Subtle exposure lift + cinematic exposure/warmth/flash before filmic tonemapping.
     float expMult = (_CinematicExposure > 0.05 ? _CinematicExposure : 1.0);

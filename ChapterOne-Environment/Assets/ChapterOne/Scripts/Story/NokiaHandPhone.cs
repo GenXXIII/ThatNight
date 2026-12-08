@@ -181,6 +181,7 @@ namespace ThatNight.ChapterOne
                     ringSource.loop = true;
                     ringSource.volume = RingtoneVolume;
                     ringSource.Play();
+                    if (vibrationClip) ringSource.PlayOneShot(vibrationClip, RingtoneVolume * 0.85f);
                 }
 
                 float elapsed = 0f;

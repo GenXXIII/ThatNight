@@ -135,17 +135,24 @@ namespace ThatNight.ChapterOne
                 new Vector3(EveningBassStageOrigin.x, gy, EveningBassStageOrigin.z),
                 Quaternion.Euler(0f, 180f, 0f));
 
-            Material cabBlack   = CreateMat("BassCabinetBlack",  new Color(0.09f, 0.095f, 0.105f), 0.28f, 0.10f);
-            Material grilleDark = CreateMat("BassGrilleSteel",   new Color(0.045f, 0.048f, 0.055f), 0.44f, 0.55f);
-            Material coneMat    = CreateMat("WooferConeCharcoal",new Color(0.13f, 0.135f, 0.145f), 0.22f, 0.05f);
-            Material dustCapMat = CreateMat("WooferDustCap",     new Color(0.56f, 0.58f, 0.62f), 0.72f, 0.80f);
-            Material trimSteel  = CreateMat("HardwareSteel",     new Color(0.24f, 0.26f, 0.29f), 0.62f, 0.75f);
-            Material riserWood  = CreateMat("SoundRiserPlanks",  new Color(0.24f, 0.16f, 0.10f), 0.20f, 0.0f);
-            Material tableCloth = CreateMat("MixerTableCloth",   new Color(0.14f, 0.10f, 0.22f), 0.18f, 0.0f);
-            Material strapOrange= CreateMat("TieDownStrap",      new Color(0.82f, 0.36f, 0.08f), 0.30f, 0.0f);
-            Material ledGreen   = CreateEmissiveMat("AmpLedGreen", new Color(0.20f, 0.95f, 0.38f), 2.2f);
-            Material ledAmber   = CreateEmissiveMat("AmpLedAmber", new Color(1.00f, 0.72f, 0.18f), 2.0f);
-            Material ledRed     = CreateEmissiveMat("AmpLedRed",   new Color(0.98f, 0.20f, 0.18f), 2.2f);
+            Texture2D woodCol   = Resources.Load<Texture2D>("RemasterPBR/Planks037A_Color");
+            Texture2D woodNorm  = Resources.Load<Texture2D>("RemasterPBR/Planks037A_Normal");
+            Texture2D metalCol  = Resources.Load<Texture2D>("RemasterPBR/Metal033_Color");
+            Texture2D metalNorm = Resources.Load<Texture2D>("RemasterPBR/Metal033_Normal");
+            Texture2D fabCol    = Resources.Load<Texture2D>("RemasterPBR/Fabric035_Color");
+            Texture2D fabNorm   = Resources.Load<Texture2D>("RemasterPBR/Fabric035_Normal");
+
+            Material cabBlack   = CreatePbrMat("BassCabinetBlack",  new Color(0.11f, 0.115f, 0.125f), 0.24f, 0.14f, woodCol, woodNorm, 0.55f, Vector2.one * 2f);
+            Material grilleDark = CreatePbrMat("BassGrilleSteel",   new Color(0.07f, 0.075f, 0.085f), 0.46f, 0.65f, metalCol, metalNorm, 0.70f, Vector2.one * 4f);
+            Material coneMat    = CreatePbrMat("WooferConeCharcoal",new Color(0.15f, 0.155f, 0.165f), 0.26f, 0.08f, fabCol, fabNorm, 0.40f, Vector2.one * 2f);
+            Material dustCapMat = CreatePbrMat("WooferDustCap",     new Color(0.56f, 0.58f, 0.62f),   0.74f, 0.82f, metalCol, metalNorm, 0.30f, Vector2.one * 2f);
+            Material trimSteel  = CreatePbrMat("HardwareSteel",     new Color(0.28f, 0.30f, 0.33f),   0.64f, 0.78f, metalCol, metalNorm, 0.45f, Vector2.one * 2f);
+            Material riserWood  = CreatePbrMat("SoundRiserPlanks",  new Color(0.34f, 0.23f, 0.14f),   0.22f, 0.0f,  woodCol, woodNorm, 0.80f, Vector2.one * 3f);
+            Material tableCloth = CreatePbrMat("MixerTableCloth",   new Color(0.42f, 0.10f, 0.14f),   0.26f, 0.04f, fabCol, fabNorm, 0.72f, Vector2.one * 3f);
+            Material strapOrange= CreatePbrMat("TieDownStrap",      new Color(0.76f, 0.34f, 0.10f),   0.24f, 0.0f,  fabCol, fabNorm, 0.60f, Vector2.one * 4f);
+            Material ledGreen   = CreateEmissiveMat("AmpLedGreen", new Color(0.20f, 0.90f, 0.38f), 1.45f);
+            Material ledAmber   = CreateEmissiveMat("AmpLedAmber", new Color(0.95f, 0.68f, 0.18f), 1.35f);
+            Material ledRed     = CreateEmissiveMat("AmpLedRed",   new Color(0.92f, 0.22f, 0.18f), 1.45f);
 
             Transform root = cachedBassRig.transform;
 
@@ -203,13 +210,10 @@ namespace ThatNight.ChapterOne
                 AddBox(tower, $"SubHandleL_{s}", new Vector3(sx - 0.358f, 0.62f, 0f), new Vector3(0.015f, 0.18f, 0.12f), trimSteel);
                 AddBox(tower, $"SubHandleR_{s}", new Vector3(sx + 0.358f, 0.62f, 0f), new Vector3(0.015f, 0.18f, 0.12f), trimSteel);
 
-                // Dual 18-inch woofer cones + silver dust caps stacked vertically inside each Bass Bin!
+                // Dual 18-inch sculpted concave woofer cones stacked vertically inside each Bass Bin!
                 float[] wy = { 0.34f, 0.80f };
                 for (int w = 0; w < 2; w++)
-                {
-                    AddDisc(tower, $"Woofer18_{s}_{w}", new Vector3(sx, wy[w], 0.386f), 0.215f, 0.016f, coneMat);
-                    AddSphere(tower, $"DustCap_{s}_{w}", new Vector3(sx, wy[w], 0.395f), new Vector3(0.11f, 0.11f, 0.045f), dustCapMat);
-                }
+                    AddWooferCone(tower, $"Woofer18_{s}_{w}", new Vector3(sx, wy[w], 0.390f), 1.0f, coneMat);
             }
 
             // Middle & Upper Stacked Line-Array / Horn Mid-High PA Cabinets (2 wide horizontal cabinets stacked on top of the subs!)
@@ -224,10 +228,8 @@ namespace ThatNight.ChapterOne
                 AddBox(midCab, "Body", Vector3.zero, new Vector3(1.38f, 0.59f, 0.58f), cabBlack);
                 AddBox(midCab, "FrontGrille", new Vector3(0f, 0f, 0.284f), new Vector3(1.28f, 0.51f, 0.020f), grilleDark);
                 AddBox(midCab, "CenterHornFlare", new Vector3(0f, 0f, 0.296f), new Vector3(0.32f, 0.38f, 0.018f), trimSteel);
-                AddDisc(midCab, "MidDriverL", new Vector3(-0.40f, 0f, 0.296f), 0.175f, 0.014f, coneMat);
-                AddDisc(midCab, "MidDriverR", new Vector3( 0.40f, 0f, 0.296f), 0.175f, 0.014f, coneMat);
-                AddSphere(midCab, "MidCapL", new Vector3(-0.40f, 0f, 0.304f), new Vector3(0.085f, 0.085f, 0.035f), dustCapMat);
-                AddSphere(midCab, "MidCapR", new Vector3( 0.40f, 0f, 0.304f), new Vector3(0.085f, 0.085f, 0.035f), dustCapMat);
+                AddWooferCone(midCab, "MidDriverL", new Vector3(-0.40f, 0f, 0.298f), 0.80f, coneMat);
+                AddWooferCone(midCab, "MidDriverR", new Vector3( 0.40f, 0f, 0.298f), 0.80f, coneMat);
             }
 
             // Classic Cambodian outdoor sound-rig orange ratchet tie-down strap securing the tall speaker stack
@@ -272,6 +274,27 @@ namespace ThatNight.ChapterOne
             AddBox(mixer, "FaderBank", new Vector3(0f, 0.044f, 0.08f), new Vector3(0.44f, 0.012f, 0.16f), trimSteel);
             AddBox(mixer, "MeterBridgeLed1", new Vector3(0.14f, 0.048f, -0.12f), new Vector3(0.09f, 0.012f, 0.02f), ledGreen);
             AddBox(mixer, "MeterBridgeLed2", new Vector3(0.02f, 0.048f, -0.12f), new Vector3(0.06f, 0.012f, 0.02f), ledAmber);
+        }
+
+        static Material CreatePbrMat(string name, Color col, float smoothness, float metallic, Texture2D albedo, Texture2D normal, float bumpScale, Vector2 tiling)
+        {
+            var m = CreateMat(name, col, smoothness, metallic);
+            if (albedo) { m.mainTexture = albedo; m.mainTextureScale = tiling; }
+            if (normal) { m.SetTexture("_BumpMap", normal); m.SetTextureScale("_BumpMap", tiling); m.SetFloat("_BumpScale", bumpScale); m.EnableKeyword("_NORMALMAP"); }
+            return m;
+        }
+
+        static void AddWooferCone(Transform parent, string name, Vector3 localPos, float scale, Material mat)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = Vector3.one * scale;
+            var mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = KhmerMeshLibrary.SculptedConcaveWoofer();
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         static Material CreateMat(string name, Color col, float smoothness, float metallic)

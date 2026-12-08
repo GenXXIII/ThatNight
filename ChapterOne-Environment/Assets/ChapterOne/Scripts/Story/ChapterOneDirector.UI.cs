@@ -1,10 +1,12 @@
 using System;
+using ThatNight.ChapterOne.Remake;
 using UnityEngine;
 
 namespace ThatNight.ChapterOne
 {
     public sealed partial class ChapterOneDirector
     {
+        public RemakePictureOverlay ActivePictureOverlay { get; set; }
         static Texture2D leftVignetteTex;
         static Texture2D _markerDiamondTex;
 
@@ -184,6 +186,12 @@ namespace ThatNight.ChapterOne
                 GUI.color = Color.white;
             }
 
+            if (cinematicLetterbox && !titleCard && !showIntroMenu && ActivePictureOverlay != null && ActivePictureOverlay.IsShowing)
+            {
+                float barPx = Mathf.Round(Screen.height * 0.075f);
+                ActivePictureOverlay.DrawInsideLetterbox(new Rect(0f, barPx, Screen.width, Screen.height - barPx * 2f));
+            }
+
             if (fade > 0.005f)
             {
                 GUI.color = new Color(0, 0, 0, Mathf.Clamp01(fade));
@@ -326,14 +334,14 @@ namespace ThatNight.ChapterOne
                 const float btnW = 320f, btnH = 46f, spacing = 58f;
                 Vector2 mousePos = Event.current != null ? Event.current.mousePosition : Vector2.zero;
 
-                Rect rContinue = new Rect(leftX, btnY, btnW, btnH);
-                if (DrawCustomMenuButton(rContinue, "▶    CONTINUE", rContinue.Contains(mousePos)))
+                Rect rWatchOpening = new Rect(leftX, btnY, btnW, btnH);
+                if (DrawCustomMenuButton(rWatchOpening, "▶    OPENING (WAKE UP → LOST)", rWatchOpening.Contains(mousePos)))
                 {
-                    StartFromIntroMenu();
+                    JumpToWeddingCinematicPreview();
                 }
 
                 Rect rNewGame = new Rect(leftX, btnY + spacing, btnW, btnH);
-                if (DrawCustomMenuButton(rNewGame, "✦    NEW GAME", rNewGame.Contains(mousePos)))
+                if (DrawCustomMenuButton(rNewGame, "✦    PLAY FROM NIGHTMARE", rNewGame.Contains(mousePos)))
                 {
                     StartFromIntroMenu();
                 }

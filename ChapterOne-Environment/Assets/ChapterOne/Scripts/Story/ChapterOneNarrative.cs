@@ -814,53 +814,5 @@ namespace ThatNight.ChapterOne
             new(DialogueSpeaker.Guest,  "Guest",  "They're not here!", 2.0f, null, "D_Guest_649aac8dea"),
             new(DialogueSpeaker.Mother, "Mother", "No... no, this can't be happening...", 3.5f, null, "D_Mother_beb619948b"),
         };
-
-        // ================================================================
-        // FULL TRADITIONAL KHMER WEDDING OPENING CINEMATIC DIALOGUE
-        // ================================================================
-        public static List<DialogueLine> WeddingCinematic_MorningProcession() => new()
-        {
-            new(DialogueSpeaker.Guest,  "Achar Om Seng", "The groom's procession has arrived! Welcome to the bride's home!", 3.2f, null, "D_Guest_4f278420bc"),
-            new(DialogueSpeaker.Groom,  "Groom",         "With full respect to your parents and elders, I come to ask for Bopha's hand.", 3.6f, null, "D_Groom_09ef06f795"),
-        };
-
-        public static List<DialogueLine> WeddingCinematic_AncestorsAndHaircut() => new()
-        {
-            new(DialogueSpeaker.Mother, "Mother", "Ancestors, please watch over our children and bless their marriage with peace.", 3.6f, null, "D_Mother_5e0817f044"),
-            new(DialogueSpeaker.Guest,  "Achar Om Seng", "May every sorrow be cut away today... begin a pure, joyful new life together.", 3.6f, null, "D_Guest_bd1310a071"),
-        };
-
-        public static List<DialogueLine> WeddingCinematic_AfternoonBlessings() => new()
-        {
-            new(DialogueSpeaker.Guest,  "Venerable Monk", "Pass the sacred Popil flame around them — may prosperity and protection surround this couple.", 3.8f, null, "D_Guest_159afbb083"),
-            new(DialogueSpeaker.Mother, "Mother", "This red thread binds your wrists in love, health, and lifelong happiness.", 3.4f, null, "D_Mother_2cc51d95fb"),
-        };
-
-        public static List<DialogueLine> WeddingCinematic_FlowerShowerAndEntrance() => new()
-        {
-            new(DialogueSpeaker.Groom,  "Groom", "You're glowing under the Pka Sla blossoms, Bopha... I've never been happier.", 3.4f, null, "D_Groom_c2f1d536d6"),
-            new(DialogueSpeaker.Bride,  "Bride", "Everything feels like a dream come true...", 2.6f, null, "D_Bride_f8106f972a"),
-        };
-
-        public static List<DialogueLine> WeddingCinematic_EveningDinnerAndRomvong() => new()
-        {
-            new(DialogueSpeaker.Guest,  "Achar Om Seng", "Raise your glasses to the bride and groom! Now let us dance Romvong together!", 3.4f, null, "D_Guest_a351f1b4aa"),
-            new(DialogueSpeaker.Mother, "Mother", "Look at everyone smiling... enjoy your night, my daughter.", 3.0f, null, "D_Mother_832b6ed571"),
-        };
-
-        public static List<DialogueLine> WeddingCinematic_GroomScreamsAndChases() => new()
-        {
-            new(DialogueSpeaker.Groom, "Groom", "BOPHA!! NO!! WHAT ARE YOU DOING?!", 2.2f, null, "D_Groom_0649a576ab"),
-            new(DialogueSpeaker.Groom, "Groom", "BOPHA!! STOP!! DON'T GO INTO THE FOREST!!", 2.4f, null, "D_Groom_e5c79aa25a"),
-            new(DialogueSpeaker.Groom, "Groom", "BOPHA!! COME BACK!! WAIT FOR ME!!", 2.4f, null, "D_Groom_8d1ef7b8e5"),
-        };
-
-        public static List<DialogueLine> WeddingCinematic_VillagersForestSearch() => new()
-        {
-            new(DialogueSpeaker.Mother, "Mother",   "BOPHA!! MY DAUGHTER!! WHERE DID THEY GO?!", 2.8f, null, "D_Mother_511fc18475"),
-            new(DialogueSpeaker.Guest,  "Villager", "She jumped from the house and ran straight into the woods — he went after her!", 3.4f, null, "D_Guest_15106ee163"),
-            new(DialogueSpeaker.Guest,  "Villager", "Bring the flashlights!! Spread out into the forest — find them before midnight!", 3.6f, null, "D_Guest_b39423262b"),
-            new(DialogueSpeaker.Mother, "Mother",   "Bopha... please answer me...!", 3.0f, null, "D_Mother_9ea3aa33a9"),
-        };
     }
 }

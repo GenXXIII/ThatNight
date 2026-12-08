@@ -118,6 +118,9 @@ namespace ThatNight.ChapterOne.Cinematic
                 ctx.HideBanner();
                 ctx.ClearSubtitle();
                 ctx.Light.ApplyEveningReception();
+                // Full booming Cambodian Romvong bass & lively reception crowd from frame 0 (never muted!)
+                ctx.Audio.PlayKhmerDiscoEvening(0.76f, instantHit: false, lowPassHz: 22000f);
+                ctx.Audio.PlayCrowdAmbience(0.28f);
 
                 // Upstairs, Bopha & Vanna have now changed out of their heavy morning Chada crown & royal coat!
                 cast.SetCoupleCeremonyAttire(CeremonyAttirePreset.AfternoonRoyal_BurgundyGold);
@@ -361,12 +364,12 @@ namespace ThatNight.ChapterOne.Cinematic
                 // =====================================================================
                 // SHOTS 35A / 35B / 35C — JOYOUS ROMVONG IN FRONT OF BASS -> DOORWAY DREAD!
                 // =====================================================================
-                ctx.Audio.PlayHappyDanceSong(0.42f);
+                ctx.Audio.PlayKhmerDiscoEvening(0.78f, instantHit: false, lowPassHz: 22000f);
                 if (cast.Mother) { cast.Mother.mode = KhmerAnimMode.RomvongDance; cast.Mother.lookWorldPos = DanceCenter + Vector3.up * 1.38f; }
                 if (motherFriend) { motherFriend.mode = KhmerAnimMode.RomvongDance; motherFriend.lookWorldPos = DanceCenter + Vector3.up * 1.38f; }
 
-                // 35A (8.5s): Orbit from South-West to South-East showcasing the 10 dancers & Towering Bass Stacks behind them!
-                yield return ctx.RunShot("S35A_Party_DanceCircleOrbit", 8.5f, (u, dt) =>
+                // 35A (5.4s): Orbit from South-West to South-East showcasing the 10 dancers & Towering Bass Stacks behind them!
+                yield return ctx.RunShot("S35A_Party_DanceCircleOrbit", 5.4f, (u, dt) =>
                 {
                     UpdateDancingCircle(dt, orbitSlowly: true, includeMotherAndFriend: true);
                     float e = CinematicCameraRig.CinemaEase(u, 0.14f);
@@ -376,11 +379,11 @@ namespace ThatNight.ChapterOne.Cinematic
                     cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.005f, rollAmp: 0.10f);
                 });
 
-                // 35B (8.0s): Warm medium close-up on Mother & Auntie Sreymom dancing side by side
+                // 35B (4.6s): Warm medium close-up on Mother & Auntie Sreymom dancing side by side
                 Vector3 m35P0 = new(13.15f, 22.45f, -3.55f);
                 Vector3 m35P1 = new(12.75f, 22.42f, -3.75f);
                 Vector3 m35P2 = new(12.25f, 22.40f, -3.85f);
-                yield return ctx.RunShot("S35B_Party_MotherFriendDance", 8.0f, (u, dt) =>
+                yield return ctx.RunShot("S35B_Party_MotherFriendDance", 4.6f, (u, dt) =>
                 {
                     UpdateDancingCircle(dt, orbitSlowly: true, includeMotherAndFriend: true);
                     if (cast.Mother && motherFriend)
@@ -395,20 +398,21 @@ namespace ThatNight.ChapterOne.Cinematic
                     cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.004f, rollAmp: 0.08f);
                 });
 
-                // 35C (8.5s): Wide festive night marquee -> stilt-house porch light flickers & double doors swing open!
-                Vector3 w35P0 = new(15.60f, 23.05f, -5.85f);
-                Vector3 w35P1 = new(14.85f, 22.92f, -5.00f);
-                Vector3 w35P2 = new(14.00f, 22.80f, -4.15f);
+                // 35C (6.2s): Elevated wide festive night marquee (zero foreground head clipping!) -> porch light flickers & doors creak open!
+                Vector3 w35P0 = new(16.10f, 23.38f, -6.20f);
+                Vector3 w35P1 = new(15.25f, 23.28f, -5.45f);
+                Vector3 w35P2 = new(14.40f, 23.18f, -4.65f);
                 bool doorsOpenedEarly = false;
 
-                yield return ctx.RunShot("S35C_Party_WideFestiveNight", 8.5f, (u, dt) =>
+                yield return ctx.RunShot("S35C_Party_WideFestiveNight", 6.2f, (u, dt) =>
                 {
                     UpdateDancingCircle(dt, orbitSlowly: true, includeMotherAndFriend: true);
-                    if (!doorsOpenedEarly && u > 0.64f)
+                    if (!doorsOpenedEarly && u > 0.56f)
                     {
                         doorsOpenedEarly = true;
-                        ctx.Audio.SetHorrorDrone(0.24f);
-                        ctx.Audio.PlayRumble(0.28f);
+                        ctx.Audio.SetHorrorDrone(0.28f);
+                        ctx.Audio.PlayDoorCreakOpen(0.60f);
+                        ctx.Audio.PlayRumble(0.32f);
                         foreach (var d in entranceDoors)
                             if (d && !d.isOpen) d.Open();
                         cast.SetHouseFrontDoorsOpen(true);
@@ -672,7 +676,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
             }
 
-            ctx.Audio.PlayFootsteps(0.45f);
+            ctx.Audio.PlayWoodStairRun(0.56f);
             yield return ctx.RunDialogueShot("S37B_Horror_BrideGroomRunFromHouse", 11.2f, s37BCues, (u, dt) =>
             {
                 PlaceCoupleBoltingDownAndOut(u);
@@ -737,7 +741,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 cast.Mother.emotion = KhmerEmotion.Terrified;
                 cast.Mother.ResetMotionTracking();
             }
-            ctx.Audio.PlayFootsteps(0.55f);
+            ctx.Audio.PlaySprintDirt(0.56f);
             var s38Cues = new[]
             {
                 new CinematicCue(0.06f, DialogueSpeaker.Mother, "Mother", "BOPHA!! VANNA!! WAIT FOR MOM!! DON'T RUN THAT WAY!!", "S38_MotherRun_01"),
@@ -866,9 +870,11 @@ namespace ThatNight.ChapterOne.Cinematic
 
                 ctx.Light.ApplyMoonlitHorrorForest();
                 ctx.Audio.DuckMusic(0f);
-                ctx.Audio.PlayForestWind(0.34f);
-                ctx.Audio.SetHorrorDrone(0.58f);
-                ctx.Audio.PlayFlashbackPulse(0.30f);
+                ctx.Audio.StopTensionClimb(immediate: false); // Cleanly stops S37B tension climb — ZERO bleed into midnight forest!
+                ctx.Audio.PlayForestWind(0.34f);              // Layers ClearWindOnly + NightInsectsForest!
+                ctx.Audio.SetHorrorDrone(0.54f);
+                ctx.Audio.PlayFlashlightClick(0.46f);
+                ctx.Audio.PlayFlashbackPulse(0.28f);
 
                 cast.ClearAllLookTargets();
                 cast.ClearAllHandHolds();
@@ -978,7 +984,7 @@ namespace ThatNight.ChapterOne.Cinematic
             // SHOT 40A — GROUND-LEVEL VOLUMETRIC FLASHLIGHT JUNGLE SEARCH [11.8s]
             // Clips: S40_MotherSearch_01 (6.03s), S40_VillagerSearch_02 (4.57s)
             // ---------------------------------------------------------------------
-            ctx.Audio.PlayFootsteps(0.32f);
+            ctx.Audio.PlayForestFootsteps(0.42f);
             var s40ACues = new[]
             {
                 new CinematicCue(0.04f, DialogueSpeaker.Mother, "Mother",   "BOPHA!! VANNA!! CAN YOU HEAR MOM?! PLEASE ANSWER ME!!", "S40_MotherSearch_01"),
@@ -999,11 +1005,21 @@ namespace ThatNight.ChapterOne.Cinematic
             }, captureAtU: 0.50f, fadeInDur: 0.35f, fadeOutDur: 0f);
 
             // ---------------------------------------------------------------------
-            // SHOT 40B — VILLAGER KNEELS & FINDS BOPHA'S DROPPED BRIDAL JASMINE ORNAMENT! [7.6s]
-            // Clip: S40_VillagerFind_03 (6.57s)
+            // SHOT 40B — MALE VILLAGER KNEELS & FINDS BOPHA'S DROPPED BRIDAL JASMINE ORNAMENT! [7.6s]
+            // Clip: S40_VillagerFind_03 (6.57s) — Uses searchers[2] (male CoreGuests[1]!) & preserves Mother's dialogueRole!
             // ---------------------------------------------------------------------
             if (droppedOrnamentGo) droppedOrnamentGo.SetActive(true);
-            ForestSearcher finder = searchers.Count > 1 ? searchers[1] : (searchers.Count > 0 ? searchers[0] : default);
+            ForestSearcher finder = default;
+            for (int si = 1; si < searchers.Count; si++)
+            {
+                if (searchers[si].Anim && searchers[si].Anim.isMale)
+                {
+                    finder = searchers[si];
+                    break;
+                }
+            }
+            if (!finder.Anim && searchers.Count > 1) finder = searchers[1];
+
             Vector3 finderKneelPos = clueWorldPos + new Vector3(-0.76f, 0f, -0.36f);
             finderKneelPos.y = SiteLayout.HillHeight(finderKneelPos.x, finderKneelPos.z) + 0.01f;
             Vector3 motherApproachStart = clueWorldPos + new Vector3(2.15f, 0f, -1.65f);
@@ -1013,11 +1029,6 @@ namespace ThatNight.ChapterOne.Cinematic
 
             if (finder.Anim)
             {
-                if (searchers.Count > 0 && searchers[0].Anim && searchers[0].Anim != finder.Anim)
-                {
-                    searchers[0].Anim.dialogueRole = null;
-                    searchers[0].Anim.dialogueName = null;
-                }
                 finder.Anim.dialogueRole = DialogueSpeaker.Guest;
                 finder.Anim.dialogueName = "Villager";
                 finder.Anim.enableFootIK = false;
@@ -1031,17 +1042,31 @@ namespace ThatNight.ChapterOne.Cinematic
             if (finder.Beam)
                 finder.Beam.FocusWorldTarget = clueWorldPos + Vector3.up * 0.03f;
 
-            // Converge 2 nearby villagers slightly behind the discovery spot without stacking spotlights onto the ornament
-            for (int k = 2; k <= 3 && k < searchers.Count; k++)
+            // Ground background searchers cleanly on the jungle floor behind the clearing (zero floating characters behind finder!)
+            int bgPlaced = 0;
+            for (int k = 1; k < searchers.Count; k++)
             {
                 var sv = searchers[k];
-                if (!sv.Anim) continue;
-                Vector3 vp = clueWorldPos + new Vector3(k == 2 ? -1.85f : 1.75f, 0f, 1.95f);
-                vp.y = SiteLayout.HillHeight(vp.x, vp.z) + 0.01f;
-                Vector3 toC = clueWorldPos - vp; toC.y = 0f;
-                sv.Anim.mode = KhmerAnimMode.SearchFlashlight;
-                sv.Anim.transform.SetPositionAndRotation(vp, Quaternion.LookRotation(toC.normalized));
-                if (sv.Beam) sv.Beam.FocusWorldTarget = null;
+                if (!sv.Anim || sv.Anim == finder.Anim) continue;
+                if (bgPlaced < 2)
+                {
+                    Vector3 vp = clueWorldPos + new Vector3(bgPlaced == 0 ? -2.35f : 2.25f, 0f, 2.75f);
+                    vp.y = SiteLayout.HillHeight(vp.x, vp.z) + 0.01f;
+                    Vector3 toC = clueWorldPos - vp; toC.y = 0f;
+                    sv.Anim.enableFootIK = true;
+                    sv.Anim.mode = KhmerAnimMode.IdleWarm;
+                    sv.Anim.emotion = KhmerEmotion.Worried;
+                    sv.Anim.transform.SetPositionAndRotation(vp, Quaternion.LookRotation(toC.normalized));
+                    sv.Anim.SnapPoseImmediate();
+                    if (sv.Beam) sv.Beam.FocusWorldTarget = null;
+                    bgPlaced++;
+                }
+                else
+                {
+                    Vector3 vp = clueWorldPos + new Vector3(-4.5f + bgPlaced * 2.1f, 0f, 5.2f);
+                    vp.y = SiteLayout.HillHeight(vp.x, vp.z) + 0.01f;
+                    sv.Anim.transform.position = vp;
+                }
             }
             if (cast.Mother)
             {
@@ -1089,23 +1114,26 @@ namespace ThatNight.ChapterOne.Cinematic
             }, captureAtU: 0.26f);
 
             // ---------------------------------------------------------------------
-            // SHOT 40C — MOTHER COLLAPSES ON KNEES BESIDE ORNAMENT -> HAUNTED CANOPY CRANE! [8.4s]
-            // Clip: S40_MotherSearch_04 (6.38s) -> Smash to Black -> "THAT NIGHT"
+            // SHOT 40C — MOTHER COLLAPSES ON KNEES IN GRIEF BESIDE ORNAMENT -> HAUNTED CANOPY CRANE! [8.4s]
+            // Clip: S40_MotherSearch_04 (6.38s) — Mother's dialogueRole & full sobbing lip-sync 100% preserved!
             // ---------------------------------------------------------------------
             if (cast.Mother)
             {
+                cast.Mother.dialogueRole = DialogueSpeaker.Mother;
+                cast.Mother.dialogueName = "Mother";
                 cast.Mother.enableFootIK = false;
-                cast.Mother.mode = KhmerAnimMode.KneelSearchInspect;
+                cast.Mother.mode = KhmerAnimMode.ForestCollapseGrief;
                 cast.Mother.emotion = KhmerEmotion.Terrified;
                 Vector3 toClue = clueWorldPos - motherKneelSpot; toClue.y = 0f;
                 cast.Mother.transform.SetPositionAndRotation(motherKneelSpot, Quaternion.LookRotation(toClue.normalized));
-                cast.Mother.holdLeftHandWorldPos = clueWorldPos + new Vector3(0.06f, 0.06f, -0.02f);
+                cast.Mother.holdLeftHandWorldPos = null;
                 cast.Mother.lookWorldPos = clueWorldPos;
                 cast.Mother.SnapPoseImmediate();
             }
             if (motherBeam)
                 motherBeam.FocusWorldTarget = clueWorldPos + new Vector3(-0.5f, 0.15f, 2.2f);
 
+            ctx.Audio.PlayMournfulTroLament(0.78f);
             var s40CCues = new[]
             {
                 new CinematicCue(0.10f, DialogueSpeaker.Mother, "Mother", "Bopha... my sweet child... where did you go...? Please answer me...", "S40_MotherSearch_04"),
@@ -1125,7 +1153,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
                 if (cast.Mother)
                 {
-                    cast.Mother.mode = KhmerAnimMode.KneelSearchInspect;
+                    cast.Mother.mode = KhmerAnimMode.ForestCollapseGrief;
                     cast.Mother.emotion = KhmerEmotion.Terrified;
                     cast.Mother.lookWorldPos = u < 0.45f
                         ? clueWorldPos
@@ -1162,17 +1190,15 @@ namespace ThatNight.ChapterOne.Cinematic
             ctx.SetHardBlack();
             ctx.HideBanner();
             ctx.ClearSubtitle();
-            ctx.Audio.DuckMusic(0f);
-            ctx.Audio.DuckAmbience(0f);
-            ctx.Audio.SetHorrorDrone(0.28f);
-            ctx.Audio.PlayFlashbackPulse(0.34f);
+            ctx.Audio.HardSilenceAll();
+            ctx.Audio.PlayTitleSlamCold(0.95f);
             ctx.Director.SetCinematicLetterbox(false);
-            yield return new WaitForSeconds(1.0f * ctx.DurationScale);
+            yield return new WaitForSeconds(0.95f * ctx.DurationScale);
 
             ctx.Director.SetTitleCard(true);
-            yield return new WaitForSeconds(4.4f * ctx.DurationScale);
+            yield return new WaitForSeconds(4.2f * ctx.DurationScale);
             ctx.Director.SetTitleCard(false);
-            ctx.Audio.SetHorrorDrone(0f);
+            ctx.Audio.HardSilenceAll();
         }
 
         static HingedOpening[] FindHouseEntranceDoors()

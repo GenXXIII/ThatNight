@@ -90,6 +90,9 @@ namespace ThatNight.ChapterOne.Cinematic
                 ctx.HideBanner();
                 ctx.ClearSubtitle();
                 ctx.Light.ApplyEveningReception();
+                // Warm low-pass muffled downstairs Khmer Disco drifting softly up through the timber floorboards!
+                ctx.Audio.PlayKhmerDiscoEvening(0.24f, instantHit: false, lowPassHz: 680f);
+                ctx.Audio.DuckAmbience(0.08f);
 
                 // Couple still wears their royal burgundy-and-gold brocade attire here before Mother invites them to change for Romvong!
                 cast.SetCoupleCeremonyAttire(CeremonyAttirePreset.AfternoonRoyal_BurgundyGold);
@@ -138,14 +141,13 @@ namespace ThatNight.ChapterOne.Cinematic
             });
 
             // =====================================================================
-            // SHOT 26 — INTIMATE STEADICAM BEDROOM 2-SHOT REVEAL [20.2s]
-            // Clips: S26_Groom_01 (7.83s), S26_Bride_02 (6.68s), S26_Groom_03 (3.87s)
+            // SHOT 26 — INTIMATE STEADICAM BEDROOM 2-SHOT REVEAL [15.8s]
+            // Clips: S26_Groom_01 (7.53s), S26_Bride_02 (7.25s)
             // =====================================================================
             var s26Cues = new[]
             {
                 new CinematicCue(0.03f, DialogueSpeaker.Groom, "Vanna", "Finally, a quiet moment alone... Are you exhausted, Bopha? We've been standing since dawn.", "S26_Groom_01"),
-                new CinematicCue(0.44f, DialogueSpeaker.Bride, "Bopha", "A little... but seeing you waiting for me at the archway this morning made me forget every bit of it.", "S26_Bride_02"),
-                new CinematicCue(0.79f, DialogueSpeaker.Groom, "Vanna", "Watching you come down those wooden stairs... I almost forgot how to breathe.", "S26_Groom_03"),
+                new CinematicCue(0.52f, DialogueSpeaker.Bride, "Bopha", "A little... but seeing you waiting for me at the archway this morning made me forget every bit of it.", "S26_Bride_02"),
             };
             Vector3 s26P0 = new(-5.78f, 25.06f, 26.16f);
             Vector3 s26P1 = new(-6.04f, 25.03f, 25.98f);
@@ -153,7 +155,7 @@ namespace ThatNight.ChapterOne.Cinematic
             Vector3 s26LookA = new(-6.18f, 24.76f, 23.92f);
             Vector3 s26LookB = new(-6.32f, 24.74f, 23.84f);
 
-            yield return ctx.RunDialogueShot("S26_Room_CoupleWide", 20.2f, s26Cues, (u, dt) =>
+            yield return ctx.RunDialogueShot("S26_Room_CoupleWide", 15.8f, s26Cues, (u, dt) =>
             {
                 if (cast.Groom)
                 {
@@ -236,50 +238,13 @@ namespace ThatNight.ChapterOne.Cinematic
             cam.SetGrade(horrorBlend: 0f, warmthShift: 0.14f, exposure: 1.03f);
 
             // =====================================================================
-            // SHOT 28 — GROOM ON BRIDAL CANOPY BED: REVERSE OTS PORTRAIT [18.6s]
-            // Clips: S28_Groom_01 (6.89s), S28_Bride_02 (5.88s), S28_Groom_03 (4.16s)
-            // =====================================================================
-            var s28Cues = new[]
-            {
-                new CinematicCue(0.03f, DialogueSpeaker.Groom, "Vanna", "I promised your mother before the ancestors today—I'll protect you with my life, no matter what comes.", "S28_Groom_01"),
-                new CinematicCue(0.42f, DialogueSpeaker.Bride, "Bopha", "You sound way too serious, Vanna... Look at all this heavy gold—I can barely move my shoulders!", "S28_Bride_02"),
-                new CinematicCue(0.76f, DialogueSpeaker.Groom, "Vanna", "Haha, hey—I didn't complain once wearing this heavy silk collar under the afternoon sun!", "S28_Groom_03"),
-            };
-
-            yield return ctx.RunDialogueShot("S28_Room_GroomOnBed", 18.6f, s28Cues, (u, dt) =>
-            {
-                Vector3 bHead = BrideHead();
-                Vector3 gHead = GroomHead();
-                if (cast.Groom)
-                {
-                    cast.Groom.mode = u > 0.75f ? KhmerAnimMode.SeatedLaugh : KhmerAnimMode.SeatedConverse;
-                    cast.Groom.emotion = u < 0.38f ? KhmerEmotion.Reverent : KhmerEmotion.Joyful;
-                    cast.Groom.lookWorldPos = bHead;
-                }
-                if (cast.Bride)
-                {
-                    cast.Bride.mode = KhmerAnimMode.SeatedConverse;
-                    cast.Bride.emotion = KhmerEmotion.Joyful;
-                    cast.Bride.lookWorldPos = gHead;
-                }
-                float e = CinematicCameraRig.CinemaEase(u, 0.16f);
-                Vector3 otsStart = CinematicCameraRig.ComputeOTSPose(gHead, bHead, sideSign: 1f, backFromListener: -1.42f, sideOffset: 0.88f, heightOffset: 0.03f);
-                Vector3 otsEnd   = CinematicCameraRig.ComputeOTSPose(gHead, bHead, sideSign: 1f, backFromListener: -1.66f, sideOffset: 0.68f, heightOffset: 0.01f);
-                Vector3 eye = Vector3.Lerp(otsStart, otsEnd, e);
-                Vector3 look = CinematicCameraRig.OffsetLookForThirds(gHead + Vector3.down * 0.05f, bHead, leadMeters: 0.15f);
-                cam.SetLensTrack(Mathf.Lerp(47f, 55f, e), eye, gHead, focusRange: 1.25f, bokehStrength: 0.48f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f);
-            }, captureAtU: 0.25f);
-
-            // =====================================================================
-            // SHOT 29 — HEART-TO-HEART + AUTHENTIC 3-TAP WOODEN DOOR KNOCK & RACK FOCUS! [17.4s]
-            // Clips: S29_Bride_01 (5.04s), S29_Groom_02 (5.41s), 3-tap knock, S29_Bride_03 (4.06s)
+            // SHOT 29 — VOW & AUTHENTIC 3-TAP WOODEN DOOR KNOCK + RACK FOCUS! [13.5s]
+            // Clips: S28_Groom_01 (7.39s), 3-tap knock, S29_Bride_03 (4.19s)
             // =====================================================================
             var s29Cues = new[]
             {
-                new CinematicCue(0.03f, DialogueSpeaker.Bride, "Bopha", "The whole village came out to bless us today... Everything still feels like a dream.", "S29_Bride_01"),
-                new CinematicCue(0.34f, DialogueSpeaker.Groom, "Vanna", "It isn't a dream anymore, Bopha. Starting tonight, you're truly my wife.", "S29_Groom_02"),
-                new CinematicCue(0.73f, DialogueSpeaker.Bride, "Bopha", "Wait—someone's knocking outside the door. That must be Mom!", "S29_Bride_03"),
+                new CinematicCue(0.03f, DialogueSpeaker.Groom, "Vanna", "I promised your mother before the ancestors today—I'll protect you with my life, no matter what comes.", "S28_Groom_01"),
+                new CinematicCue(0.65f, DialogueSpeaker.Bride, "Bopha", "Wait—someone's knocking outside the door. That must be Mom!", "S29_Bride_03"),
             };
             Vector3 s29P0 = new(-6.26f, 25.05f, 26.08f);
             Vector3 s29P1 = new(-6.08f, 25.04f, 25.98f);
@@ -288,20 +253,20 @@ namespace ThatNight.ChapterOne.Cinematic
             bool knockTriggered = false;
             bool doorTriggered = false;
 
-            yield return ctx.RunDialogueShot("S29_Room_CoupleHeartToHeart", 17.4f, s29Cues, (u, dt) =>
+            yield return ctx.RunDialogueShot("S29_Room_CoupleHeartToHeart", 13.5f, s29Cues, (u, dt) =>
             {
-                if (!knockTriggered && u >= 0.67f)
+                if (!knockTriggered && u >= 0.58f)
                 {
                     knockTriggered = true;
-                    ctx.Audio.PlayWoodenDoorKnock(0.65f);
+                    ctx.Audio.PlayWoodenDoorKnock(0.68f);
                     cam.TriggerImpulse(0.014f, 0.48f, 1.8f);
                 }
-                if (!doorTriggered && u >= 0.85f)
+                if (!doorTriggered && u >= 0.84f)
                 {
                     doorTriggered = true;
                     if (bridalDoor && !bridalDoor.isOpen) bridalDoor.Open();
                 }
-                if (u > 0.68f)
+                if (u > 0.60f)
                 {
                     Vector3 doorLook = DoorThresholdPos + Vector3.up * 1.45f;
                     if (cast.Bride) { cast.Bride.mode = KhmerAnimMode.SeatedConverse; cast.Bride.lookWorldPos = doorLook; }
@@ -334,7 +299,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 cast.Mother.transform.SetPositionAndRotation(MotherEnterPath[1], Quaternion.LookRotation((MotherEnterPath[2] - MotherEnterPath[1]).normalized));
                 cast.Mother.ResetMotionTracking();
             }
-            ctx.Audio.PlayFootsteps(0.22f);
+            ctx.Audio.PlayWoodFootsteps(0.36f);
 
             var s30Cues = new[]
             {
@@ -387,7 +352,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f);
             }, captureAtU: 0.62f);
 
-            // Lock Mother cleanly at her bedroom center conversation spot for S31A & S31B
+            // Lock Mother cleanly at her bedroom center conversation spot for S31B
             if (cast.Mother)
             {
                 Vector3 mp = MotherEnterPath[MotherEnterPath.Length - 1];
@@ -396,47 +361,7 @@ namespace ThatNight.ChapterOne.Cinematic
             }
 
             // =====================================================================
-            // SHOT 31A — INTIMATE MEDIUM PORTRAIT ON MOTHER & VANNA REPLYING [9.8s]
-            // Clips: S31_Mother_01 (4.27s), S31_Groom_02 (4.41s)
-            // =====================================================================
-            var s31ACues = new[]
-            {
-                new CinematicCue(0.04f, DialogueSpeaker.Mother, "Mother", "Look at the two of you... worn out in those heavy wedding silks, aren't you?", "S31_Mother_01"),
-                new CinematicCue(0.51f, DialogueSpeaker.Groom,  "Vanna",  "We're really happy, Mom—just catching our breath together for a moment.", "S31_Groom_02"),
-            };
-            Vector3 s31AP0 = new(-5.20f, 25.04f, 25.42f);
-            Vector3 s31AP1 = new(-5.34f, 25.03f, 25.30f);
-            Vector3 s31AP2 = new(-5.48f, 25.02f, 25.18f);
-
-            yield return ctx.RunDialogueShot("S31A_Room_MotherAndGroomReply", 9.8f, s31ACues, (u, dt) =>
-            {
-                if (cast.Mother)
-                {
-                    cast.Mother.mode = KhmerAnimMode.StandingConverse;
-                    cast.Mother.emotion = KhmerEmotion.Joyful;
-                    cast.Mother.lookWorldPos = u < 0.44f ? BrideHead() : GroomHead();
-                }
-                if (cast.Groom)
-                {
-                    cast.Groom.mode = (u > 0.50f && u < 0.72f) ? KhmerAnimMode.SeatedSampeahGreet : KhmerAnimMode.SeatedConverse;
-                    cast.Groom.emotion = KhmerEmotion.Joyful;
-                    cast.Groom.lookWorldPos = MotherHead();
-                }
-                if (cast.Bride)
-                {
-                    cast.Bride.mode = KhmerAnimMode.SeatedConverse;
-                    cast.Bride.lookWorldPos = MotherHead();
-                }
-
-                float e = CinematicCameraRig.CinemaEase(u, 0.16f);
-                Vector3 eye = CinematicCameraRig.EvaluateBezier(s31AP0, s31AP1, s31AP2, e);
-                Vector3 look = Vector3.Lerp(MotherHead() + Vector3.down * 0.08f, 0.55f * MotherHead() + 0.45f * GroomHead(), Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.42f) / 0.35f)));
-                cam.SetLensTrack(Mathf.Lerp(32f, 35f, e), eye, MotherHead(), focusRange: 2.8f, bokehStrength: 0.30f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f);
-            }, captureAtU: 0.35f);
-
-            // =====================================================================
-            // SHOT 31B — MOTHER INVITES THEM TO CHANGE CLOTHES & DANCE; BOTH PROMISE! [16.4s]
+            // SHOT 31B — MOTHER INVITES THEM TO CHANGE CLOTHES & DANCE; BOTH PROMISE! [15.8s]
             // Clips: S31_Mother_03 (6.89s), S31_Bride_04 (4.54s), S31_Groom_05 (3.23s)
             // =====================================================================
             var s31BCues = new[]
@@ -482,7 +407,7 @@ namespace ThatNight.ChapterOne.Cinematic
             // Clip: S31_Mother_06 (4.32s)
             // =====================================================================
             float exitLen = CinematicCameraRig.MeasureSplineLength(MotherExitPath);
-            ctx.Audio.PlayFootsteps(0.22f);
+            ctx.Audio.PlayWoodFootsteps(0.36f);
             var s31CCues = new[]
             {
                 new CinematicCue(0.05f, DialogueSpeaker.Mother, "Mother", "Don't take too long now—I'll be waiting downstairs with Auntie Sreymom!", "S31_Mother_06"),

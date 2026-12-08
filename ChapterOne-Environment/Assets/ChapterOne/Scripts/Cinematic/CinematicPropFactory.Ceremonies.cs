@@ -78,26 +78,26 @@ namespace ThatNight.ChapterOne.Cinematic
             doorArch.transform.SetParent(root.transform, false);
             doorArch.transform.SetPositionAndRotation(new Vector3(-6.62f, 23.70f, 21.25f), houseRot);
 
-            AddPart(doorArch.transform, "CarvedTeakHeader", new Vector3(0f, 2.38f, 0.04f), new Vector3(1.48f, 0.14f, 0.14f), darkTeak, PrimitiveType.Cube);
-            AddPart(doorArch.transform, "GoldKbachMedallion", new Vector3(0f, 2.38f, 0.10f), new Vector3(0.32f, 0.16f, 0.04f), BrightGold, PrimitiveType.Sphere);
-            AddPart(doorArch.transform, "GoldSilkValanceTop", new Vector3(0f, 2.22f, 0.06f), new Vector3(1.36f, 0.22f, 0.05f), goldDrape, PrimitiveType.Cube);
-            // Tied-back crimson & gold doorway curtains leaving clear 1.1m walk-through into Bridal Room
-            AddPart(doorArch.transform, "DoorCurtainTieLeft",  new Vector3(-0.58f, 1.18f, 0.06f), new Vector3(0.18f, 2.10f, 0.05f), CrimsonSilk, PrimitiveType.Cylinder);
-            AddPart(doorArch.transform, "DoorCurtainTieRight", new Vector3( 0.58f, 1.18f, 0.06f), new Vector3(0.18f, 2.10f, 0.05f), CrimsonSilk, PrimitiveType.Cylinder);
-            AddPart(doorArch.transform, "GoldTieSashL", new Vector3(-0.56f, 1.05f, 0.08f), new Vector3(0.22f, 0.05f, 0.08f), BrightGold, PrimitiveType.Cube);
-            AddPart(doorArch.transform, "GoldTieSashR", new Vector3( 0.56f, 1.05f, 0.08f), new Vector3(0.22f, 0.05f, 0.08f), BrightGold, PrimitiveType.Cube);
+            AddPart(doorArch.transform, "CarvedTeakHeader", new Vector3(0f, 2.38f, 0.04f), new Vector3(1.52f, 0.14f, 0.14f), DarkTeak, PrimitiveType.Cube);
+            AddMeshPart(doorArch.transform, "GoldKbachMedallion", new Vector3(0f, 2.40f, 0.11f), new Vector3(0.92f, 0.72f, 0.92f), BrightGold, KhmerMeshLibrary.SculptedKhmerHairCrescent());
+            AddMeshPart(doorArch.transform, "GoldSilkValanceTop", new Vector3(0f, 2.34f, 0.07f), new Vector3(1.42f, 0.85f, 1.0f), BrocadeGold, KhmerMeshLibrary.SculptedCatenarySilkDrape());
+            // Sculpted pleated tie-back crimson curtains leaving clear 1.1m walk-through into Bridal Room
+            AddPart(doorArch.transform, "DoorCurtainTieLeft",  new Vector3(-0.60f, 1.18f, 0.06f), new Vector3(0.16f, 2.12f, 0.06f), CrimsonSilk, PrimitiveType.Cylinder);
+            AddPart(doorArch.transform, "DoorCurtainTieRight", new Vector3( 0.60f, 1.18f, 0.06f), new Vector3(0.16f, 2.12f, 0.06f), CrimsonSilk, PrimitiveType.Cylinder);
+            AddMeshPart(doorArch.transform, "GoldTieSashL", new Vector3(-0.58f, 1.05f, 0.08f), new Vector3(1.20f, 1.20f, 1.20f), BrightGold, KhmerMeshLibrary.SculptedJasmineGarland());
+            AddMeshPart(doorArch.transform, "GoldTieSashR", new Vector3( 0.58f, 1.05f, 0.08f), new Vector3(1.20f, 1.20f, 1.20f), BrightGold, KhmerMeshLibrary.SculptedJasmineGarland());
 
             // 3. Flower-Strewn Bridal Bed Blessing Petals inside Bedroom 1 (-9.09, 24.32, 24.45)
             var bedDecor = new GameObject("BridalBedFlowerBlessing");
             bedDecor.transform.SetParent(root.transform, false);
             bedDecor.transform.SetPositionAndRotation(new Vector3(-8.85f, 24.34f, 24.40f), houseRot);
-            for (int i = 0; i < 18; i++)
+            for (int i = 0; i < 24; i++)
             {
-                float a = (i / 18f) * Mathf.PI * 2f;
-                // Heart/circle of jasmine & rose petals on the bridal bed coverlet
-                float rx = Mathf.Sin(a) * 0.36f;
-                float rz = Mathf.Cos(a) * 0.28f;
-                AddPart(bedDecor.transform, $"BedPetal_{i}", new Vector3(rx, 0.02f, rz), new Vector3(0.045f, 0.012f, 0.045f), i % 2 == 0 ? CrimsonSilk : Jasmine, PrimitiveType.Sphere);
+                float a = (i / 24f) * Mathf.PI * 2f;
+                float rx = Mathf.Sin(a) * 0.38f;
+                float rz = Mathf.Cos(a) * 0.30f;
+                var bp = AddMeshPart(bedDecor.transform, $"BedPetal_{i}", new Vector3(rx, 0.02f, rz), new Vector3(0.065f, 0.055f, 0.065f), i % 2 == 0 ? CrimsonSilk : Jasmine, KhmerMeshLibrary.SculptedFlowerPetal());
+                bp.localRotation = Quaternion.Euler(86f, i * 28f, 0f);
             }
 
             AllCreated.Add(root);
@@ -105,7 +105,7 @@ namespace ThatNight.ChapterOne.Cinematic
         }
 
         /// <summary>
-        /// Builds an ornate carved golden Cambodian ceremonial chair (កៅអីមាស — Images 1, 5, 7).
+        /// Builds an ornate carved teak-and-gold Cambodian ceremonial chair (កៅអីមាស) using sculpted Angkorian crest &amp; cabriole legs.
         /// </summary>
         public GameObject CreateOrnateGoldenThrone(Transform parent, string name, Vector3 localPos, Quaternion localRot)
         {
@@ -114,21 +114,25 @@ namespace ThatNight.ChapterOne.Cinematic
             ch.transform.localPosition = localPos;
             ch.transform.localRotation = localRot;
 
-            Material cushionMat = MakeMat(new Color(0.96f, 0.90f, 0.74f), 0.42f, 0.08f);
-            AddPart(ch.transform, "SeatFrame",   new Vector3(0f, 0.42f, 0f), new Vector3(0.62f, 0.08f, 0.56f), BrightGold, PrimitiveType.Cube);
-            AddPart(ch.transform, "SeatCushion", new Vector3(0f, 0.47f, 0f), new Vector3(0.56f, 0.06f, 0.50f), cushionMat, PrimitiveType.Cube);
-            // 4 cabriole golden legs
+            // Carved dark-teak inner frame gilded with brushed gold trim + plush Fabric035 ivory-brocade cushion
+            AddPart(ch.transform, "SeatFrameTeak",  new Vector3(0f, 0.415f, 0f), new Vector3(0.62f, 0.075f, 0.56f), DarkTeak, PrimitiveType.Cube);
+            AddPart(ch.transform, "SeatGoldMolding",new Vector3(0f, 0.452f, 0f), new Vector3(0.64f, 0.020f, 0.58f), Gold, PrimitiveType.Cube);
+            AddPart(ch.transform, "SeatCushion",    new Vector3(0f, 0.482f, 0f), new Vector3(0.55f, 0.062f, 0.49f), VelvetIvory, PrimitiveType.Cube);
+
+            // 4 sculpted lathe-turned Khmer cabriole legs
             float[] lx = { -0.26f, 0.26f, -0.26f, 0.26f };
             float[] lz = { -0.23f, -0.23f, 0.23f, 0.23f };
             for (int i = 0; i < 4; i++)
-                AddPart(ch.transform, $"GoldLeg_{i}", new Vector3(lx[i], 0.21f, lz[i]), new Vector3(0.06f, 0.21f, 0.06f), Gold, PrimitiveType.Cylinder);
+                AddMeshPart(ch.transform, $"CabrioleLeg_{i}", new Vector3(lx[i], 0f, lz[i]), new Vector3(1.05f, 0.96f, 1.05f), Gold, KhmerMeshLibrary.SculptedCabrioleLeg());
 
-            // Tall carved golden backrest with Angkorian crest (Image 7!)
-            AddPart(ch.transform, "BackFrame",   new Vector3(0f, 0.92f, -0.25f), new Vector3(0.60f, 0.92f, 0.06f), BrightGold, PrimitiveType.Cube);
-            AddPart(ch.transform, "BackCushion", new Vector3(0f, 0.90f, -0.22f), new Vector3(0.48f, 0.74f, 0.05f), cushionMat, PrimitiveType.Cube);
-            AddPart(ch.transform, "CrownCrest",  new Vector3(0f, 1.42f, -0.25f), new Vector3(0.36f, 0.18f, 0.07f), BrightGold, PrimitiveType.Sphere);
-            AddPart(ch.transform, "ArmrestL",    new Vector3(-0.29f, 0.64f, -0.02f), new Vector3(0.06f, 0.05f, 0.46f), BrightGold, PrimitiveType.Cube);
-            AddPart(ch.transform, "ArmrestR",    new Vector3( 0.29f, 0.64f, -0.02f), new Vector3(0.06f, 0.05f, 0.46f), BrightGold, PrimitiveType.Cube);
+            // Sculpted Angkorian Kbach arched backrest + upholstered silk insert
+            AddMeshPart(ch.transform, "SculptedBackFrame", new Vector3(0f, 0.44f, -0.255f), Vector3.one, BrightGold, KhmerMeshLibrary.SculptedKhmerThroneBack());
+            AddMeshPart(ch.transform, "SculptedBackCushion", new Vector3(0f, 0.48f, -0.228f), new Vector3(0.80f, 0.78f, 0.65f), VelvetIvory, KhmerMeshLibrary.SculptedKhmerThroneBack());
+            // Carved armrests with upright balusters
+            AddPart(ch.transform, "ArmrestL",  new Vector3(-0.295f, 0.65f, -0.01f), new Vector3(0.055f, 0.042f, 0.48f), Gold, PrimitiveType.Cube);
+            AddPart(ch.transform, "ArmrestR",  new Vector3( 0.295f, 0.65f, -0.01f), new Vector3(0.055f, 0.042f, 0.48f), Gold, PrimitiveType.Cube);
+            AddMeshPart(ch.transform, "ArmPostL", new Vector3(-0.295f, 0.44f, 0.20f), new Vector3(0.62f, 0.48f, 0.62f), DarkTeak, KhmerMeshLibrary.SculptedCabrioleLeg());
+            AddMeshPart(ch.transform, "ArmPostR", new Vector3( 0.295f, 0.44f, 0.20f), new Vector3(0.62f, 0.48f, 0.62f), DarkTeak, KhmerMeshLibrary.SculptedCabrioleLeg());
             return ch;
         }
 
@@ -143,18 +147,18 @@ namespace ThatNight.ChapterOne.Cinematic
             bs.transform.localScale = Vector3.one * scale;
 
             AddMeshPart(bs.transform, "GoldPedestalPhan", new Vector3(0f, 0.22f, 0f), new Vector3(1.35f, 1.45f, 1.35f), BrightGold, KhmerMeshLibrary.SculptedJerngPeanBowl());
-            // Pink & crimson floral tiers (Image 7!)
-            AddPart(bs.transform, "CrimsonFloralTier", new Vector3(0f, 0.34f, 0f), new Vector3(0.42f, 0.09f, 0.42f), CrimsonSilk, PrimitiveType.Cylinder);
-            AddPart(bs.transform, "PinkLotusTier1",    new Vector3(0f, 0.43f, 0f), new Vector3(0.37f, 0.07f, 0.37f), LotusPink, PrimitiveType.Cylinder);
-            AddPart(bs.transform, "JasmineTier2",      new Vector3(0f, 0.50f, 0f), new Vector3(0.32f, 0.05f, 0.32f), Jasmine, PrimitiveType.Cylinder);
-            // Lush green banana-leaf cone spire
+            // Layered floral garland rings (sculpted rippled torus garlands instead of flat cylinders!)
+            AddMeshPart(bs.transform, "CrimsonFloralGarland", new Vector3(0f, 0.34f, 0f), new Vector3(3.10f, 3.40f, 3.10f), CrimsonSilk, KhmerMeshLibrary.SculptedJasmineGarland());
+            AddMeshPart(bs.transform, "PinkLotusGarland",     new Vector3(0f, 0.43f, 0f), new Vector3(2.65f, 3.00f, 2.65f), LotusPink, KhmerMeshLibrary.SculptedJasmineGarland());
+            AddMeshPart(bs.transform, "JasmineGarlandRing",   new Vector3(0f, 0.50f, 0f), new Vector3(2.25f, 2.60f, 2.25f), Jasmine, KhmerMeshLibrary.SculptedJasmineGarland());
+            // Lush folded green banana-leaf cone spire + sculpted golden Angkorian lotus finial
             AddMeshPart(bs.transform, "BananaLeafCone", new Vector3(0f, 0.52f, 0f), new Vector3(1.45f, 1.65f, 1.45f), BananaLeaf, KhmerMeshLibrary.SculptedBaiseySpire());
-            AddPart(bs.transform, "GoldTopFinial", new Vector3(0f, 0.96f, 0f), new Vector3(0.065f, 0.095f, 0.065f), BrightGold, PrimitiveType.Capsule);
+            AddMeshPart(bs.transform, "GoldTopFinial", new Vector3(0f, 0.90f, 0f), new Vector3(0.45f, 0.52f, 0.45f), BrightGold, KhmerMeshLibrary.SculptedLotusPeanLid());
             return bs;
         }
 
         /// <summary>
-        /// Builds a carved golden cabriole-leg low ceremonial table (តុមាស — Image 5!).
+        /// Builds a carved teak-and-gold cabriole-leg low ceremonial table with brocade runner.
         /// </summary>
         public GameObject CreateCarvedGoldenLowTable(Transform parent, string name, Vector3 localPos)
         {
@@ -162,12 +166,14 @@ namespace ThatNight.ChapterOne.Cinematic
             tb.transform.SetParent(parent, false);
             tb.transform.localPosition = localPos;
 
-            AddPart(tb.transform, "GoldTableTop",   new Vector3(0f, 0.48f, 0f), new Vector3(1.68f, 0.06f, 0.74f), BrightGold, PrimitiveType.Cube);
-            AddPart(tb.transform, "CarvedApron",    new Vector3(0f, 0.41f, 0f), new Vector3(1.58f, 0.10f, 0.66f), Gold, PrimitiveType.Cube);
-            float[] lx = { -0.76f, 0.76f, -0.76f, 0.76f };
-            float[] lz = { -0.30f, -0.30f, 0.30f, 0.30f };
+            AddPart(tb.transform, "TeakTableTop",    new Vector3(0f, 0.48f, 0f),  new Vector3(1.68f, 0.055f, 0.74f), DarkTeak, PrimitiveType.Cube);
+            AddPart(tb.transform, "GoldBevelTrim",   new Vector3(0f, 0.482f, 0f), new Vector3(1.71f, 0.025f, 0.77f), Gold, PrimitiveType.Cube);
+            AddPart(tb.transform, "BrocadeRunner",   new Vector3(0f, 0.512f, 0f), new Vector3(1.46f, 0.010f, 0.54f), BrocadeGold, PrimitiveType.Cube);
+            AddPart(tb.transform, "CarvedApron",     new Vector3(0f, 0.415f, 0f), new Vector3(1.56f, 0.090f, 0.64f), DarkTeak, PrimitiveType.Cube);
+            float[] lx = { -0.74f, 0.74f, -0.74f, 0.74f };
+            float[] lz = { -0.29f, -0.29f, 0.29f, 0.29f };
             for (int i = 0; i < 4; i++)
-                AddPart(tb.transform, $"CabrioleLeg_{i}", new Vector3(lx[i], 0.22f, lz[i]), new Vector3(0.08f, 0.22f, 0.08f), BrightGold, PrimitiveType.Cylinder);
+                AddMeshPart(tb.transform, $"CabrioleLeg_{i}", new Vector3(lx[i], 0f, lz[i]), new Vector3(1.22f, 1.04f, 1.22f), Gold, KhmerMeshLibrary.SculptedCabrioleLeg());
             return tb;
         }
 
@@ -196,12 +202,12 @@ namespace ThatNight.ChapterOne.Cinematic
             AddPart(table.transform, "GoldRingSlot1", new Vector3(-0.026f, 0.575f, 0.04f), new Vector3(0.024f, 0.024f, 0.008f), BrightGold, PrimitiveType.Sphere);
             AddPart(table.transform, "GoldRingSlot2", new Vector3( 0.026f, 0.575f, 0.04f), new Vector3(0.024f, 0.024f, 0.008f), BrightGold, PrimitiveType.Sphere);
 
-            // Fruit counting trays on table & floor display
+            // Fruit counting trays on table & floor display (multi-fruit clusters instead of giant spheres!)
             float[] tx = { -0.60f, -0.32f, 0.32f, 0.60f };
             for (int i = 0; i < tx.Length; i++)
             {
-                AddMeshPart(table.transform, $"TablePean_{i}", new Vector3(tx[i], 0.58f, 0f), new Vector3(0.65f, 0.65f, 0.65f), BrightGold, KhmerMeshLibrary.SculptedJerngPeanBowl());
-                AddPart(table.transform, $"TableFruit_{i}", new Vector3(tx[i], 0.66f, 0f), new Vector3(0.18f, 0.12f, 0.18f), i % 2 == 0 ? FruitOrange : FruitRed, PrimitiveType.Sphere);
+                AddMeshPart(table.transform, $"TablePean_{i}", new Vector3(tx[i], 0.60f, 0f), new Vector3(0.68f, 0.68f, 0.68f), BrightGold, KhmerMeshLibrary.SculptedJerngPeanBowl());
+                AddMeshPart(table.transform, $"TableFruit_{i}", new Vector3(tx[i], 0.625f, 0f), new Vector3(0.95f, 0.92f, 0.95f), i % 2 == 0 ? FruitOrange : FruitRed, KhmerMeshLibrary.SculptedFruitCluster());
             }
 
             // 8 Counted Procession Trays arranged neatly in 2 rows on the woven mat for elders to inspect & count!
@@ -209,8 +215,8 @@ namespace ThatNight.ChapterOne.Cinematic
             {
                 float fx = -1.05f + (r % 4) * 0.70f;
                 float fz = 1.30f + (r / 4) * 0.46f;
-                AddMeshPart(root.transform, $"CountedTray_{r}", new Vector3(fx, 0.09f, fz), new Vector3(0.75f, 0.75f, 0.75f), BrightGold, KhmerMeshLibrary.SculptedOfferingTray());
-                AddPart(root.transform, $"CountedFruit_{r}", new Vector3(fx, 0.16f, fz), new Vector3(0.20f, 0.13f, 0.20f), r % 3 == 0 ? CrimsonSilk : (r % 2 == 0 ? FruitOrange : FruitRed), PrimitiveType.Sphere);
+                AddMeshPart(root.transform, $"CountedTray_{r}", new Vector3(fx, 0.09f, fz), new Vector3(0.78f, 0.78f, 0.78f), BrightGold, KhmerMeshLibrary.SculptedOfferingTray());
+                AddMeshPart(root.transform, $"CountedFruit_{r}", new Vector3(fx, 0.105f, fz), new Vector3(1.12f, 1.05f, 1.12f), r % 3 == 0 ? Marigold : (r % 2 == 0 ? FruitOrange : FruitRed), KhmerMeshLibrary.SculptedFruitCluster());
             }
 
             // 4 Grand Multi-Tier Bai Sei across foreground (Image 7 iconic framing!)
@@ -399,24 +405,28 @@ namespace ThatNight.ChapterOne.Cinematic
             root.transform.SetPositionAndRotation(stageCenter, Quaternion.Euler(0f, 180f, 0f));
 
             var table = CreateCarvedGoldenLowTable(root.transform, "GaatSahCarvedGoldTable", new Vector3(0f, 0f, 0.96f));
-            // Twin green Bai Sei & fruit trays on left & right ends of the golden table (exact Image 5!)
-            CreateGrandMultiTierBaiSei(table.transform, "LeftTableBaiSei",  new Vector3(-0.62f, 0.48f, 0f), 0.58f);
-            CreateGrandMultiTierBaiSei(table.transform, "RightTableBaiSei", new Vector3( 0.62f, 0.48f, 0f), 0.58f);
-            AddPart(table.transform, "FruitPileL", new Vector3(-0.62f, 0.56f, 0.14f), new Vector3(0.24f, 0.12f, 0.18f), FruitOrange, PrimitiveType.Sphere);
-            AddPart(table.transform, "FruitPileR", new Vector3( 0.62f, 0.56f, 0.14f), new Vector3(0.24f, 0.12f, 0.18f), FruitRed, PrimitiveType.Sphere);
+            // Twin green Bai Sei & sculpted fruit pyramids on left & right ends of the golden table
+            CreateGrandMultiTierBaiSei(table.transform, "LeftTableBaiSei",  new Vector3(-0.62f, 0.51f, 0f), 0.58f);
+            CreateGrandMultiTierBaiSei(table.transform, "RightTableBaiSei", new Vector3( 0.62f, 0.51f, 0f), 0.58f);
+            AddMeshPart(table.transform, "FruitPileL", new Vector3(-0.62f, 0.52f, 0.16f), new Vector3(0.95f, 0.90f, 0.95f), FruitOrange, KhmerMeshLibrary.SculptedFruitCluster());
+            AddMeshPart(table.transform, "FruitPileR", new Vector3( 0.62f, 0.52f, 0.16f), new Vector3(0.95f, 0.90f, 0.95f), FruitRed, KhmerMeshLibrary.SculptedFruitCluster());
 
-            // 4 Golden Covered Ceremonial Vessels (ពានមាសគ្រប — Image 5!) across center of table
+            // 4 Golden Covered Ceremonial Vessels (ពានមាសគ្រប) with sculpted Angkorian lotus spire lids!
             float[] px = { -0.32f, -0.11f, 0.11f, 0.32f };
             for (int i = 0; i < px.Length; i++)
             {
-                AddMeshPart(table.transform, $"GoldPean_{i}", new Vector3(px[i], 0.58f, 0f), new Vector3(0.58f, 0.68f, 0.58f), BrightGold, KhmerMeshLibrary.SculptedJerngPeanBowl());
-                AddPart(table.transform, $"PeanSpireLid_{i}", new Vector3(px[i], 0.72f, 0f), new Vector3(0.11f, 0.14f, 0.11f), BrightGold, PrimitiveType.Capsule);
+                AddMeshPart(table.transform, $"GoldPean_{i}", new Vector3(px[i], 0.60f, 0f), new Vector3(0.58f, 0.68f, 0.58f), BrightGold, KhmerMeshLibrary.SculptedJerngPeanBowl());
+                AddMeshPart(table.transform, $"PeanSpireLid_{i}", new Vector3(px[i], 0.63f, 0f), new Vector3(0.92f, 0.95f, 0.92f), BrightGold, KhmerMeshLibrary.SculptedLotusPeanLid());
             }
-            // Flanking golden floral urns at front corners of table (Image 5!)
-            AddMeshPart(root.transform, "FrontUrnL", new Vector3(-1.12f, 0.16f, 1.15f), new Vector3(0.95f, 0.95f, 0.95f), Gold, KhmerMeshLibrary.SculptedJerngPeanBowl());
-            AddPart(root.transform, "FrontFlowersL", new Vector3(-1.12f, 0.34f, 1.15f), new Vector3(0.38f, 0.26f, 0.38f), LotusPink, PrimitiveType.Sphere);
-            AddMeshPart(root.transform, "FrontUrnR", new Vector3( 1.12f, 0.16f, 1.15f), new Vector3(0.95f, 0.95f, 0.95f), Gold, KhmerMeshLibrary.SculptedJerngPeanBowl());
-            AddPart(root.transform, "FrontFlowersR", new Vector3( 1.12f, 0.34f, 1.15f), new Vector3(0.38f, 0.26f, 0.38f), LotusPink, PrimitiveType.Sphere);
+            // Flanking golden floral urns with layered lotus garland blooms (replaces solid pink balls!)
+            foreach (float side in new[] { -1.12f, 1.12f })
+            {
+                string tag = side < 0 ? "L" : "R";
+                AddMeshPart(root.transform, $"FrontUrn{tag}", new Vector3(side, 0.16f, 1.15f), new Vector3(0.95f, 0.95f, 0.95f), Gold, KhmerMeshLibrary.SculptedJerngPeanBowl());
+                AddMeshPart(root.transform, $"FrontGarlandA{tag}", new Vector3(side, 0.25f, 1.15f), new Vector3(2.45f, 2.35f, 2.45f), LotusPink, KhmerMeshLibrary.SculptedJasmineGarland());
+                AddMeshPart(root.transform, $"FrontGarlandB{tag}", new Vector3(side, 0.33f, 1.15f), new Vector3(1.85f, 2.10f, 1.85f), Jasmine, KhmerMeshLibrary.SculptedJasmineGarland());
+                AddMeshPart(root.transform, $"FrontTopBloom{tag}", new Vector3(side, 0.37f, 1.15f), new Vector3(1.10f, 1.10f, 1.10f), Marigold, KhmerMeshLibrary.SculptedFruitCluster());
+            }
 
             AllCreated.Add(root);
             return root;
@@ -434,15 +444,13 @@ namespace ThatNight.ChapterOne.Cinematic
             Material hardwood = MakeMat(new Color(0.34f, 0.18f, 0.09f), 0.42f, 0.02f);
             Material ivoryBlossom = MakeMat(new Color(0.99f, 0.96f, 0.84f), 0.28f, 0.02f);
 
-            // 1. Carved Cambodian Wooden Mortar (ត្បាល់បុកល័ក្ដ) with deep crimson lac inside
+            // 1. Carved Cambodian Wooden Mortar (ត្បាល់បុកល័ក្ដ) using sculpted waisted lathe mesh & CarvedTeak PBR!
             var mortar = new GameObject("WoodenLacMortar");
             mortar.transform.SetParent(root.transform, false);
             mortar.transform.localPosition = new Vector3(-0.42f, 0f, 0.46f);
-            AddPart(mortar.transform, "MortarBase",  new Vector3(0f, 0.06f, 0f), new Vector3(0.28f, 0.06f, 0.28f), hardwood, PrimitiveType.Cylinder);
-            AddPart(mortar.transform, "MortarWaist", new Vector3(0f, 0.18f, 0f), new Vector3(0.18f, 0.12f, 0.18f), hardwood, PrimitiveType.Cylinder);
-            AddPart(mortar.transform, "MortarBowl",  new Vector3(0f, 0.32f, 0f), new Vector3(0.30f, 0.12f, 0.30f), hardwood, PrimitiveType.Cylinder);
-            AddPart(mortar.transform, "RedLacDye",   new Vector3(0f, 0.43f, 0f), new Vector3(0.22f, 0.02f, 0.22f), CrimsonSilk, PrimitiveType.Cylinder);
-            AddPart(mortar.transform, "GoldRibbon",  new Vector3(0f, 0.20f, 0f), new Vector3(0.20f, 0.025f, 0.20f), BrightGold, PrimitiveType.Cylinder);
+            AddMeshPart(mortar.transform, "SculptedMortarBody", Vector3.zero, Vector3.one, DarkTeak, KhmerMeshLibrary.SculptedCarvedMortar());
+            AddPart(mortar.transform, "RedLacDye",  new Vector3(0f, 0.355f, 0f), new Vector3(0.22f, 0.02f, 0.22f), CrimsonSilk, PrimitiveType.Cylinder);
+            AddMeshPart(mortar.transform, "GoldWaistRibbon", new Vector3(0f, 0.17f, 0f), new Vector3(1.48f, 1.35f, 1.48f), BrightGold, KhmerMeshLibrary.SculptedJasmineGarland());
 
             if (pestleHolderRoot)
             {
@@ -528,30 +536,58 @@ namespace ThatNight.ChapterOne.Cinematic
         }
     }
 
-    /// <summary>Soft translucent rising incense / Popil candle smoke wisps.</summary>
+    /// <summary>Soft feathered billboard incense / Popil / cauldron smoke wisps (replaces solid sphere blobs).</summary>
     public sealed class CeremonialSmokeDrift : MonoBehaviour
     {
+        static Texture2D cachedSmokeTex;
         Transform[] puffs;
         float[] phases;
         Material smokeMat;
         float speed;
+        float riseHeight = 0.95f;
+        float maxScale = 0.24f;
 
-        public void Init(int count, Vector3 driftInwardDir, float riseSpeed)
+        static Texture2D GetSoftSmokeTexture()
+        {
+            if (cachedSmokeTex) return cachedSmokeTex;
+            const int sz = 64;
+            cachedSmokeTex = new Texture2D(sz, sz, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[sz * sz];
+            for (int y = 0; y < sz; y++)
+            {
+                for (int x = 0; x < sz; x++)
+                {
+                    float dx = (x / (float)(sz - 1)) * 2f - 1f;
+                    float dy = (y / (float)(sz - 1)) * 2f - 1f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float wisp = 0.85f + 0.15f * Mathf.Sin(dx * 5.2f + dy * 3.8f);
+                    float a = Mathf.Pow(Mathf.Clamp01(1f - r), 2.15f) * wisp;
+                    px[y * sz + x] = new Color(0.95f, 0.93f, 0.90f, a);
+                }
+            }
+            cachedSmokeTex.SetPixels(px);
+            cachedSmokeTex.Apply(false, true);
+            return cachedSmokeTex;
+        }
+
+        public void Init(int count, Vector3 driftInwardDir, float riseSpeed, float height = 0.95f, float puffSize = 0.24f, float alpha = 0.20f)
         {
             speed = riseSpeed;
+            riseHeight = height;
+            maxScale = puffSize;
             puffs = new Transform[count];
             phases = new float[count];
             Shader sh = Shader.Find("Legacy Shaders/Particles/Alpha Blended")
                      ?? Shader.Find("Particles/Standard Unlit")
                      ?? Shader.Find("Sprites/Default");
-            smokeMat = new Material(sh);
-            Color sc = new(0.92f, 0.90f, 0.86f, 0.12f);
+            smokeMat = new Material(sh) { mainTexture = GetSoftSmokeTexture() };
+            Color sc = new(0.94f, 0.92f, 0.88f, alpha);
             if (smokeMat.HasProperty("_TintColor")) smokeMat.SetColor("_TintColor", sc);
             if (smokeMat.HasProperty("_Color")) smokeMat.SetColor("_Color", sc);
 
             for (int i = 0; i < count; i++)
             {
-                var q = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 q.name = $"SmokeWisp_{i}";
                 q.transform.SetParent(transform, false);
                 var col = q.GetComponent<Collider>();
@@ -574,15 +610,18 @@ namespace ThatNight.ChapterOne.Cinematic
         {
             if (puffs == null) return;
             float t = Time.time;
+            Camera cam = Camera.main;
+            Quaternion camRot = cam ? cam.transform.rotation : Quaternion.identity;
             for (int i = 0; i < puffs.Length; i++)
             {
                 if (!puffs[i]) continue;
                 float u = Mathf.Repeat(phases[i] + t * speed, 1f);
-                float swirlX = Mathf.Sin(t * 1.4f + u * 5.2f + i) * 0.08f * u;
-                float swirlZ = Mathf.Cos(t * 1.2f + u * 4.7f + i) * 0.08f * u;
-                puffs[i].localPosition = new Vector3(swirlX, u * 0.88f, swirlZ);
-                float sz = Mathf.Lerp(0.025f, 0.14f, u) * Mathf.Sin(u * Mathf.PI);
-                puffs[i].localScale = new Vector3(sz, sz * 0.8f, sz);
+                float swirlX = Mathf.Sin(t * 1.3f + u * 4.8f + i) * 0.10f * u;
+                float swirlZ = Mathf.Cos(t * 1.1f + u * 4.2f + i) * 0.10f * u;
+                puffs[i].localPosition = new Vector3(swirlX, u * riseHeight, swirlZ);
+                puffs[i].rotation = camRot * Quaternion.Euler(0f, 0f, i * 37f + u * 40f);
+                float sz = Mathf.Lerp(maxScale * 0.25f, maxScale, u) * Mathf.Sin(u * Mathf.PI);
+                puffs[i].localScale = new Vector3(sz, sz, sz);
             }
         }
     }

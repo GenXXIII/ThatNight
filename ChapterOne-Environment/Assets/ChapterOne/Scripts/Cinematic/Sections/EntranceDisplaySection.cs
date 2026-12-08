@@ -74,16 +74,12 @@ namespace ThatNight.ChapterOne.Cinematic
             }
 
             // =====================================================================
-            // EXACT 4.0-SECOND PURE BLACK SCREEN HOLD BEFORE EVENING RECEPTION
+            // EXPLOSIVE POST-SILENCE REVEAL: IMMEDIATE SETUP BEHIND BLACK -> BEAT-1 KHMER DISCO DROP!
+            // (The 1.80s complete black silence hold already completed cleanly at the end of Sampeah!)
             // =====================================================================
-            ctx.Audio.DuckMusic(0f);
-            ctx.Audio.DuckAmbience(0f);
-            yield return ctx.BlackBeat(2.4f, () =>
+            yield return ctx.BlackBeat(0.05f, () =>
             {
-                ctx.SetBanner(
-                    "កម្មវិធីពេលល្ងាច",
-                    "ពិធីទទួលភ្ញៀវកិត្តិយស",
-                    "កូនកំលោះកូនក្រមុំឈរសំពះស្វាគមន៍ភ្ញៀវកិត្តិយស និងញាតិមិត្តជិតឆ្ងាយចូលរួមពិសាភោជនាហារពេលល្ងាច។");
+                ctx.HideBanner();
                 ctx.Light.ApplyEveningReception();
                 cast.SetCoupleCeremonyAttire(CeremonyAttirePreset.AfternoonRoyal_BurgundyGold);
 
@@ -306,17 +302,38 @@ namespace ThatNight.ChapterOne.Cinematic
             }
 
             // =====================================================================
+            // SHOT 21 — EXPLOSIVE POST-SILENCE FRONT ENTRANCE REVEAL + KHMER DISCO DROP!
+            // Instant smash-cut out of 1.80s dead black silence straight onto Beat 1 of Khmer Disco!
+            // =====================================================================
+            ctx.Audio.PlayKhmerDiscoEvening(0.92f, instantHit: true, lowPassHz: 22000f);
+            ctx.Audio.PlayCrowdAmbience(0.32f);
+            Vector3 refP0 = new(0.45f, SiteLayout.HillElevation + 1.82f, -21.95f);
+            Vector3 refP1 = new(0.28f, SiteLayout.HillElevation + 1.80f, -19.65f);
+            Vector3 refP2 = new(0.10f, SiteLayout.HillElevation + 1.78f, -17.35f);
+            Vector3 refLookA = new(0.20f, SiteLayout.HillElevation + 2.35f, -4.50f);
+            Vector3 refLookB = new(0.15f, SiteLayout.HillElevation + 2.15f,  2.50f);
+
+            yield return ctx.RunShot("S21_Evening_HouseWeddingReferenceHero", 5.8f, (u, dt) =>
+            {
+                TickEntranceGuests(dt, lockCoupleGlance: false);
+                float e = CinematicCameraRig.CinemaEase(u, 0.16f);
+                Vector3 eye = CinematicCameraRig.EvaluateBezier(refP0, refP1, refP2, e);
+                Vector3 look = Vector3.Lerp(refLookA, refLookB, e);
+                cam.SetLensTrack(Mathf.Lerp(26f, 29f, e), eye, look, focusRange: 14.0f, bokehStrength: 0.10f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f);
+            }, fadeInDur: 0f, fadeOutDur: 0f);
+
+            // =====================================================================
             // SHOT 22 — EVENING SYNCED HUMAN SOMPEAH GREETING (BRIDE & GROOM <-> EVERY GUEST)
             // Elevated cleanly above passing guests so zero guest clips the right/left frame edge!
             // =====================================================================
-            ctx.SetBanner("", "Evening Reception", "");
-            Vector3 dP0 = new(0.00f, SiteLayout.HillElevation + 1.92f, -17.10f);
-            Vector3 dP1 = new(0.00f, SiteLayout.HillElevation + 1.88f, -16.15f);
-            Vector3 dP2 = new(0.00f, SiteLayout.HillElevation + 1.85f, -15.30f);
+            Vector3 dP0 = new(0.00f, SiteLayout.HillElevation + 1.92f, -16.85f);
+            Vector3 dP1 = new(0.00f, SiteLayout.HillElevation + 1.88f, -16.05f);
+            Vector3 dP2 = new(0.00f, SiteLayout.HillElevation + 1.85f, -15.25f);
             Vector3 dLookA = new(0.00f, SiteLayout.HillElevation + 1.32f, -11.90f);
             Vector3 dLookB = new(0.00f, SiteLayout.HillElevation + 1.30f, -11.20f);
 
-            yield return ctx.RunShot("S22_Evening_SyncedSompeah", 4.8f, (u, dt) =>
+            yield return ctx.RunShot("S22_Evening_SyncedSompeah", 4.6f, (u, dt) =>
             {
                 TickEntranceGuests(dt, lockCoupleGlance: false);
                 float e = CinematicCameraRig.CinemaEase(u, 0.18f);
@@ -324,7 +341,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 Vector3 look = Vector3.Lerp(dLookA, dLookB, e);
                 cam.SetLensTrack(Mathf.Lerp(31f, 34f, e), eye, look, focusRange: 6.5f, bokehStrength: 0.16f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.004f, rollAmp: 0.07f);
-            }, fadeInDur: 0.65f, fadeOutDur: 0f);
+            }, fadeInDur: 0f, fadeOutDur: 0f);
 
             // =====================================================================
             // SHOT 23 — CAMERA TO BRIDE: WARM SMILE & GLANCE ACROSS TO GROOM!
@@ -401,53 +418,15 @@ namespace ThatNight.ChapterOne.Cinematic
             }, fadeInDur: 0f, fadeOutDur: 0f);
 
             // =====================================================================
-            // FRONT-OF-ENTRANCE CAMERA 1 — SYMMETRICAL LOW CENTER PUSH INTO GLOWING ARCHWAY
-            // =====================================================================
-            Vector3 f1P0 = new(0.00f, SiteLayout.HillElevation + 1.54f, -19.40f);
-            Vector3 f1P1 = new(0.00f, SiteLayout.HillElevation + 1.58f, -17.90f);
-            Vector3 f1P2 = new(0.00f, SiteLayout.HillElevation + 1.62f, -16.45f);
-            Vector3 f1LookA = new(0.00f, SiteLayout.HillElevation + 1.75f, -13.20f);
-            Vector3 f1LookB = new(0.00f, SiteLayout.HillElevation + 1.52f, -12.00f);
-
-            yield return ctx.RunShot("S25A_EntranceFront_CenterPush", 3.6f, (u, dt) =>
-            {
-                TickEntranceGuests(dt, lockCoupleGlance: false);
-                float e = CinematicCameraRig.CinemaEase(u, 0.18f);
-                Vector3 eye = CinematicCameraRig.EvaluateBezier(f1P0, f1P1, f1P2, e);
-                Vector3 look = Vector3.Lerp(f1LookA, f1LookB, e);
-                cam.SetLensTrack(Mathf.Lerp(29f, 32f, e), eye, look, focusRange: 8.5f, bokehStrength: 0.12f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f);
-            }, fadeInDur: 0f, fadeOutDur: 0f);
-
-            // =====================================================================
-            // FRONT-OF-ENTRANCE CAMERA 2 — WIDE EXTERIOR SWEEP ACROSS GLOWING MARQUEE FACADE
-            // =====================================================================
-            Vector3 f2P0 = new(-4.20f, SiteLayout.HillElevation + 2.35f, -20.10f);
-            Vector3 f2P1 = new( 0.00f, SiteLayout.HillElevation + 2.45f, -20.60f);
-            Vector3 f2P2 = new( 4.20f, SiteLayout.HillElevation + 2.35f, -19.80f);
-            Vector3 f2LookA = new(-0.20f, SiteLayout.HillElevation + 1.68f, -13.60f);
-            Vector3 f2LookB = new( 0.20f, SiteLayout.HillElevation + 1.68f, -13.20f);
-
-            yield return ctx.RunShot("S25B_EntranceFront_WideArc", 3.6f, (u, dt) =>
-            {
-                TickEntranceGuests(dt, lockCoupleGlance: false);
-                float e = CinematicCameraRig.CinemaEase(u, 0.18f);
-                Vector3 eye = CinematicCameraRig.EvaluateBezier(f2P0, f2P1, f2P2, e);
-                Vector3 look = Vector3.Lerp(f2LookA, f2LookB, e);
-                cam.SetLensTrack(28f, eye, look, focusRange: 11.0f, bokehStrength: 0.10f);
-                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f);
-            }, fadeInDur: 0f, fadeOutDur: 0f);
-
-            // =====================================================================
-            // FRONT-OF-ENTRANCE CAMERA 3 — RISING HERO CRANE PULLBACK ABOVE GLOWING ENTRANCE
+            // RISING HERO CRANE PULLBACK ABOVE GLOWING BAMBOO GATE, MARQUEE & STILT HOUSE
             // =====================================================================
             Vector3 f3P0 = new( 0.65f, SiteLayout.HillElevation + 2.45f, -17.90f);
-            Vector3 f3P1 = new( 0.05f, SiteLayout.HillElevation + 4.35f, -20.60f);
-            Vector3 f3P2 = new(-0.55f, SiteLayout.HillElevation + 6.40f, -23.40f);
+            Vector3 f3P1 = new( 0.05f, SiteLayout.HillElevation + 4.45f, -20.80f);
+            Vector3 f3P2 = new(-0.55f, SiteLayout.HillElevation + 6.60f, -23.60f);
             Vector3 f3LookA = new(0.00f, SiteLayout.HillElevation + 1.65f, -13.20f);
-            Vector3 f3LookB = new(0.00f, SiteLayout.HillElevation + 2.20f, -10.50f);
+            Vector3 f3LookB = new(0.00f, SiteLayout.HillElevation + 2.35f,  -8.50f);
 
-            yield return ctx.RunShot("S25C_EntranceFront_HeroCrane", 4.6f, (u, dt) =>
+            yield return ctx.RunShot("S25C_EntranceFront_HeroCrane", 4.4f, (u, dt) =>
             {
                 TickEntranceGuests(dt, lockCoupleGlance: false);
                 float e = CinematicCameraRig.CinemaEase(u, 0.20f);
@@ -455,17 +434,17 @@ namespace ThatNight.ChapterOne.Cinematic
                 Vector3 look = Vector3.Lerp(f3LookA, f3LookB, e);
                 cam.SetLensTrack(28f, eye, look, focusRange: 14.0f, bokehStrength: 0.08f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f);
-            }, fadeInDur: 0f, fadeOutDur: 0.72f);
+            }, fadeInDur: 0f, fadeOutDur: 0.65f);
 
             foreach (var lt in eveningLanternLights)
                 if (lt) lt.SetActive(false);
 
-            // Transition smoothly in pure black directly into Act V (Bridal Bedroom Conversation)!
+            // Transition smoothly in pure black directly into Bridal Bedroom (keep soft muted distant party music!)
             ctx.SetHardBlack();
             ctx.HideBanner();
-            ctx.Audio.DuckMusic(0.10f);
-            ctx.Audio.DuckAmbience(0.06f);
-            yield return new WaitForSeconds(0.55f * ctx.DurationScale);
+            ctx.Audio.DuckMusic(0.14f);
+            ctx.Audio.DuckAmbience(0.08f);
+            yield return new WaitForSeconds(0.42f * ctx.DurationScale);
         }
     }
 }

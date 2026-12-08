@@ -465,6 +465,356 @@ namespace ThatNight.ChapterOne
         });
 
         // =========================================================================
+        // 3. REMASTERED SCULPTED CEREMONIAL FURNITURE, FRUIT, CLOTH & FOLIAGE MESHES
+        // =========================================================================
+
+        /// <summary>Ornate carved Angkorian Khmer throne backrest with Kbach lotus-flame arch crest (replaces flat yellow cube).</summary>
+        public static Mesh SculptedKhmerThroneBack() => GetOrBuild("Khmer_ThroneBack", () =>
+        {
+            var mesh = new Mesh();
+            const int cols = 18;
+            const int rows = 14;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            const float halfThick = 0.032f;
+
+            for (int side = 0; side < 2; side++)
+            {
+                int baseIdx = verts.Count;
+                float zOff = side == 0 ? halfThick : -halfThick;
+                for (int r = 0; r <= rows; r++)
+                {
+                    float v = r / (float)rows;
+                    for (int c = 0; c <= cols; c++)
+                    {
+                        float u = c / (float)cols;
+                        float cx = (u - 0.5f) * 2f; // -1..1
+                        // Tapered Angkorian arch silhouette: graceful wing curves flaring gently then rising to pointed Kbach lotus crest
+                        float archH = 0.94f + (1f - cx * cx) * 0.14f + Mathf.Exp(-cx * cx * 14f) * 0.16f;
+                        float wCurve = 0.295f * (1f + Mathf.Sin(v * Mathf.PI) * 0.07f - Mathf.Pow(Mathf.Max(0f, v - 0.72f) / 0.28f, 1.5f) * 0.20f);
+                        float x = cx * wCurve;
+                        float y = v * archH;
+                        // Subtle ergonomic lumbar curve + carved side border relief
+                        float edgeRelief = (Mathf.Abs(cx) > 0.78f || v > 0.84f) ? 0.012f : 0f;
+                        float z = zOff + Mathf.Sin(v * Mathf.PI) * -0.026f + (side == 0 ? edgeRelief : -edgeRelief);
+                        verts.Add(new Vector3(x, y, z));
+                        uvs.Add(new Vector2(u, v));
+                    }
+                }
+                for (int r = 0; r < rows; r++)
+                {
+                    for (int c = 0; c < cols; c++)
+                    {
+                        int a = baseIdx + r * (cols + 1) + c, b = a + 1, d = a + (cols + 1), e = d + 1;
+                        if (side == 0) { tris.Add(a); tris.Add(d); tris.Add(b); tris.Add(b); tris.Add(d); tris.Add(e); }
+                        else           { tris.Add(a); tris.Add(b); tris.Add(d); tris.Add(b); tris.Add(e); tris.Add(d); }
+                    }
+                }
+            }
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            return mesh;
+        });
+
+        /// <summary>Lathe-turned carved Khmer cabriole/lotus furniture leg (height 0..0.44m).</summary>
+        public static Mesh SculptedCabrioleLeg() => GetOrBuild("Khmer_CabrioleLeg", () =>
+        {
+            Vector2[] profile =
+            {
+                new(0.000f, 0.000f),
+                new(0.024f, 0.004f),
+                new(0.032f, 0.025f), // Carved lotus foot
+                new(0.018f, 0.055f),
+                new(0.021f, 0.145f), // Slender tapered lower shaft
+                new(0.034f, 0.235f), // Lotus ring collar
+                new(0.024f, 0.275f),
+                new(0.038f, 0.355f), // Upper knee swell
+                new(0.035f, 0.425f),
+                new(0.000f, 0.440f),
+            };
+            return BuildLathe(profile, segs: 16, fluteAmp: 0.05f, fluteFreq: 8);
+        });
+
+        /// <summary>Softly pleated silk bolster cushion (aligned along X-axis, length 0.50m, radius 0.125m) for Chong Dai.</summary>
+        public static Mesh SculptedBolsterCushion() => GetOrBuild("Khmer_BolsterCushion", () =>
+        {
+            // Build along Y then rotate into X so it rests horizontally like an authentic Khmer bolster pillow
+            Vector2[] profile =
+            {
+                new(0.000f, -0.255f),
+                new(0.038f, -0.250f), // Gathered tassel button
+                new(0.095f, -0.232f),
+                new(0.126f, -0.195f),
+                new(0.132f, -0.095f), // Soft stuffed center swell
+                new(0.128f,  0.000f), // Gentle wrist indentation in center
+                new(0.132f,  0.095f),
+                new(0.126f,  0.195f),
+                new(0.095f,  0.232f),
+                new(0.038f,  0.250f),
+                new(0.000f,  0.255f),
+            };
+            var m = BuildLathe(profile, segs: 24, fluteAmp: 0.032f, fluteFreq: 12);
+            var verts = m.vertices;
+            Quaternion rot = Quaternion.Euler(0f, 0f, 90f);
+            for (int i = 0; i < verts.Length; i++)
+            {
+                Vector3 v = rot * verts[i];
+                v.y *= 0.90f; // Natural gravity flatten where it rests on the tray!
+                verts[i] = v;
+            }
+            m.vertices = verts;
+            return m;
+        });
+
+        /// <summary>Ornate tiered Khmer Krob Pean golden spire lid (replaces crude yellow pill capsules).</summary>
+        public static Mesh SculptedLotusPeanLid() => GetOrBuild("Khmer_LotusPeanLid", () =>
+        {
+            Vector2[] profile =
+            {
+                new(0.115f, 0.000f),
+                new(0.118f, 0.018f),
+                new(0.092f, 0.052f),
+                new(0.098f, 0.068f),
+                new(0.064f, 0.115f),
+                new(0.042f, 0.165f),
+                new(0.022f, 0.215f),
+                new(0.010f, 0.258f),
+                new(0.000f, 0.290f),
+            };
+            return BuildLathe(profile, segs: 20, fluteAmp: 0.06f, fluteFreq: 10);
+        });
+
+        /// <summary>Carved Cambodian waisted wooden mortar (ត្បាល់បុកល័ក្ដ) with hollow bowl (replaces 3 stacked cylinders).</summary>
+        public static Mesh SculptedCarvedMortar() => GetOrBuild("Khmer_CarvedMortar", () =>
+        {
+            Vector2[] profile =
+            {
+                new(0.000f, 0.000f),
+                new(0.145f, 0.000f),
+                new(0.140f, 0.045f),
+                new(0.092f, 0.135f), // Carved waist
+                new(0.088f, 0.185f),
+                new(0.142f, 0.295f),
+                new(0.168f, 0.385f), // Flared timber rim
+                new(0.162f, 0.425f),
+                new(0.132f, 0.425f),
+                new(0.112f, 0.340f), // Deep interior mortar cavity
+                new(0.000f, 0.315f),
+            };
+            return BuildLathe(profile, segs: 24, fluteAmp: 0.02f, fluteFreq: 12);
+        });
+
+        /// <summary>Multi-fruit organic Cambodian offering pyramid (7 plump mangoes/dragonfruits/oranges stacked cleanly, never 1 giant ball).</summary>
+        public static Mesh SculptedFruitCluster() => GetOrBuild("Khmer_FruitCluster", () =>
+        {
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            void AddFruit(Vector3 center, Vector3 radii)
+            {
+                const int segs = 10, rings = 7;
+                int bIdx = verts.Count;
+                for (int r = 0; r <= rings; r++)
+                {
+                    float v = r / (float)rings;
+                    float phi = v * Mathf.PI;
+                    float sp = Mathf.Sin(phi), cp = Mathf.Cos(phi);
+                    for (int s = 0; s <= segs; s++)
+                    {
+                        float u = s / (float)segs;
+                        float th = u * Mathf.PI * 2f;
+                        verts.Add(center + new Vector3(Mathf.Cos(th) * sp * radii.x, cp * radii.y, Mathf.Sin(th) * sp * radii.z));
+                        uvs.Add(new Vector2(u, v));
+                    }
+                }
+                for (int r = 0; r < rings; r++)
+                {
+                    for (int s = 0; s < segs; s++)
+                    {
+                        int a = bIdx + r * (segs + 1) + s, b = a + 1, c = a + (segs + 1), d = c + 1;
+                        tris.Add(a); tris.Add(b); tris.Add(c);
+                        tris.Add(b); tris.Add(d); tris.Add(c);
+                    }
+                }
+            }
+
+            // 5 base fruits in a ring + 2 stacked top fruits
+            for (int i = 0; i < 5; i++)
+            {
+                float a = (i / 5f) * Mathf.PI * 2f + 0.3f;
+                AddFruit(new Vector3(Mathf.Cos(a) * 0.062f, 0.042f, Mathf.Sin(a) * 0.062f), new Vector3(0.048f, 0.043f, 0.046f));
+            }
+            AddFruit(new Vector3(-0.020f, 0.095f,  0.012f), new Vector3(0.046f, 0.044f, 0.046f));
+            AddFruit(new Vector3( 0.024f, 0.098f, -0.015f), new Vector3(0.044f, 0.046f, 0.044f));
+
+            var mesh = new Mesh();
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            return mesh;
+        });
+
+        /// <summary>Organic draped wavy silk ribbon resting on uneven forest soil (replaces flat wooden planks in S40B).</summary>
+        public static Mesh SculptedDrapedRibbonOnGround() => GetOrBuild("Khmer_DrapedRibbonOnGround", () =>
+        {
+            var mesh = new Mesh();
+            const int segs = 22;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            const float halfW = 0.044f;
+
+            for (int side = 0; side < 2; side++)
+            {
+                int bIdx = verts.Count;
+                float yBias = side == 0 ? 0.002f : -0.001f;
+                for (int i = 0; i <= segs; i++)
+                {
+                    float t = i / (float)segs;
+                    float x = Mathf.Lerp(0.04f, -0.44f, t);
+                    float z = Mathf.Sin(t * Mathf.PI * 1.85f) * 0.095f + t * 0.24f;
+                    float rippleY = 0.012f + Mathf.Abs(Mathf.Sin(t * Mathf.PI * 4.5f)) * 0.014f * (1f - t * 0.35f) + yBias;
+                    float w = halfW * (1f - Mathf.Pow(t, 2.2f) * 0.42f);
+                    Vector3 tan = new Vector3(-0.48f, 0f, Mathf.Cos(t * Mathf.PI * 1.85f) * 0.55f + 0.24f).normalized;
+                    Vector3 perp = new Vector3(-tan.z, 0f, tan.x);
+                    verts.Add(new Vector3(x, rippleY, z) - perp * w);
+                    verts.Add(new Vector3(x, rippleY + 0.005f * Mathf.Sin(t * 9f), z) + perp * w);
+                    uvs.Add(new Vector2(0f, t * 2.4f));
+                    uvs.Add(new Vector2(1f, t * 2.4f));
+                }
+                for (int i = 0; i < segs; i++)
+                {
+                    int a = bIdx + i * 2, b = a + 1, c = a + 2, d = a + 3;
+                    if (side == 0) { tris.Add(a); tris.Add(c); tris.Add(b); tris.Add(b); tris.Add(c); tris.Add(d); }
+                    else           { tris.Add(a); tris.Add(b); tris.Add(c); tris.Add(b); tris.Add(d); tris.Add(c); }
+                }
+            }
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            return mesh;
+        });
+
+        /// <summary>Recessed concave parabolic loudspeaker woofer cone + rolled surround + phase dust dome (facing +Z).</summary>
+        public static Mesh SculptedConcaveWoofer() => GetOrBuild("Khmer_ConcaveWoofer", () =>
+        {
+            // Lathe around Y then rotate +90 around X so cone faces +Z
+            Vector2[] profile =
+            {
+                new(0.220f,  0.000f), // Outer mounting gasket
+                new(0.212f,  0.014f), // Rolled rubber surround crest
+                new(0.188f,  0.002f), // Surround inner lip
+                new(0.130f, -0.030f), // Paper cone slope
+                new(0.068f, -0.056f), // Deep cone throat
+                new(0.055f, -0.044f), // Dust cap rise
+                new(0.032f, -0.028f),
+                new(0.000f, -0.022f), // Dust cap apex
+            };
+            var m = BuildLathe(profile, segs: 24, fluteAmp: 0.006f, fluteFreq: 16);
+            var verts = m.vertices;
+            Quaternion rot = Quaternion.Euler(90f, 0f, 0f);
+            for (int i = 0; i < verts.Length; i++) verts[i] = rot * verts[i];
+            m.vertices = verts;
+            return m;
+        });
+
+        /// <summary>Pleated catenary silk swag drape (width 1.0m across X, hanging downward along -Y) for gates & doorways.</summary>
+        public static Mesh SculptedCatenarySilkDrape() => GetOrBuild("Khmer_CatenarySilkDrape", () =>
+        {
+            var mesh = new Mesh();
+            const int cols = 20, rows = 8;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            for (int side = 0; side < 2; side++)
+            {
+                int bIdx = verts.Count;
+                float zBias = side == 0 ? 0.004f : -0.004f;
+                for (int r = 0; r <= rows; r++)
+                {
+                    float v = r / (float)rows;
+                    for (int c = 0; c <= cols; c++)
+                    {
+                        float u = c / (float)cols;
+                        float x = (u - 0.5f) * 1.0f;
+                        float sag = Mathf.Sin(u * Mathf.PI);
+                        float y = -v * (0.14f + 0.34f * sag) - sag * 0.14f;
+                        float pleatZ = Mathf.Sin(v * Mathf.PI * 5f + sag * 2.2f) * 0.028f * sag + zBias;
+                        verts.Add(new Vector3(x, y, pleatZ));
+                        uvs.Add(new Vector2(u * 2f, v));
+                    }
+                }
+                for (int r = 0; r < rows; r++)
+                {
+                    for (int c = 0; c < cols; c++)
+                    {
+                        int a = bIdx + r * (cols + 1) + c, b = a + 1, d = a + (cols + 1), e = d + 1;
+                        if (side == 0) { tris.Add(a); tris.Add(b); tris.Add(d); tris.Add(b); tris.Add(e); tris.Add(d); }
+                        else           { tris.Add(a); tris.Add(d); tris.Add(b); tris.Add(b); tris.Add(d); tris.Add(e); }
+                    }
+                }
+            }
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            return mesh;
+        });
+
+        /// <summary>Graceful arched tropical banana/coconut palm frond (extends +Z 1.9m with arched droop and V-rib).</summary>
+        public static Mesh SculptedPalmFrond() => GetOrBuild("Khmer_PalmFrond", () =>
+        {
+            var mesh = new Mesh();
+            const int segs = 12;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            for (int side = 0; side < 2; side++)
+            {
+                int bIdx = verts.Count;
+                float yOff = side == 0 ? 0.003f : -0.003f;
+                for (int i = 0; i <= segs; i++)
+                {
+                    float t = i / (float)segs;
+                    float z = t * 1.85f;
+                    float archY = Mathf.Sin(t * Mathf.PI * 0.78f) * 0.48f - t * t * 0.56f + yOff;
+                    float halfW = Mathf.Sin(Mathf.Pow(t, 0.72f) * Mathf.PI) * 0.32f;
+                    float droop = halfW * 0.24f;
+                    verts.Add(new Vector3(-halfW, archY - droop, z));
+                    verts.Add(new Vector3(0f,     archY + 0.025f, z));
+                    verts.Add(new Vector3( halfW, archY - droop, z));
+                    uvs.Add(new Vector2(0f, t));
+                    uvs.Add(new Vector2(0.5f, t));
+                    uvs.Add(new Vector2(1f, t));
+                }
+                for (int i = 0; i < segs; i++)
+                {
+                    int r0 = bIdx + i * 3, r1 = r0 + 3;
+                    if (side == 0)
+                    {
+                        tris.Add(r0); tris.Add(r1); tris.Add(r0 + 1);
+                        tris.Add(r0 + 1); tris.Add(r1); tris.Add(r1 + 1);
+                        tris.Add(r0 + 1); tris.Add(r1 + 1); tris.Add(r0 + 2);
+                        tris.Add(r0 + 2); tris.Add(r1 + 1); tris.Add(r1 + 2);
+                    }
+                    else
+                    {
+                        tris.Add(r0); tris.Add(r0 + 1); tris.Add(r1);
+                        tris.Add(r0 + 1); tris.Add(r1 + 1); tris.Add(r1);
+                        tris.Add(r0 + 1); tris.Add(r0 + 2); tris.Add(r1 + 1);
+                        tris.Add(r0 + 2); tris.Add(r1 + 2); tris.Add(r1 + 1);
+                    }
+                }
+            }
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            return mesh;
+        });
+
+        // =========================================================================
         // CORE PROCEDURAL MESH GENERATORS
         // =========================================================================
 

@@ -18,17 +18,29 @@ Shader "ThatNight/VillageGround" {
   sampler2D _MainTex,_BumpMap,_GrassTex,_GrassBump;
   fixed4 _Color;half _TileScale;
   // Vertex channels: local shade, vegetation, moisture, foot/vehicle wear.
-  struct Input {float3 worldPos;fixed4 color:COLOR;};
+  struct Input {
+   float3 worldPos;
+   float3 worldNormal;
+   fixed4 color : COLOR;
+   INTERNAL_DATA
+  };
   void surf(Input IN,inout SurfaceOutputStandard o) {
-   float2 uv=IN.worldPos.xz*_TileScale;
-   fixed3 soil=tex2D(_MainTex,uv).rgb;
-   fixed3 broad=tex2D(_MainTex,uv*.137+float2(.23,.61)).rgb;
-   half detail=dot(broad,half3(.299,.587,.114));
-   soil*=lerp(.78,1.16,detail);
-   soil=lerp(soil,dot(soil,half3(.299,.587,.114)).xxx,.22)*_Color.rgb;
-   fixed3 grass=tex2D(_GrassTex,uv*.83).rgb*half3(.46,.56,.34);
-   half blend=saturate(IN.color.g+(detail-.5)*.22);
-   fixed3 albedo=lerp(soil,grass,blend);
+   float3 wn = abs(WorldNormalVector(IN, float3(0,0,1)));
+   float slope = saturate(1.0 - wn.y);
+   float2 uv = IN.worldPos.xz * _TileScale;
+   float2 uvSlope = (wn.x > wn.z ? IN.worldPos.zy : IN.worldPos.xy) * (_TileScale * 0.72);
+   fixed3 soilFlat = tex2D(_MainTex, uv).rgb;
+   fixed3 soilSide = tex2D(_MainTex, uvSlope).rgb * half3(0.86, 0.80, 0.72);
+   fixed3 soil = lerp(soilFlat, soilSide, smoothstep(0.18, 0.55, slope));
+   fixed3 broad = tex2D(_MainTex, uv * .137 + float2(.23, .61)).rgb;
+   half detail = dot(broad, half3(.299, .587, .114));
+   soil *= lerp(.76, 1.18, detail);
+   soil = lerp(soil, dot(soil, half3(.299, .587, .114)).xxx, .20) * _Color.rgb;
+   fixed3 grassFlat = tex2D(_GrassTex, uv * .83).rgb * half3(.44, .55, .32);
+   fixed3 grassSide = tex2D(_GrassTex, uvSlope * .95).rgb * half3(.38, .48, .28);
+   fixed3 grass = lerp(grassFlat, grassSide, smoothstep(0.22, 0.60, slope));
+   half blend = saturate(IN.color.g + (detail - .5) * .22);
+   fixed3 albedo = lerp(soil, grass, blend);
 
    // Rich dark damp forest floor (wet humus, mossy patches, dark leaf litter) outside compound —
    // masked by IN.color.g so painted red-brown dirt roads (G=0) stay true soil with soft grassy shoulders all the way down the hill!

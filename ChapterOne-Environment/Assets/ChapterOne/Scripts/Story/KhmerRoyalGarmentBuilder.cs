@@ -353,6 +353,7 @@ namespace ThatNight.ChapterOne
             int bSpine  = GetBone(boneMap, "Bip01 Spine");
             int bSpine1 = GetBone(boneMap, "Bip01 Spine1");
             int bSpine2 = GetBone(boneMap, "Bip01 Spine2");
+            int bNeck   = GetBone(boneMap, "Bip01 Neck");
             int bLClav  = GetBone(boneMap, "Bip01 L Clavicle");
             int bRThigh = GetBone(boneMap, "Bip01 R Thigh");
 
@@ -613,6 +614,7 @@ namespace ThatNight.ChapterOne
             int bSpine  = GetBone(boneMap, "Bip01 Spine");
             int bSpine1 = GetBone(boneMap, "Bip01 Spine1");
             int bSpine2 = GetBone(boneMap, "Bip01 Spine2");
+            int bNeck   = GetBone(boneMap, "Bip01 Neck");
             int bLClav  = GetBone(boneMap, "Bip01 L Clavicle");
             int bRClav  = GetBone(boneMap, "Bip01 R Clavicle");
             int bLUpper = GetBone(boneMap, "Bip01 L UpperArm");
@@ -712,33 +714,36 @@ namespace ThatNight.ChapterOne
                 AttachSkinnedMesh(GarmentTagPrefix + (isRoyalGroom ? "GroomChongKben" : "SubGroomTrousers"), baseSmr, verts, uvs, tris, weights, pantsMat);
             }
 
-            // --- B. CRISP 3D STANDING MANDARIN COLLAR (AV THOM) FOR GROOM, SUB-GROOM & ACHAR (SKIP ON WESTERN SUIT) ---
+            // --- B. TAILORED 3D MANDARIN COLLAR (AV THOM) WITH SILK TEXTURE & SMOOTH NECK-SPINE SKINNING ---
             if (style != KhmerCharacterStyle.ElderSuitUncle)
             {
                 Color collarCol = isRoyalGroom
-                    ? new Color(0.95f, 0.84f, 0.52f)
-                    : (style == KhmerCharacterStyle.AcharMaster ? new Color(0.97f, 0.96f, 0.94f) : new Color(0.90f, 0.86f, 0.74f));
-                Material collarMat = MakeSilkPbrMat(null, collarCol, gloss: 0.42f, metal: isRoyalGroom ? 0.20f : 0.04f, tempMats);
-                Vector3 neckRef = BoneRestModelPos(GetBone(boneMap, "Bip01 Neck"));
-                const int cRows = 5, cSegs = 24;
+                    ? new Color(0.94f, 0.84f, 0.56f)
+                    : (style == KhmerCharacterStyle.AcharMaster ? new Color(0.95f, 0.94f, 0.91f) : new Color(0.88f, 0.84f, 0.72f));
+                Texture2D colTex = isRoyalGroom ? Resources.Load<Texture2D>("Characters/Groom_RoyalRobe") : Resources.Load<Texture2D>("RemasterPBR/Fabric035_Color");
+                Texture2D colNorm = isRoyalGroom ? Resources.Load<Texture2D>("Characters/Groom_RoyalRobe_Normal") : Resources.Load<Texture2D>("RemasterPBR/Fabric035_Normal");
+                Material collarMat = MakeSilkPbrMat(colTex, collarCol, gloss: 0.36f, metal: isRoyalGroom ? 0.16f : 0.04f, tempMats, colNorm, bumpScale: 0.55f);
+                Vector3 neckRef = BoneRestModelPos(bNeck);
+                const int cRows = 6, cSegs = 24;
                 var cPts = new Vector3[cRows + 1, cSegs + 1];
                 var cBw  = new BoneWeight[cRows + 1, cSegs + 1];
                 for (int r = 0; r <= cRows; r++)
                 {
-                    float t = r / (float)cRows;
-                    float y = Mathf.Lerp(neckRef.y + 0.038f, neckRef.y - 0.032f, t);
-                    float rx = Mathf.Lerp(0.073f, 0.090f, t);
-                    float rz = Mathf.Lerp(0.077f, 0.090f, t);
+                    float t = r / (float)cRows; // 0 = upper collar rim, 1 = collar base meeting shoulders
+                    float y = Mathf.Lerp(neckRef.y + 0.028f, neckRef.y - 0.036f, t);
+                    float rx = Mathf.Lerp(0.070f, 0.094f, t);
+                    float rz = Mathf.Lerp(0.074f, 0.094f, t);
+                    float neckW = Mathf.Lerp(0.58f, 0.08f, t);
                     for (int s = 0; s <= cSegs; s++)
                     {
                         float a = (s / (float)cSegs) * Mathf.PI * 2f;
                         cPts[r, s] = new Vector3(Mathf.Cos(a) * rx, y, neckRef.z + Mathf.Sin(a) * rz);
-                        cBw[r, s] = MakeWeight1(bSpine2);
+                        cBw[r, s] = bNeck >= 0 ? MakeWeight2(bNeck, neckW, bSpine2, 1f - neckW) : MakeWeight1(bSpine2);
                     }
                 }
                 var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>(); var weights = new List<BoneWeight>();
-                AddGridToLists(verts, uvs, tris, weights, cPts, cBw, cRows, cSegs, 1f, 0.4f, flipWinding: false, mToSmr, uMin: 0.25f, uMax: 0.75f);
-                AddOffsetBackGridToLists(verts, uvs, tris, weights, cPts, cBw, 0, cRows, cSegs, -0.004f, 1f, 0.4f, mToSmr, flipWinding: false, uMin: 0.25f, uMax: 0.75f);
+                AddGridToLists(verts, uvs, tris, weights, cPts, cBw, cRows, cSegs, 1f, 0.35f, flipWinding: false, mToSmr, uMin: 0.25f, uMax: 0.75f);
+                AddOffsetBackGridToLists(verts, uvs, tris, weights, cPts, cBw, 0, cRows, cSegs, -0.004f, 1f, 0.35f, mToSmr, flipWinding: false, uMin: 0.25f, uMax: 0.75f);
                 AttachSkinnedMesh(GarmentTagPrefix + "MandarinCollar", baseSmr, verts, uvs, tris, weights, collarMat);
             }
 
@@ -1456,6 +1461,7 @@ namespace ThatNight.ChapterOne
             int bSpine  = GetBone(boneMap, "Bip01 Spine");
             int bSpine1 = GetBone(boneMap, "Bip01 Spine1");
             int bSpine2 = GetBone(boneMap, "Bip01 Spine2");
+            int bNeck   = GetBone(boneMap, "Bip01 Neck");
             int bLClav  = GetBone(boneMap, "Bip01 L Clavicle");
             int bLThigh = GetBone(boneMap, "Bip01 L Thigh");
             int bRThigh = GetBone(boneMap, "Bip01 R Thigh");

@@ -15,24 +15,59 @@ namespace ThatNight.ChapterOne.Cinematic
 
         public readonly Material Gold, BrightGold, AntiqueGold, ObsidianStone, JadeAccent;
         public readonly Material Silver, BananaLeaf, Jasmine, Marigold, LotusPink, CrimsonSilk;
-        public readonly Material FruitOrange, FruitRed, Porcelain;
+        public readonly Material FruitOrange, FruitRed, Porcelain, DarkTeak, BrocadeGold, VelvetIvory;
+
+        readonly Texture2D texMetalColor, texMetalNorm, texFabricColor, texFabricNorm;
+        readonly Texture2D texWoodColor, texWoodNorm, texCarvedTeak, texSbaiLace, texSbaiNorm, texFlashCookie;
 
         public CinematicPropFactory()
         {
-            Gold          = MakeMat(new Color(0.92f, 0.74f, 0.22f), 0.82f, 0.78f);
-            BrightGold    = MakeMat(new Color(0.98f, 0.84f, 0.30f), 0.88f, 0.85f);
-            AntiqueGold   = MakeMat(new Color(0.68f, 0.52f, 0.18f), 0.76f, 0.88f);
-            ObsidianStone = MakeMat(new Color(0.05f, 0.08f, 0.09f), 0.92f, 0.25f);
-            JadeAccent    = MakeMat(new Color(0.10f, 0.32f, 0.28f), 0.78f, 0.18f);
-            Silver        = MakeMat(new Color(0.84f, 0.86f, 0.90f), 0.86f, 0.85f);
-            BananaLeaf    = MakeMat(new Color(0.18f, 0.48f, 0.20f), 0.22f, 0.0f);
-            Jasmine       = MakeMat(new Color(0.98f, 0.97f, 0.92f), 0.18f, 0.0f);
-            Marigold      = MakeMat(new Color(0.98f, 0.72f, 0.12f), 0.25f, 0.0f);
-            LotusPink     = MakeMat(new Color(0.94f, 0.56f, 0.68f), 0.28f, 0.0f);
-            CrimsonSilk   = MakeMat(new Color(0.76f, 0.14f, 0.18f), 0.45f, 0.10f);
-            FruitOrange   = MakeMat(new Color(0.88f, 0.42f, 0.14f), 0.35f, 0.0f);
-            FruitRed      = MakeMat(new Color(0.76f, 0.18f, 0.18f), 0.38f, 0.0f);
-            Porcelain     = MakeMat(new Color(0.96f, 0.96f, 0.94f), 0.82f, 0.05f);
+            texMetalColor  = Resources.Load<Texture2D>("RemasterPBR/Metal033_Color");
+            texMetalNorm   = Resources.Load<Texture2D>("RemasterPBR/Metal033_Normal");
+            texFabricColor = Resources.Load<Texture2D>("RemasterPBR/Fabric035_Color");
+            texFabricNorm  = Resources.Load<Texture2D>("RemasterPBR/Fabric035_Normal");
+            texWoodColor   = Resources.Load<Texture2D>("RemasterPBR/Wood066_Color");
+            texWoodNorm    = Resources.Load<Texture2D>("RemasterPBR/Wood066_Normal");
+            texCarvedTeak  = Resources.Load<Texture2D>("RemasterPBR/CarvedTeak");
+            texSbaiLace    = Resources.Load<Texture2D>("Characters/Bride_RoyalSbaiLace");
+            texSbaiNorm    = Resources.Load<Texture2D>("Characters/Bride_RoyalSbaiLace_Normal");
+            texFlashCookie = Resources.Load<Texture2D>("RemasterPBR/FlashlightMistCookie");
+
+            Gold          = MakeTexturedMat(new Color(0.88f, 0.70f, 0.24f), 0.72f, 0.78f, texMetalColor, texMetalNorm, 0.45f, Vector2.one * 2f);
+            BrightGold    = MakeTexturedMat(new Color(0.96f, 0.80f, 0.30f), 0.80f, 0.84f, texMetalColor, texMetalNorm, 0.35f, Vector2.one * 2f);
+            AntiqueGold   = MakeTexturedMat(new Color(0.68f, 0.50f, 0.18f), 0.70f, 0.86f, texMetalColor, texMetalNorm, 0.65f, Vector2.one * 3f);
+            ObsidianStone = MakeMat(new Color(0.04f, 0.07f, 0.08f), 0.92f, 0.25f);
+            JadeAccent    = MakeMat(new Color(0.10f, 0.34f, 0.29f), 0.78f, 0.18f);
+            Silver        = MakeTexturedMat(new Color(0.84f, 0.86f, 0.90f), 0.80f, 0.84f, texMetalColor, texMetalNorm, 0.40f, Vector2.one * 2f);
+            BananaLeaf    = MakeTexturedMat(new Color(0.20f, 0.46f, 0.20f), 0.26f, 0.0f,  texFabricColor, texFabricNorm, 0.50f, Vector2.one * 3f);
+            Jasmine       = MakeMat(new Color(0.97f, 0.95f, 0.89f), 0.20f, 0.0f);
+            Marigold      = MakeMat(new Color(0.96f, 0.68f, 0.12f), 0.26f, 0.0f);
+            LotusPink     = MakeMat(new Color(0.92f, 0.52f, 0.64f), 0.28f, 0.0f);
+            CrimsonSilk   = MakeTexturedMat(new Color(0.68f, 0.12f, 0.15f), 0.36f, 0.08f, texFabricColor, texFabricNorm, 0.72f, Vector2.one * 3f);
+            FruitOrange   = MakeMat(new Color(0.86f, 0.44f, 0.12f), 0.40f, 0.0f);
+            FruitRed      = MakeMat(new Color(0.72f, 0.16f, 0.18f), 0.42f, 0.0f);
+            Porcelain     = MakeMat(new Color(0.96f, 0.95f, 0.92f), 0.84f, 0.04f);
+            DarkTeak      = MakeTexturedMat(new Color(0.38f, 0.24f, 0.14f), 0.34f, 0.02f, texCarvedTeak ? texCarvedTeak : texWoodColor, texWoodNorm, 0.75f, Vector2.one * 2f);
+            BrocadeGold   = MakeTexturedMat(new Color(0.96f, 0.84f, 0.44f), 0.44f, 0.28f, texSbaiLace ? texSbaiLace : texFabricColor, texSbaiNorm ? texSbaiNorm : texFabricNorm, 0.80f, Vector2.one * 2f);
+            VelvetIvory   = MakeTexturedMat(new Color(0.95f, 0.90f, 0.78f), 0.28f, 0.04f, texFabricColor, texFabricNorm, 0.68f, Vector2.one * 3f);
+        }
+
+        public Material MakeTexturedMat(Color c, float smoothness, float metallic, Texture2D albedo, Texture2D normal, float bumpScale, Vector2 tiling)
+        {
+            var m = MakeMat(c, smoothness, metallic);
+            if (albedo)
+            {
+                m.mainTexture = albedo;
+                m.mainTextureScale = tiling;
+            }
+            if (normal)
+            {
+                m.SetTexture("_BumpMap", normal);
+                m.SetTextureScale("_BumpMap", tiling);
+                m.SetFloat("_BumpScale", bumpScale);
+                m.EnableKeyword("_NORMALMAP");
+            }
+            return m;
         }
 
         public Material MakeMat(Color c, float smoothness, float metallic)
@@ -200,14 +235,15 @@ namespace ThatNight.ChapterOne.Cinematic
             }
             else if (style == 1)
             {
-                AddPart(go.transform, "GiftSilkWrap", new Vector3(0f, 0.085f, 0f), new Vector3(0.24f, 0.13f, 0.21f), CrimsonSilk, PrimitiveType.Cube);
-                AddMeshPart(go.transform, "GiftGoldBow", new Vector3(0f, 0.155f, 0f), new Vector3(0.85f, 1.05f, 0.85f), BrightGold, KhmerMeshLibrary.SculptedJasmineGarland());
+                AddPart(go.transform, "GiftSilkWrap", new Vector3(0f, 0.080f, 0f), new Vector3(0.24f, 0.12f, 0.21f), CrimsonSilk, PrimitiveType.Cube);
+                AddPart(go.transform, "GiftGoldRibbonX", new Vector3(0f, 0.082f, 0f), new Vector3(0.246f, 0.124f, 0.032f), BrocadeGold, PrimitiveType.Cube);
+                AddPart(go.transform, "GiftGoldRibbonZ", new Vector3(0f, 0.082f, 0f), new Vector3(0.032f, 0.124f, 0.216f), BrocadeGold, PrimitiveType.Cube);
+                AddMeshPart(go.transform, "GiftGoldBow", new Vector3(0f, 0.150f, 0f), new Vector3(0.85f, 1.05f, 0.85f), BrightGold, KhmerMeshLibrary.SculptedJasmineGarland());
             }
             else
             {
-                AddPart(go.transform, "FruitMain",  new Vector3(0f, 0.085f, 0f), new Vector3(0.20f, 0.12f, 0.20f), FruitRed, PrimitiveType.Sphere);
-                AddPart(go.transform, "FruitSideL", new Vector3(-0.095f, 0.065f, 0.055f), new Vector3(0.115f, 0.088f, 0.115f), Marigold, PrimitiveType.Sphere);
-                AddPart(go.transform, "FruitSideR", new Vector3( 0.095f, 0.065f, 0.045f), new Vector3(0.115f, 0.088f, 0.115f), BananaLeaf, PrimitiveType.Sphere);
+                AddMeshPart(go.transform, "FruitPyramid", new Vector3(0f, 0.015f, 0f), new Vector3(1.18f, 1.15f, 1.18f), variantIndex % 2 == 0 ? FruitOrange : FruitRed, KhmerMeshLibrary.SculptedFruitCluster());
+                AddMeshPart(go.transform, "FruitJasmineRim", new Vector3(0f, 0.030f, 0f), new Vector3(1.95f, 1.05f, 1.95f), Jasmine, KhmerMeshLibrary.SculptedJasmineGarland());
             }
 
             AttachGripHandles(go.transform, new Vector3(-0.145f, -0.058f, -0.122f), new Vector3(0.145f, -0.058f, -0.122f));
@@ -339,22 +375,22 @@ namespace ThatNight.ChapterOne.Cinematic
                 p.transform.SetParent(root.transform, true);
                 p.transform.position = worldPos;
                 p.transform.rotation = rot;
-                // Low ornate carved gold-trimmed ceremonial pillow plinth + plush crimson bolster pillow
-                // (top surface at y = 0.42m directly beneath seated Bride & Groom's extended wrists!)
-                AddPart(p.transform, "PillowBaseMat", new Vector3(0f, 0.08f, 0f), new Vector3(0.46f, 0.16f, 0.28f), Gold, PrimitiveType.Cube);
-                var core = AddPart(p.transform, "PillowBody", new Vector3(0f, 0.28f, 0f), new Vector3(0.26f, 0.24f, 0.26f), CrimsonSilk, PrimitiveType.Cylinder);
-                core.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                var capL = AddPart(p.transform, "GoldCapL", new Vector3(-0.245f, 0.28f, 0f), new Vector3(0.268f, 0.024f, 0.268f), BrightGold, PrimitiveType.Cylinder);
-                capL.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                var capR = AddPart(p.transform, "GoldCapR", new Vector3( 0.245f, 0.28f, 0f), new Vector3(0.268f, 0.024f, 0.268f), BrightGold, PrimitiveType.Cylinder);
-                capR.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                // Ornate draped golden brocade cover strip across top of cushion
-                AddPart(p.transform, "GoldRunner", new Vector3(0f, 0.412f, 0f), new Vector3(0.34f, 0.012f, 0.18f), Gold, PrimitiveType.Cube);
-                // Visible crimson silk wrist-tying blessing threads draped prominently across cushion top!
-                var thr1 = AddPart(p.transform, "CrimsonBlessingThread1", new Vector3(0f, 0.428f, 0.025f), new Vector3(0.40f, 0.014f, 0.014f), CrimsonSilk, PrimitiveType.Cube);
-                thr1.localRotation = Quaternion.Euler(0f, 12f, 0f);
-                var thr2 = AddPart(p.transform, "CrimsonBlessingThread2", new Vector3(0f, 0.428f, -0.025f), new Vector3(0.38f, 0.014f, 0.014f), CrimsonSilk, PrimitiveType.Cube);
-                thr2.localRotation = Quaternion.Euler(0f, -15f, 0f);
+                // Carved Khmer teak & gilded tray plinth + sculpted pleated crimson silk bolster (Khnery Chong Dai)
+                AddPart(p.transform, "TeakPlinth",    new Vector3(0f, 0.075f, 0f), new Vector3(0.50f, 0.15f, 0.30f), DarkTeak, PrimitiveType.Cube);
+                AddPart(p.transform, "GoldPlinthRim", new Vector3(0f, 0.154f, 0f), new Vector3(0.52f, 0.022f, 0.32f), BrightGold, PrimitiveType.Cube);
+                AddMeshPart(p.transform, "SculptedBolster", new Vector3(0f, 0.285f, 0f), new Vector3(1.02f, 1.05f, 1.05f), CrimsonSilk, KhmerMeshLibrary.SculptedBolsterCushion());
+                // Gold brocade end-caps & draped Khmer lace silk cover across top of bolster
+                AddMeshPart(p.transform, "GoldTasselL", new Vector3(-0.265f, 0.285f, 0f), new Vector3(0.85f, 0.85f, 0.85f), BrightGold, KhmerMeshLibrary.SculptedJasmineGarland()).localRotation = Quaternion.Euler(0f, 0f, 90f);
+                AddMeshPart(p.transform, "GoldTasselR", new Vector3( 0.265f, 0.285f, 0f), new Vector3(0.85f, 0.85f, 0.85f), BrightGold, KhmerMeshLibrary.SculptedJasmineGarland()).localRotation = Quaternion.Euler(0f, 0f, 90f);
+                var cover = AddMeshPart(p.transform, "GoldBrocadeDrape", new Vector3(0f, 0.402f, 0f), new Vector3(0.28f, 0.30f, 0.28f), BrocadeGold, KhmerMeshLibrary.SculptedCatenarySilkDrape());
+                cover.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                // Delicate braided sacred crimson cotton threads (អំបោះក្រហម — fine 5mm cords, NEVER thick wooden planks!)
+                for (int tc = 0; tc < 3; tc++)
+                {
+                    float zOff = (tc - 1) * 0.022f;
+                    var cord = AddPart(p.transform, $"SacredRedThread_{tc}", new Vector3(0f, 0.415f, zOff), new Vector3(0.0055f, 0.185f, 0.0055f), CrimsonSilk, PrimitiveType.Cylinder);
+                    cord.localRotation = Quaternion.Euler(0f, (tc - 1) * 14f, 90f);
+                }
             }
 
             BuildBolsterPillow("BrideWristPillow", bridePillowWorld);
@@ -461,10 +497,10 @@ namespace ThatNight.ChapterOne.Cinematic
             var root = new GameObject("Villager Search Flashlight");
             root.transform.SetParent(actorRoot, false);
 
-            var bodyMat = MakeMat(new Color(0.08f, 0.09f, 0.11f), 0.35f, 0.65f);
+            var bodyMat = MakeTexturedMat(new Color(0.08f, 0.09f, 0.11f), 0.42f, 0.72f, texMetalColor, texMetalNorm, 0.75f, Vector2.one * 4f);
             var lensMat = MakeMat(new Color(0.95f, 0.98f, 1.0f), 0.95f, 0.10f);
             lensMat.EnableKeyword("_EMISSION");
-            lensMat.SetColor("_EmissionColor", new Color(1.6f, 1.75f, 1.9f));
+            lensMat.SetColor("_EmissionColor", new Color(1.5f, 1.65f, 1.85f));
 
             var handle = AddPart(root.transform, "Handle", new Vector3(0f, 0f, 0.04f), new Vector3(0.032f, 0.105f, 0.032f), bodyMat, PrimitiveType.Cylinder);
             handle.localRotation = Quaternion.Euler(90f, 0f, 0f);
@@ -480,19 +516,20 @@ namespace ThatNight.ChapterOne.Cinematic
                 lGo.transform.localPosition = new Vector3(0f, 0f, 0.20f);
                 var lt = lGo.AddComponent<Light>();
                 lt.type = LightType.Spot;
-                lt.color = new Color(0.92f, 0.95f, 1.0f);
-                lt.intensity = 1.15f;
-                lt.range = 14.5f;
-                lt.spotAngle = 34f;
+                lt.color = new Color(0.92f, 0.96f, 1.0f);
+                lt.intensity = 1.65f;
+                lt.range = 16.5f;
+                lt.spotAngle = 38f;
                 lt.shadows = LightShadows.None;
+                if (texFlashCookie) lt.cookie = texFlashCookie;
             }
 
-            // Resident-Evil-style translucent volumetric flashlight mist cone slicing through the dark jungle!
+            // Soft feathered translucent volumetric flashlight mist cone (smooth falloff, never harsh triangle!)
             var coneGo = new GameObject("VolumetricBeamCone");
             coneGo.transform.SetParent(root.transform, false);
             coneGo.transform.localPosition = new Vector3(0f, 0f, 0.19f);
             var coneMf = coneGo.AddComponent<MeshFilter>();
-            coneMf.sharedMesh = BuildVolumetricFlashlightConeMesh(length: 8.2f, rStart: 0.024f, rEnd: 1.75f);
+            coneMf.sharedMesh = BuildVolumetricFlashlightConeMesh(length: 7.4f, rStart: 0.024f, rEnd: 1.48f);
             AllCreated.Add(coneGo);
             var coneMr = coneGo.AddComponent<MeshRenderer>();
             Shader beamSh = Shader.Find("Legacy Shaders/Particles/Additive")
@@ -500,9 +537,9 @@ namespace ThatNight.ChapterOne.Cinematic
                          ?? Shader.Find("Sprites/Default");
             var beamMat = new Material(beamSh);
             if (beamMat.HasProperty("_TintColor"))
-                beamMat.SetColor("_TintColor", new Color(0.76f, 0.88f, 1.0f, 0.135f));
+                beamMat.SetColor("_TintColor", new Color(0.76f, 0.88f, 1.0f, 0.075f));
             if (beamMat.HasProperty("_Color"))
-                beamMat.SetColor("_Color", new Color(0.76f, 0.88f, 1.0f, 0.135f));
+                beamMat.SetColor("_Color", new Color(0.76f, 0.88f, 1.0f, 0.075f));
             AllMaterials.Add(beamMat);
             coneMr.sharedMaterial = beamMat;
             coneMr.shadowCastingMode = ShadowCastingMode.Off;
@@ -531,24 +568,29 @@ namespace ThatNight.ChapterOne.Cinematic
             var crescent = AddMeshPart(root.transform, "FallenGoldHairPin", new Vector3(0.035f, 0.032f, -0.015f), new Vector3(1.15f, 1.15f, 1.15f), BrightGold, KhmerMeshLibrary.SculptedKhmerHairCrescent());
             crescent.localRotation = Quaternion.Euler(78f, 24f, 15f);
 
-            // Torn golden silk Sbai strip caught on the forest roots
-            var silkMat = MakeMat(new Color(0.96f, 0.80f, 0.28f), 0.58f, 0.30f);
-            var ribbon1 = AddPart(root.transform, "TornSilkRibbon1", new Vector3(-0.11f, 0.014f, 0.06f), new Vector3(0.24f, 0.008f, 0.055f), silkMat, PrimitiveType.Cube);
-            ribbon1.localRotation = Quaternion.Euler(3f, -28f, 0f);
-            var ribbon2 = AddPart(root.transform, "TornSilkRibbon2", new Vector3(-0.24f, 0.012f, 0.14f), new Vector3(0.18f, 0.007f, 0.042f), CrimsonSilk, PrimitiveType.Cube);
-            ribbon2.localRotation = Quaternion.Euler(-2f, -44f, 0f);
+            // Sculpted wavy torn golden Khmer silk Sbai ribbon & crimson trim draped organically across damp forest moss!
+            var ribbonGold = AddMeshPart(root.transform, "TornSilkSbaiGold", new Vector3(0.02f, 0.008f, 0.02f), Vector3.one * 1.18f, BrocadeGold, KhmerMeshLibrary.SculptedDrapedRibbonOnGround());
+            ribbonGold.localRotation = Quaternion.Euler(0f, -14f, 0f);
+            var ribbonTrim = AddMeshPart(root.transform, "TornSilkSbaiCrimson", new Vector3(-0.04f, 0.006f, 0.05f), new Vector3(0.92f, 1.0f, 0.85f), CrimsonSilk, KhmerMeshLibrary.SculptedDrapedRibbonOnGround());
+            ribbonTrim.localRotation = Quaternion.Euler(0f, 18f, 0f);
 
-            // Scattered fallen white jasmine & marigold petals leading deeper toward the dark trees
+            // Scattered sculpted jasmine & marigold petals leading deeper toward the dark trees
             Vector3[] buds =
             {
-                new( 0.10f, 0.015f, -0.06f),
-                new(-0.08f, 0.014f, -0.09f),
-                new( 0.18f, 0.014f,  0.08f),
-                new(-0.32f, 0.014f,  0.24f),
+                new( 0.11f, 0.014f, -0.07f),
+                new(-0.09f, 0.013f, -0.10f),
+                new( 0.19f, 0.014f,  0.07f),
+                new(-0.24f, 0.013f,  0.18f),
+                new(-0.36f, 0.014f,  0.27f),
                 new(-0.48f, 0.015f,  0.38f),
+                new( 0.05f, 0.013f,  0.14f),
+                new(-0.16f, 0.013f,  0.04f),
             };
             for (int i = 0; i < buds.Length; i++)
-                AddPart(root.transform, $"ScatteredJasmine_{i}", buds[i], new Vector3(0.028f, 0.018f, 0.028f), i % 3 == 2 ? Marigold : Jasmine, PrimitiveType.Sphere);
+            {
+                var p = AddMeshPart(root.transform, $"ScatteredPetal_{i}", buds[i], new Vector3(0.052f, 0.042f, 0.052f), i % 3 == 2 ? Marigold : Jasmine, KhmerMeshLibrary.SculptedFlowerPetal());
+                p.localRotation = Quaternion.Euler(82f + (i % 3) * 6f, i * 47f, 0f);
+            }
 
             // Subtle bounce fill light when flashlight hits the gold filigree so close-ups read with crisp clarity!
             var glintGo = new GameObject("OrnamentFlashlightGlint");

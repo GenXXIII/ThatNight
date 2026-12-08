@@ -40,15 +40,10 @@ namespace ThatNight.ChapterOne
 
         void Start()
         {
-            if (!ceremonyMusic || !receptionMusic)
-            {
-                var weddingClip = Resources.Load<AudioClip>("KhmerWeddingMusic");
-                if (weddingClip)
-                {
-                    if (!ceremonyMusic) ceremonyMusic = weddingClip;
-                    if (!receptionMusic) receptionMusic = weddingClip;
-                }
-            }
+            if (!ceremonyMusic) ceremonyMusic = Resources.Load<AudioClip>("Audio/Cinematic/PhlengKarMorning") ?? Resources.Load<AudioClip>("KhmerWeddingMusic");
+            if (!receptionMusic) receptionMusic = Resources.Load<AudioClip>("Audio/Cinematic/RomvongEvening") ?? ceremonyMusic;
+            if (!dawnAmbience) dawnAmbience = Resources.Load<AudioClip>("Audio/Cinematic/NightInsectsForest");
+            if (!horrorAmbience) horrorAmbience = Resources.Load<AudioClip>("Audio/Cinematic/HorrorSubDrone");
 
             if (!baseLayer)
             {
@@ -85,9 +80,58 @@ namespace ThatNight.ChapterOne
             if (scene == current) return;
             current = scene;
 
-            // Keep background ambient loops silent across the opening per user preference
-            targetBaseVolume = 0f;
-            targetMusicVolume = 0f;
+            AudioClip wantBase = null;
+            AudioClip wantMusic = null;
+            switch (scene)
+            {
+                case AmbienceScene.Dawn:
+                    wantBase = dawnAmbience;
+                    targetBaseVolume = 0.14f;
+                    targetMusicVolume = 0f;
+                    break;
+                case AmbienceScene.Morning:
+                    wantBase = morningBirds ? morningBirds : dawnAmbience;
+                    targetBaseVolume = 0.16f;
+                    targetMusicVolume = 0f;
+                    break;
+                case AmbienceScene.Ceremony:
+                    wantBase = morningBirds;
+                    wantMusic = ceremonyMusic;
+                    targetBaseVolume = 0.10f;
+                    targetMusicVolume = 0.18f;
+                    break;
+                case AmbienceScene.Reception:
+                    wantBase = dawnAmbience;
+                    wantMusic = receptionMusic;
+                    targetBaseVolume = 0.10f;
+                    targetMusicVolume = 0.22f;
+                    break;
+                case AmbienceScene.Horror:
+                    wantBase = horrorAmbience ? horrorAmbience : dawnAmbience;
+                    targetBaseVolume = 0.22f;
+                    targetMusicVolume = 0f;
+                    break;
+                default:
+                    targetBaseVolume = 0f;
+                    targetMusicVolume = 0f;
+                    break;
+            }
+
+            if (baseLayer && wantBase && baseLayer.clip != wantBase)
+            {
+                baseLayer.clip = wantBase;
+                if (targetBaseVolume > 0.001f) baseLayer.Play();
+            }
+            else if (baseLayer && wantBase && targetBaseVolume > 0.001f && !baseLayer.isPlaying)
+                baseLayer.Play();
+
+            if (musicLayer && wantMusic && musicLayer.clip != wantMusic)
+            {
+                musicLayer.clip = wantMusic;
+                if (targetMusicVolume > 0.001f) musicLayer.Play();
+            }
+            else if (musicLayer && wantMusic && targetMusicVolume > 0.001f && !musicLayer.isPlaying)
+                musicLayer.Play();
         }
     }
 }

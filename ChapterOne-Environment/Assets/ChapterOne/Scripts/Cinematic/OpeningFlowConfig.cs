@@ -6,12 +6,13 @@ namespace ThatNight.ChapterOne.Cinematic
     public enum OpeningStartAct
     {
         AllActs = 0,
-        Act1_MorningProcession = 1,
-        Act2_CeremonyMontage = 2,
-        Act3_EveningEntrance = 3,
-        Act4_BridalRoom = 4,
-        Act5_NightPartyAndForest = 5,
-        Act6_HorrorAlertToForestOnly = 6,
+        Act0_WakeUpShock = 1,
+        Act1_MorningProcession = 2,
+        Act2_CeremonyMontage = 3,
+        Act3_EveningEntrance = 4,
+        Act4_BridalRoom = 5,
+        Act5_NightPartyAndForest = 6,
+        Act6_HorrorAlertToForestOnly = 7,
     }
 
     public enum OpeningPacingPreset

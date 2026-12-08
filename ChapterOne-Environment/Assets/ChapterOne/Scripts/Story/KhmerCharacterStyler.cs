@@ -537,10 +537,13 @@ namespace ThatNight.ChapterOne
             {
                 case KhmerCharacterStyle.YoungBride:
                     // Image 8 Royal Khmer Bridal Jewelry:
-                    // Golden lotus pendant necklace + Diagonal beaded Sangvar chain + Ornate Diamond Belt Buckle
-                    // + Bare Right-Arm Gold Armlet (ស្នាប់ដៃមាស) + Stacked Gold Wrist Bangles (កងដៃមាស)!
-                    // Bride wears no neck chain, pendant, or diagonal bead necklace.
-                    AddDiamondGoldBuckle(group.transform, "BridalBeltBuckle", new Vector3(0f, -0.228f, 0.136f), goldMat);
+                    // Parent waist buckle directly onto Bip01 Pelvis so it stays locked to the belt during deep Sampeah bows!
+                    Transform bridePelvis = FindDeep(charRoot, "Bip01 Pelvis") ?? group.transform;
+                    var bridePelvisAcc = new GameObject(AccessoriesGroupName);
+                    bridePelvisAcc.transform.SetParent(bridePelvis, false);
+                    bridePelvisAcc.transform.position = bridePelvis.position;
+                    bridePelvisAcc.transform.rotation = charRoot.rotation;
+                    AddDiamondGoldBuckle(bridePelvisAcc.transform, "BridalBeltBuckle", new Vector3(0f, 0.065f, 0.132f), goldMat);
                     Transform rUpperArm = FindDeep(charRoot, "Bip01 R UpperArm");
                     AddRightUpperArmlet(rUpperArm, goldMat);
                     AddWristBangle(lFore, goldMat, stackedCount: 4);
@@ -556,7 +559,12 @@ namespace ThatNight.ChapterOne
                     // Image 8 Royal Groom Jewelry:
                     // Sculpted 8-point Angkorian Gold Star Chest Medallion (បន្តោងមាស) + Diamond Gold Belt Buckle!
                     AddRoyalNecklace(group.transform, goldMat, isGroom: true);
-                    AddDiamondGoldBuckle(group.transform, "GroomBeltBuckle", new Vector3(0f, -0.225f, 0.122f), goldMat);
+                    Transform groomPelvis = FindDeep(charRoot, "Bip01 Pelvis") ?? group.transform;
+                    var groomPelvisAcc = new GameObject(AccessoriesGroupName);
+                    groomPelvisAcc.transform.SetParent(groomPelvis, false);
+                    groomPelvisAcc.transform.position = groomPelvis.position;
+                    groomPelvisAcc.transform.rotation = charRoot.rotation;
+                    AddDiamondGoldBuckle(groomPelvisAcc.transform, "GroomBeltBuckle", new Vector3(0f, 0.072f, 0.125f), goldMat);
                     break;
 
                 case KhmerCharacterStyle.BuddhistMonk:
@@ -732,6 +740,10 @@ namespace ThatNight.ChapterOne
                 mat.SetTexture("_BumpMap", bumpMap);
                 mat.SetFloat("_BumpScale", bumpScale);
                 mat.EnableKeyword("_NORMALMAP");
+            }
+            else if (mat.HasProperty("_BumpScale"))
+            {
+                mat.SetFloat("_BumpScale", 0f);
             }
             if (cachedClothShader)
             {

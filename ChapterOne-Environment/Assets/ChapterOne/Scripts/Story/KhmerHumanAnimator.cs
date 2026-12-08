@@ -54,7 +54,11 @@ namespace ThatNight.ChapterOne
         KneelPestlePoundLak,
         SampeahPhtimKrab,
         PopilWaveSmoke,
-        BrideCarryPhanWalk
+        BrideCarryPhanWalk,
+        BedShockWake,
+        HoldNokiaPhone,
+        MirrorAdjustSbai,
+        ForestCollapseGrief
     }
 
     public enum KhmerEmotion
@@ -677,6 +681,18 @@ namespace ThatNight.ChapterOne
                     break;
                 case KhmerAnimMode.BrideCarryPhanWalk:
                     ApplyBrideCarryPhanWalk(t, dt, damp);
+                    break;
+                case KhmerAnimMode.BedShockWake:
+                    ApplyBedShockWake(t, damp);
+                    break;
+                case KhmerAnimMode.HoldNokiaPhone:
+                    ApplyHoldNokiaPhone(t, damp);
+                    break;
+                case KhmerAnimMode.MirrorAdjustSbai:
+                    ApplyMirrorAdjustSbai(t, damp);
+                    break;
+                case KhmerAnimMode.ForestCollapseGrief:
+                    ApplyForestCollapseGrief(t, damp);
                     break;
             }
         }
@@ -1900,9 +1916,10 @@ namespace ThatNight.ChapterOne
             BlendBone(rClavicle, rClavRest, -3f, -5f, 2f, damp);
 
             float emph = 0.5f + 0.5f * Mathf.Sin(t * 1.95f + phaseOffset);
-            // Short, restrained phrase accents, with hands resting between them.
-            float phraseAccent = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 0.85f + phaseOffset)), 6f);
-            float armGesture = speaking * phraseAccent * 0.28f;
+            // Expressive organic human speaking hand gestures synced to speech & cadence (never frozen in lap!)
+            float phraseAccent = Mathf.SmoothStep(0.15f, 1.0f, 0.5f + 0.5f * Mathf.Sin(t * 1.25f + phaseOffset));
+            float voiceBoost = 0.42f + smoothedAudioPulse * 0.58f;
+            float armGesture = speaking * Mathf.Clamp01(phraseAccent * voiceBoost * 0.88f);
             BlendBone(lUpperArm, lUpperRest, Mathf.Lerp(-20f + breath * 1.4f, -30f - emph * 10f + g2 * 5f, armGesture), Mathf.Lerp(14f, 16f + g1 * 5f, armGesture), Mathf.Lerp(-6f, -9f, armGesture), damp);
             BlendBone(rUpperArm, rUpperRest, Mathf.Lerp(-20f + breath * 1.4f, -38f - emph * 18f - g1 * 8f, armGesture), Mathf.Lerp(-14f, -18f + g2 * 7f, armGesture), Mathf.Lerp(6f, 12f + emph * 5f, armGesture), damp);
             BlendBone(lForearm, lForeRest, Mathf.Lerp(-54f + breath * 2f, -68f - g2 * 12f, armGesture), Mathf.Lerp(22f, 16f, armGesture), 0f, damp);
@@ -2009,9 +2026,10 @@ namespace ThatNight.ChapterOne
             BlendBone(rClavicle, rClavRest, -3f, -5f, 2f, damp);
 
             float lift = 0.5f + 0.5f * Mathf.Sin(t * 1.85f + phaseOffset);
-            // Short, restrained phrase accents, with hands resting between them.
-            float phraseAccent = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(t * 0.85f + phaseOffset)), 6f);
-            float armGesture = speaking * phraseAccent * 0.28f;
+            // Natural lively Cambodian standing conversation gestures (open warm hands while speaking!)
+            float phraseAccent = Mathf.SmoothStep(0.15f, 1.0f, 0.5f + 0.5f * Mathf.Sin(t * 1.30f + phaseOffset));
+            float voiceBoost = 0.44f + smoothedAudioPulse * 0.56f;
+            float armGesture = speaking * Mathf.Clamp01(phraseAccent * voiceBoost * 0.86f);
             BlendBone(lUpperArm, lUpperRest, Mathf.Lerp(-4f + breath * 1.2f, -26f - lift * 12f + g2 * 6f, armGesture), Mathf.Lerp(10f, 15f, armGesture), Mathf.Lerp(-5f, -9f, armGesture), damp);
             BlendBone(rUpperArm, rUpperRest, Mathf.Lerp(-4f + breath * 1.2f, -36f - lift * 18f - g1 * 8f, armGesture), Mathf.Lerp(-10f, -18f, armGesture), Mathf.Lerp(5f, 12f + lift * 5f, armGesture), damp);
             BlendBone(lForearm, lForeRest, Mathf.Lerp(-14f, -64f + g2 * 12f, armGesture), 16f, 0f, damp);
@@ -2487,17 +2505,18 @@ namespace ThatNight.ChapterOne
             Vector3 up = transform.up;
             Vector3 right = transform.right;
 
-            // Anchor directly in front of the character's upper chest / sternum (works standing, kneeling, or seated!)
+            // Anchor directly in front of the character's upper chest / sternum, scaled to character stature (kids vs Bride vs tall elders!)
+            float sc = Mathf.Clamp(transform.localScale.y, 0.65f, 1.15f);
             Vector3 shoulderMid = 0.5f * (lUpperArm.position + rUpperArm.position);
-            Vector3 prayerCenter = shoulderMid - up * (0.145f - chestLift) + fwd * forwardReach;
+            Vector3 prayerCenter = shoulderMid - up * ((0.145f - chestLift) * sc) + fwd * (forwardReach * sc);
 
-            // Left & Right wrist targets pressed gently together (1.8cm gap so palms touch flat without interpenetrating!)
-            Vector3 lTarget = prayerCenter - right * 0.018f;
-            Vector3 rTarget = prayerCenter + right * 0.018f;
+            // Left & Right wrist targets pressed gently together (scaled gap so palms touch flat without clipping!)
+            Vector3 lTarget = prayerCenter - right * (0.018f * sc);
+            Vector3 rTarget = prayerCenter + right * (0.018f * sc);
 
             // Natural relaxed elbows tucked downward & slightly out beside the ribcage (no chicken-wing flare!)
-            Vector3 lElbowHint = lUpperArm.position - up * 0.24f - right * 0.13f + fwd * 0.07f;
-            Vector3 rElbowHint = rUpperArm.position - up * 0.24f + right * 0.13f + fwd * 0.07f;
+            Vector3 lElbowHint = lUpperArm.position - up * (0.24f * sc) - right * (0.13f * sc) + fwd * (0.07f * sc);
+            Vector3 rElbowHint = rUpperArm.position - up * (0.24f * sc) + right * (0.13f * sc) + fwd * (0.07f * sc);
 
             // Lotus-bud fingertips angled gracefully upward & gently forward (~60 deg)
             Vector3 fingerDir = (up * 0.86f + fwd * 0.51f).normalized;
@@ -2582,7 +2601,8 @@ namespace ThatNight.ChapterOne
                                 || mode == KhmerAnimMode.ElderInspectCountTrays || mode == KhmerAnimMode.SeatedRingExchange
                                 || mode == KhmerAnimMode.KneelIncensePray || mode == KhmerAnimMode.MonkSeatedChant
                                 || mode == KhmerAnimMode.MonkSprinkleHolyWater || mode == KhmerAnimMode.KneelPestlePoundLak
-                                || mode == KhmerAnimMode.SampeahPhtimKrab || mode == KhmerAnimMode.PopilWaveSmoke;
+                                || mode == KhmerAnimMode.SampeahPhtimKrab || mode == KhmerAnimMode.PopilWaveSmoke
+                                || mode == KhmerAnimMode.BedShockWake || mode == KhmerAnimMode.ForestCollapseGrief;
             if (isSeatedOrKneel) return;
 
             bool isRunOrSearch = mode == KhmerAnimMode.SprintRun || mode == KhmerAnimMode.PanickedChaseReach

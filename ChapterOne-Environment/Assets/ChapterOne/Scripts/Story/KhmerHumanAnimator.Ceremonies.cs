@@ -46,6 +46,10 @@ namespace ThatNight.ChapterOne
                               || mode == KhmerAnimMode.RunStairsDown
                               || mode == KhmerAnimMode.TranceWalkAndBolt
                               || mode == KhmerAnimMode.SearchFlashlight
+                              || mode == KhmerAnimMode.BedShockWake
+                              || mode == KhmerAnimMode.HoldNokiaPhone
+                              || mode == KhmerAnimMode.MirrorAdjustSbai
+                              || mode == KhmerAnimMode.ForestCollapseGrief
                               || propLeftGrip != null || propRightGrip != null
                               || holdLeftHandTarget != null || holdRightHandTarget != null
                               || holdLeftHandWorldPos.HasValue || holdRightHandWorldPos.HasValue;
@@ -479,6 +483,163 @@ namespace ThatNight.ChapterOne
                 BlendArticulatedFingers(isLeft: true, indexDeg: 22f, pinkyDeg: 34f, spreadDeg: 1.5f, damp: damp);
                 BlendArticulatedFingers(isLeft: false, indexDeg: 22f, pinkyDeg: 34f, spreadDeg: 1.5f, damp: damp);
             }
+        }
+
+        // =========================================================================
+        // REMASTERED OPENING ACTING POSES (WAKE-UP SHOCK, NOKIA CALL, MIRROR, GRIEF)
+        // =========================================================================
+
+        /// <summary>
+        /// Act 0 Wake-Up Shock on Bridal Bed: sitting bolted upright with rapid panting heave,
+        /// right hand clutching chest over racing heart, left hand braced on mattress, frantic glances!
+        /// </summary>
+        void ApplyBedShockWake(float t, float damp)
+        {
+            float pant = Mathf.Sin(t * 7.8f + phaseOffset);
+            float glance = Mathf.Sin(t * 1.45f + phaseOffset) * 18f;
+
+            BlendPelvis(new Vector3(0f, -0.31f + pant * 0.008f, 0.04f), 9.5f + pant * 2.2f, glance * 0.25f, 0f, damp);
+            BlendBone(spine, spineRest, 8.0f + pant * 2.8f, glance * 0.30f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 5.5f + pant * 2.2f, glance * 0.22f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 3.5f + pant * 2.0f, 0f, 0f, damp);
+            BlendBone(neck, neckRest, -4.0f + pant * 2.5f, glance * 0.55f, Mathf.Sin(t * 2.2f) * 3.5f, damp);
+            ApplyHeadLook(-4.5f + pant * 2.5f, glance * 0.75f, damp);
+
+            BlendBone(lClavicle, lClavRest, -5f - pant * 2f, 6f, -4f, damp);
+            BlendBone(rClavicle, rClavRest, -8f - pant * 2.5f, -10f, 6f, damp);
+
+            // Left arm braced downward onto bed mattress to support sitting upright
+            BlendBone(lUpperArm, lUpperRest, 10f, 22f, -24f, damp);
+            BlendBone(lForearm, lForeRest, -18f, 8f, 0f, damp);
+            BlendBone(lHand, lHandRest, -42f, 0f, -8f, damp);
+            BlendArticulatedFingers(isLeft: true, indexDeg: 4f, pinkyDeg: 10f, spreadDeg: 4f, damp: damp);
+
+            // Right hand pressed trembling against sternum/heart!
+            BlendBone(rUpperArm, rUpperRest, -58f + pant * 3f, -34f, 12f, damp);
+            BlendBone(rForearm, rForeRest, -108f + pant * 3f, -24f, 0f, damp);
+            BlendBone(rHand, rHandRest, 16f, 0f, 14f, damp);
+            BlendArticulatedFingers(isLeft: false, indexDeg: 14f, pinkyDeg: 24f, spreadDeg: 1.5f, damp: damp);
+
+            // Legs seated/drawn slightly forward on bed coverlet
+            BlendBone(lThigh, lThighRest, -74f, -10f, 0f, damp);
+            BlendBone(rThigh, rThighRest, -76f,  10f, 0f, damp);
+            BlendBone(lCalf, lCalfRest, 62f, 0f, 0f, damp);
+            BlendBone(rCalf, rCalfRest, 66f, 0f, 0f, damp);
+            BlendBone(lFoot, lFootRest, 12f, 0f, 0f, damp);
+            BlendBone(rFoot, rFootRest, 14f, 0f, 0f, damp);
+        }
+
+        /// <summary>
+        /// Act 0 Answering Brother's Call on 2006 Nokia phone: right hand holds Nokia gently against right ear,
+        /// left hand rests softly near waist/elbow, warm emotional head tilts &amp; listening nods!
+        /// </summary>
+        void ApplyHoldNokiaPhone(float t, float damp)
+        {
+            float breath = Mathf.Sin(t * 1.55f * personalCadence);
+            float sway = Mathf.Sin(t * 0.65f + phaseOffset) * 0.014f;
+            float speak = GetSpeechGestureWeight();
+            float nod = Mathf.Sin(t * 1.85f + phaseOffset) * Mathf.Lerp(3.2f, 1.5f, speak);
+
+            BlendPelvis(new Vector3(sway, breath * 0.004f, 0f), 1.5f, sway * 110f, -sway * 50f, damp);
+            BlendBone(spine, spineRest, 1.8f + breath * 0.6f, -sway * 60f, sway * 35f, damp);
+            BlendBone(spine1, spine1Rest, 1.2f, 0f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 0.8f + breath * 0.5f, 0f, 0f, damp);
+            BlendBone(neck, neckRest, 2.0f + nod * 0.6f, 4f, 5.5f + Mathf.Sin(t * 0.9f) * 2.5f, damp);
+            ApplyHeadLook(2.5f + nod, 5f, damp);
+
+            BlendBone(lClavicle, lClavRest, -2f, 4f, -2f, damp);
+            BlendBone(rClavicle, rClavRest, -10f, -12f, 8f, damp);
+
+            // Left arm resting relaxed near waist
+            BlendBone(lUpperArm, lUpperRest, -18f + breath, 12f, -10f, damp);
+            BlendBone(lForearm, lForeRest, -48f, 14f, 0f, damp);
+            BlendBone(lHand, lHandRest, 4f, 0f, -6f, damp);
+            BlendArticulatedFingers(isLeft: true, indexDeg: 18f, pinkyDeg: 28f, spreadDeg: 1.2f, damp: damp);
+
+            // Right hand raised cleanly holding 2006 Nokia beside right cheek/ear (balanced natural elbow!)
+            BlendBone(rUpperArm, rUpperRest, -68f + breath * 1.2f, -6f, 16f, damp);
+            BlendBone(rForearm, rForeRest, -118f, -6f, -4f, damp);
+            BlendBone(rHand, rHandRest, 10f, 0f, 14f, damp);
+            BlendArticulatedFingers(isLeft: false, indexDeg: 44f, pinkyDeg: 54f, spreadDeg: 0f, damp: damp);
+
+            BlendBone(lThigh, lThighRest, -1.5f, -2f, 0f, damp);
+            BlendBone(rThigh, rThighRest, -1.0f,  2f, 0f, damp);
+            BlendBone(lCalf, lCalfRest, 3f, 0f, 0f, damp);
+            BlendBone(rCalf, rCalfRest, 2.5f, 0f, 0f, damp);
+            BlendBone(lFoot, lFootRest, 0f, 0f, 0f, damp);
+            BlendBone(rFoot, rFootRest, 0f, 0f, 0f, damp);
+        }
+
+        /// <summary>
+        /// Act 0 Mother standing lovingly beside seated Bopha at the dressing mirror,
+        /// gently smoothing her daughter's golden Sbai shoulder and adjusting her heirloom jewelry!
+        /// </summary>
+        void ApplyMirrorAdjustSbai(float t, float damp)
+        {
+            float breath = Mathf.Sin(t * 1.50f * personalCadence);
+            float smooth = Mathf.Sin(t * 1.95f + phaseOffset);
+
+            BlendPelvis(new Vector3(0f, -0.02f + breath * 0.004f, 0.03f), 7.5f, -4f, 0f, damp);
+            BlendBone(spine, spineRest, 6.5f + breath * 0.6f, -3f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 4.5f, -2f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 3.0f, 0f, 0f, damp);
+            BlendBone(neck, neckRest, 7.5f + smooth * 1.8f, 4f, -3.5f, damp);
+            ApplyHeadLook(9.0f + smooth * 2.0f, 6f, damp);
+
+            BlendBone(lClavicle, lClavRest, -5f, 8f, -4f, damp);
+            BlendBone(rClavicle, rClavRest, -6f, -8f, 4f, damp);
+
+            // Both maternal hands gently extended forward smoothing daughter's gold Sbai & shoulder!
+            BlendBone(lUpperArm, lUpperRest, -44f + smooth * 5f, 16f, -8f, damp);
+            BlendBone(lForearm, lForeRest, -52f - smooth * 6f, 12f, 0f, damp);
+            BlendBone(lHand, lHandRest, -10f + smooth * 6f, 0f, -8f, damp);
+            BlendArticulatedFingers(isLeft: true, indexDeg: 10f, pinkyDeg: 18f, spreadDeg: 2.2f, damp: damp);
+
+            BlendBone(rUpperArm, rUpperRest, -48f - smooth * 6f, -18f, 8f, damp);
+            BlendBone(rForearm, rForeRest, -56f + smooth * 7f, -12f, 0f, damp);
+            BlendBone(rHand, rHandRest, -8f - smooth * 8f, 0f, 8f, damp);
+            BlendArticulatedFingers(isLeft: false, indexDeg: 8f, pinkyDeg: 16f, spreadDeg: 2.5f, damp: damp);
+
+            BlendBone(lThigh, lThighRest, -3f, -2f, 0f, damp);
+            BlendBone(rThigh, rThighRest, -2f,  2f, 0f, damp);
+            BlendBone(lCalf, lCalfRest, 5f, 0f, 0f, damp);
+            BlendBone(rCalf, rCalfRest, 4f, 0f, 0f, damp);
+            BlendBone(lFoot, lFootRest, 0f, 0f, 0f, damp);
+            BlendBone(rFoot, rFootRest, 0f, 0f, 0f, damp);
+        }
+
+        /// <summary>
+        /// Act IV Climax: Heartbroken Mother collapsed to her knees in the midnight forest moss,
+        /// trembling sobs shaking her shoulders as one hand reaches desperately toward Bopha's fallen jasmine ornament
+        /// and the other clutches her chest in raw maternal grief!
+        /// </summary>
+        void ApplyForestCollapseGrief(float t, float damp)
+        {
+            float sob = Mathf.Sin(t * 5.8f + phaseOffset);
+            float tremor = Mathf.Sin(t * 14.0f) * 1.4f;
+
+            BlendPelvis(new Vector3(0f, -0.49f + sob * 0.008f, 0.04f), 20f + sob * 2.5f, 0f, 0f, damp);
+            BlendBone(spine, spineRest, 15f + sob * 3.0f, 0f, sob * 1.4f, damp);
+            BlendBone(spine1, spine1Rest, 10f + sob * 2.4f, 0f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 6f + sob * 2.0f, 0f, 0f, damp);
+            BlendBone(neck, neckRest, 6f + sob * 2.5f, 0f, sob * 2.5f, damp);
+            ApplyHeadLook(12f + sob * 2.8f, 0f, damp);
+
+            BlendBone(lClavicle, lClavRest, -8f - sob * 2.5f, 10f, -6f, damp);
+            BlendBone(rClavicle, rClavRest, -10f - sob * 2.0f, -10f, 6f, damp);
+
+            // Left hand clutching chest in grief; right hand reaching trembling downward toward fallen jasmine clue!
+            BlendBone(lUpperArm, lUpperRest, -54f + sob * 3f, 28f, -10f, damp);
+            BlendBone(lForearm, lForeRest, -104f, 24f, 0f, damp);
+            BlendBone(lHand, lHandRest, 14f, 0f, -14f, damp);
+            BlendArticulatedFingers(isLeft: true, indexDeg: 28f, pinkyDeg: 40f, spreadDeg: 1.0f, damp: damp);
+
+            BlendBone(rUpperArm, rUpperRest, -46f + tremor, -8f, 8f, damp);
+            BlendBone(rForearm, rForeRest, -26f + sob * 5f, -4f, 0f, damp);
+            BlendBone(rHand, rHandRest, -18f + tremor, 0f, 6f, damp);
+            BlendArticulatedFingers(isLeft: false, indexDeg: 10f, pinkyDeg: 22f, spreadDeg: 3.5f, damp: damp);
+
+            ApplyKneelingLegs(damp);
         }
     }
 }

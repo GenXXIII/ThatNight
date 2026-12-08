@@ -297,6 +297,23 @@ namespace ThatNight.ChapterOne
         {
             yield return new WaitForSeconds(0.1f);
 
+            // Command-line visual review capture mode for verifying every shot of the remastered opening in standalone builds
+            if (HasCommandLineArg("-captureWeddingRemaster"))
+            {
+                showIntroMenu = false;
+                menuTransitioning = false;
+                if (forestNightmareRoot) forestNightmareRoot.gameObject.SetActive(false);
+                if (ghostWoman) ghostWoman.SetState(GhostAnimState.Hidden);
+                if (eyelids) { eyelids.openAmount = 1f; eyelids.drowsiness = 0f; }
+                string outDir = GetCommandLineArgValue("-captureDir");
+                if (string.IsNullOrEmpty(outDir))
+                    outDir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath), "Captures", "OpeningRemasterV2");
+                yield return PlayFullKhmerWeddingOpeningCinematic(captureReviewFrames: true, captureDir: outDir, startActOverride: ThatNight.ChapterOne.Cinematic.OpeningStartAct.AllActs);
+                Debug.Log($"WEDDING_CINEMATIC_CAPTURE_COMPLETE dir={outDir}");
+                Application.Quit(0);
+                yield break;
+            }
+
             if (previewWeddingCinematicOnly)
             {
                 showIntroMenu = false;
@@ -335,10 +352,11 @@ namespace ThatNight.ChapterOne
                     case GameScene.Scene00_ForestNightmare:
                     case GameScene.Scene01_Opening:
                         yield return Scene00_ForestNightmareSequence();
-                        yield return Scene02_WakeUpToPhoneCall(fromNightmare: true);
+                        // Unified Remastered Opening Film: Wake-Up Shock -> House Wedding -> Lost Bride & Groom (zero chore gameplay!)
+                        yield return PlayFullKhmerWeddingOpeningCinematic(startActOverride: ThatNight.ChapterOne.Cinematic.OpeningStartAct.AllActs);
                         break;
                     case GameScene.Scene02_WakingUpAndPhone:
-                        yield return Scene02_WakeUpToPhoneCall(fromNightmare: false);
+                        yield return PlayFullKhmerWeddingOpeningCinematic(startActOverride: ThatNight.ChapterOne.Cinematic.OpeningStartAct.AllActs);
                         break;
                     default:
                         SetAtmosphere(AtmosphereStage.AfternoonCelebration);
@@ -358,10 +376,9 @@ namespace ThatNight.ChapterOne
             // 5. High Aerial Overview of the Estate
             ScenicView[] views = new ScenicView[]
             {
-                // 1. Red Carpet Aisle looking towards the illuminated Stilt House & Marquee
-                // Start at Z = -11.0m (comfortably past the entrance arch canopy at Z = -14.0m, zero clipping!)
+                // 1. Reference Bamboo Gate & Glowing Wedding Courtyard looking toward the illuminated Stilt House
                 new ScenicView(
-                    new Vector3(-0.5f, 22.80f, -11.0f), new Vector3(-0.5f, 22.95f, -4.5f),
+                    new Vector3(0.40f, 22.82f, -21.80f), new Vector3(0.10f, 22.76f, -16.20f),
                     Quaternion.Euler(4f, 0f, 0f), Quaternion.Euler(5f, 0f, 0f), 7.5f),
                 // 2. Left Banquet Marquee Tables
                 new ScenicView(
@@ -462,10 +479,27 @@ namespace ThatNight.ChapterOne
             yield return new WaitForSeconds(0.4f);
 
             yield return Scene00_ForestNightmareSequence();
-            yield return Scene02_WakeUpToPhoneCall(fromNightmare: true);
+            // Seamless Remastered Opening Film from Wake-Up Shock all the way to Lost Bride & Groom!
+            yield return PlayFullKhmerWeddingOpeningCinematic(startActOverride: ThatNight.ChapterOne.Cinematic.OpeningStartAct.AllActs);
         }
 
         Vector3 appliedShakeOffset;
+
+        static bool HasCommandLineArg(string flag)
+        {
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length; i++)
+                if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        static string GetCommandLineArgValue(string flag)
+        {
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase)) return args[i + 1];
+            return null;
+        }
 
         void Update()
         {

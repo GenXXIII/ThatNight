@@ -634,8 +634,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 cast.EnsureBuddhistMonksSpawned(4);
 
                 ctx.Light.ApplyLateMorning();
-                ctx.Audio.DuckMusic(0.10f);
-                ctx.Audio.PlaySacredBellChime(0.34f);
+                ctx.Audio.PlayMonkChanting(0.38f);
+                ctx.Audio.PlaySacredBellChime(0.36f);
                 ctx.SetBanner(
                     HeaderMorningKhmer,
                     "ពិធីសូត្រមន្ត",
@@ -861,8 +861,14 @@ namespace ThatNight.ChapterOne.Cinematic
             Vector3 s11P1 = new(13.20f, 22.48f, -0.42f);
             Vector3 s11P2 = new(12.75f, 22.46f, -0.35f);
             Vector3 s11Look = new(13.20f, 22.36f, 1.98f);
+            bool snipPlayed = false;
             yield return ctx.RunDialogueShot("S11_Morning_GaatSah_Blessing", 7.2f, c05CloseCues, (u, dt) =>
             {
+                if (!snipPlayed && u > 0.14f)
+                {
+                    snipPlayed = true;
+                    ctx.Audio.PlayScissorsSnip(0.48f);
+                }
                 if (u > 0.50f)
                 {
                     if (cast.Bride) cast.Bride.emotion = KhmerEmotion.Joyful;

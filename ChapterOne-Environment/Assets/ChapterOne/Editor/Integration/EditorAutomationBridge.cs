@@ -33,10 +33,10 @@ namespace ThatNight.ChapterOne.Editor
         static void OnLogMessage(string condition, string stackTrace, LogType type)
         {
             string active = SessionState.GetString(PrefActiveCmd, "");
-            if (!active.StartsWith("capture", StringComparison.OrdinalIgnoreCase))
+            if (!active.StartsWith("capture", StringComparison.OrdinalIgnoreCase) && !active.StartsWith("remake_capture", StringComparison.OrdinalIgnoreCase))
                 return;
 
-            if (condition != null && condition.Contains("WEDDING_CINEMATIC_CAPTURE_COMPLETE"))
+            if (condition != null && (condition.Contains("WEDDING_CINEMATIC_CAPTURE_COMPLETE") || condition.Contains("REMAKE_OPENING_CAPTURE_COMPLETE")))
             {
                 SessionState.SetString(PrefActiveCmd, "capture_stopping");
                 EditorApplication.isPlaying = false;
@@ -120,7 +120,7 @@ namespace ThatNight.ChapterOne.Editor
                     }
                     WriteResult("OK rebuild_batches " + summary);
                 }
-                else if (cmd.StartsWith("capture", StringComparison.OrdinalIgnoreCase))
+                else if (cmd.StartsWith("capture", StringComparison.OrdinalIgnoreCase) || cmd.StartsWith("remake_capture", StringComparison.OrdinalIgnoreCase))
                 {
                     SessionState.SetString(PrefActiveCmd, cmd);
                     SessionState.SetBool(PrefCaptureStarted, false);

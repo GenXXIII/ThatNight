@@ -23,6 +23,8 @@ namespace ThatNight.ChapterOne.Cinematic
 
         readonly List<GameObject> spawnedCore = new();
         readonly List<GameObject> spawnedProcessionOnly = new();
+        readonly GameObject neutralFemaleTemplate;
+        readonly GameObject neutralMaleTemplate;
         readonly List<(Transform tr, Quaternion origRot)> openedHouseDoors = new();
         GameObject houseFruitFloorProp;
         bool houseFruitOrigActive = true;
@@ -52,12 +54,20 @@ namespace ThatNight.ChapterOne.Cinematic
                 staticGuests[i].gameObject.SetActive(false);
             }
 
-            // CRITICAL: Ensure Groom's child skinned mesh ("Realistic Humanoid Groom") is active BEFORE cloning male guests!
-            groomPrevEnabled = groom && groom.enabled;
+            // Capture pristine, unposed hidden clone templates BEFORE Mother or Groom get animated!
+            // This eliminates distorted rest-pose clavicles/eyelids/mouths on all mid-cinematic clones.
             if (groom)
             {
+                groomPrevEnabled = groom.enabled;
                 groom.enabled = false;
                 EnsureSkinnedMeshesActive(groom.gameObject, reactivatedGroomChildren);
+
+                neutralMaleTemplate = Object.Instantiate(groom.gameObject);
+                neutralMaleTemplate.name = "_PristineMaleTemplate";
+                StripControllers(neutralMaleTemplate);
+                EnsureSkinnedMeshesActive(neutralMaleTemplate, null);
+                neutralMaleTemplate.SetActive(false);
+
                 KhmerCharacterStyler.ApplyStyle(groom.gameObject, KhmerCharacterStyle.RoyalGroom, props.AllMaterials);
                 Groom = groom.gameObject.AddComponent<KhmerHumanAnimator>();
                 Groom.Initialize(maleRig: true, phase: 0.35f);
@@ -65,14 +75,24 @@ namespace ThatNight.ChapterOne.Cinematic
                 Groom.dialogueRole = DialogueSpeaker.Groom;
                 Groom.enableFootIK = true;
             }
+            else
+            {
+                groomPrevEnabled = false;
+            }
 
-            motherPrevEnabled = mother && mother.enabled;
             if (mother)
             {
+                motherPrevEnabled = mother.enabled;
                 mother.enabled = false;
                 EnsureSkinnedMeshesActive(mother.gameObject, null);
+
+                neutralFemaleTemplate = Object.Instantiate(mother.gameObject);
+                neutralFemaleTemplate.name = "_PristineFemaleTemplate";
+                StripControllers(neutralFemaleTemplate);
+                EnsureSkinnedMeshesActive(neutralFemaleTemplate, null);
+                neutralFemaleTemplate.SetActive(false);
+
                 // Give Mother warm traditional bronze-gold Cambodian wedding shoes during the ceremony
-                // (hiding bare feet cleanly during the cinematic; restored on Dispose for indoor bedroom/living room!)
                 foreach (var smr in mother.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     if (smr && smr.gameObject.name.ToLowerInvariant().Contains("bare feet"))
@@ -89,11 +109,16 @@ namespace ThatNight.ChapterOne.Cinematic
                 Mother.dialogueRole = DialogueSpeaker.Mother;
                 Mother.enableFootIK = true;
             }
-
-            // Spawn dedicated Young Khmer Bride (Bopha) with Hero Mysterious Antique Necklace!
-            if (mother)
+            else
             {
-                var clone = Object.Instantiate(mother.gameObject);
+                motherPrevEnabled = false;
+            }
+
+            // Spawn dedicated Young Khmer Bride (Bopha) with her carved Hero Mysterious Antique Necklace!
+            if (neutralFemaleTemplate)
+            {
+                var clone = Object.Instantiate(neutralFemaleTemplate);
+                clone.SetActive(true);
                 clone.name = "Young Khmer Bride (Bopha)";
                 StripControllers(clone);
                 EnsureSkinnedMeshesActive(clone, null);
@@ -103,8 +128,9 @@ namespace ThatNight.ChapterOne.Cinematic
                 Bride.dignifiedGait = true;
                 Bride.dialogueRole = DialogueSpeaker.Bride;
                 Bride.enableFootIK = true;
-                // No necklace on the bride in any ceremony or evening outfit.
-                HeroNecklace = null;
+                // Attach the sculpted aged-gold & obsidian Khmer heirloom necklace (revealed during mirror foreshadowing, bridal room & night escape!)
+                HeroNecklace = props.AttachHeroAntiqueNecklace(Bride.transform);
+                SetHeroNecklaceVisible(false);
                 spawnedCore.Add(clone);
             }
 
@@ -156,9 +182,9 @@ namespace ThatNight.ChapterOne.Cinematic
 
             for (int i = 0; i < 10; i++)
             {
-                bool makeMale = (i % 2 == 1) && GroomNpc != null;
-                if (!makeMale && !MotherNpc) makeMale = true;
-                GameObject tpl = makeMale ? GroomNpc.gameObject : MotherNpc.gameObject;
+                bool makeMale = (i % 2 == 1) && neutralMaleTemplate != null;
+                if (!makeMale && !neutralFemaleTemplate) makeMale = true;
+                GameObject tpl = makeMale ? neutralMaleTemplate : neutralFemaleTemplate;
                 if (!tpl) continue;
 
                 int idx = i / 2; // 0..4 for female, 0..4 for male
@@ -166,6 +192,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 bool isSubBrideSlot = (!makeMale) && (i == 0 || i == 2 || i == 4);
                 var style = isSubBrideSlot ? KhmerCharacterStyle.SubBride : (makeMale ? mStyles[idx] : fStyles[idx]);
                 var clone = Object.Instantiate(tpl);
+                clone.SetActive(true);
                 clone.name = isSubBrideSlot ? $"Khmer Sub-Bride {idx + 1}" : $"Khmer Wedding Guest {i + 1} ({style})";
                 StripControllers(clone);
                 EnsureSkinnedMeshesActive(clone, null);
@@ -196,11 +223,12 @@ namespace ThatNight.ChapterOne.Cinematic
 
         public KhmerHumanAnimator SpawnProcessionOnlyActor(bool male, KhmerCharacterStyle style, string name, float phase, bool castShadows, int uniqueVariantId)
         {
-            GameObject tpl = (male && GroomNpc != null) ? GroomNpc.gameObject : (MotherNpc != null ? MotherNpc.gameObject : (GroomNpc != null ? GroomNpc.gameObject : null));
+            GameObject tpl = (male && neutralMaleTemplate != null) ? neutralMaleTemplate : (neutralFemaleTemplate != null ? neutralFemaleTemplate : neutralMaleTemplate);
             if (!tpl) return null;
 
-            bool actualMale = tpl == (GroomNpc ? GroomNpc.gameObject : null);
+            bool actualMale = tpl == neutralMaleTemplate;
             var clone = Object.Instantiate(tpl);
+            clone.SetActive(true);
             clone.name = name;
             StripControllers(clone);
             EnsureSkinnedMeshesActive(clone, null);
@@ -248,11 +276,12 @@ namespace ThatNight.ChapterOne.Cinematic
 
         public void EnsureBuddhistMonksSpawned(int count = 4)
         {
-            if (!GroomNpc) return;
+            if (!neutralMaleTemplate) return;
             while (Monks.Count < count)
             {
                 int idx = Monks.Count;
-                var clone = Object.Instantiate(GroomNpc.gameObject);
+                var clone = Object.Instantiate(neutralMaleTemplate);
+                clone.SetActive(true);
                 clone.name = $"Buddhist Monk {idx + 1} (Preah Song)";
                 StripControllers(clone);
                 EnsureSkinnedMeshesActive(clone, null);
@@ -509,6 +538,8 @@ namespace ThatNight.ChapterOne.Cinematic
             CleanupProcessionOnlyCast();
             foreach (var go in spawnedCore) if (go) Object.Destroy(go);
             spawnedCore.Clear();
+            if (neutralFemaleTemplate) Object.Destroy(neutralFemaleTemplate);
+            if (neutralMaleTemplate)   Object.Destroy(neutralMaleTemplate);
 
             if (Groom) Object.Destroy(Groom);
             if (GroomNpc) KhmerRoyalGarmentBuilder.RemoveExistingGarments(GroomNpc.transform);

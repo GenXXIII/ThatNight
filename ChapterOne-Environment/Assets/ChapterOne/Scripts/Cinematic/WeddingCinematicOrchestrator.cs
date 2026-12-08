@@ -275,20 +275,22 @@ namespace ThatNight.ChapterOne.Cinematic
                     director.narrative.StopAllCoroutines();
                 }
                 if (director.ambience) director.ambience.SetScene(AmbienceScene.Silent);
+                // Warm up all shaders synchronously before frame 0 to guarantee zero cyan async placeholders!
+                Shader.WarmupAllShaders();
                 props.CreateHouseCeremonyInteriorEnhancements();
                 yield return ctx.FadeToBlack(0.24f);
 
-                var morning   = new MorningWeddingSection();
-                var afternoon = new AfternoonWeddingSection();
-                var entrance  = new EntranceDisplaySection();
-                var roomTalk  = new BridalRoomConversationSection();
-                var nightEnd  = new NightPartyAndForestSection();
+                var wakeUp          = new WakeUpAndDawnSection();
+                var clayfaceMontage = new ClayfaceWeddingMontageSection();
+                var entrance        = new EntranceDisplaySection();
+                var roomTalk        = new BridalRoomConversationSection();
+                var nightEnd        = new NightPartyAndForestSection();
 
                 int startIdx = (int)config.startAct;
-                if (startIdx <= (int)OpeningStartAct.Act1_MorningProcession)
-                    yield return morning.Play(ctx);
+                if (startIdx <= (int)OpeningStartAct.Act0_WakeUpShock)
+                    yield return wakeUp.Play(ctx);
                 if (startIdx <= (int)OpeningStartAct.Act2_CeremonyMontage)
-                    yield return afternoon.Play(ctx);
+                    yield return clayfaceMontage.Play(ctx);
                 if (startIdx <= (int)OpeningStartAct.Act3_EveningEntrance)
                     yield return entrance.Play(ctx);
                 if (startIdx <= (int)OpeningStartAct.Act4_BridalRoom)
