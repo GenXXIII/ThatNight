@@ -1,3 +1,13 @@
+# Chapter One completion and cleanup - 2026-12-11
+
+The authored `ChapterOneEnvironment.unity` scene loaded in Unity 6000.3.28f1 with zero console errors. A full Play Mode wedding cinematic preview advanced through the complete sequence and returned to an idle director state (`SequenceBusy = false`, cinematic letterbox off, no spawned procedural animators). The Editor console remained at zero errors and warnings. The Windows player build succeeded with zero build errors and warnings; Unity reported 341.5 MB of player files. `unity projects verify --strict --expect-editor 6000.3.28f1` reported zero findings across 6,816 scanned files.
+
+Obsolete tracked review captures were removed from the project; the latest final capture set remains local under `Captures/WeddingCinematicReview_Final` and is ignored by Git. Large animation, garment, and UI classes were split into smaller partial files without changing their method bodies. Unity's regenerable `Library` and `Logs` folders were cleaned after closing the Editor, reclaiming about 746 MB; they will be rebuilt on the next open.
+
+The short profiler recording was made in a headless Editor and was dominated by Editor update work. It does not establish standalone frame rate, rendering smoothness, or visual quality. The built player was not visually played or benchmarked on target hardware in this check.
+
+---
+
 # Dialogue, voice and action sync check - 2026-12-06
 
 All 74 Khmer voice IDs in the manifest are referenced by the current scripts, and all

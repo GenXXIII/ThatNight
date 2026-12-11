@@ -40,8 +40,8 @@ namespace ThatNight.ChapterOne
 
         void Start()
         {
-            if (!ceremonyMusic) ceremonyMusic = Resources.Load<AudioClip>("Audio/Cinematic/PhlengKarMorning") ?? Resources.Load<AudioClip>("KhmerWeddingMusic");
-            if (!receptionMusic) receptionMusic = Resources.Load<AudioClip>("Audio/Cinematic/RomvongEvening") ?? ceremonyMusic;
+            if (!ceremonyMusic) ceremonyMusic = Resources.Load<AudioClip>("Audio/Remake/HaeKonKomlosMarch") ?? Resources.Load<AudioClip>("Audio/Cinematic/PhlengKarMorning") ?? Resources.Load<AudioClip>("KhmerWeddingMusic");
+            if (!receptionMusic) receptionMusic = Resources.Load<AudioClip>("Audio/Remake/KhmerDiscoEvening") ?? Resources.Load<AudioClip>("Audio/Cinematic/RomvongEvening") ?? ceremonyMusic;
             if (!dawnAmbience) dawnAmbience = Resources.Load<AudioClip>("Audio/Cinematic/NightInsectsForest");
             if (!horrorAmbience) horrorAmbience = Resources.Load<AudioClip>("Audio/Cinematic/HorrorSubDrone");
 
@@ -70,9 +70,26 @@ namespace ThatNight.ChapterOne
         {
             // Smooth volume transitions
             if (baseLayer)
+            {
                 baseLayer.volume = Mathf.MoveTowards(baseLayer.volume, targetBaseVolume, Time.deltaTime * 0.5f);
+                if (targetBaseVolume <= 0.001f && baseLayer.volume <= 0.002f && baseLayer.isPlaying)
+                    baseLayer.Stop();
+            }
             if (musicLayer)
+            {
                 musicLayer.volume = Mathf.MoveTowards(musicLayer.volume, targetMusicVolume, Time.deltaTime * 0.5f);
+                if (targetMusicVolume <= 0.001f && musicLayer.volume <= 0.002f && musicLayer.isPlaying)
+                    musicLayer.Stop();
+            }
+        }
+
+        public void ForceSilenceImmediate()
+        {
+            current = AmbienceScene.Silent;
+            targetBaseVolume = 0f;
+            targetMusicVolume = 0f;
+            if (baseLayer) { baseLayer.volume = 0f; baseLayer.Stop(); }
+            if (musicLayer) { musicLayer.volume = 0f; musicLayer.Stop(); }
         }
 
         public void SetScene(AmbienceScene scene)

@@ -17,16 +17,25 @@ namespace ThatNight.ChapterOne.Cinematic
         readonly AudioSource sfxSrc;
         readonly AudioSource musicSrc;
         readonly AudioLowPassFilter musicLowPass;
+        readonly AudioSource musicCrossfadeOutSrc;
+        readonly AudioLowPassFilter musicCrossfadeLowPass;
         readonly AudioSource ambSrc;
         readonly AudioSource ambLayer2Src;
         readonly AudioSource droneSrc;
+        readonly AudioLowPassFilter droneLowPass;
         readonly AudioSource tensionSrc;
+        readonly AudioLowPassFilter tensionLowPass;
 
         // Authored 44.1 kHz cinematic tracks
         readonly AudioClip phlengKarMorning;
         readonly AudioClip haeKonKomlosMarch;
+        readonly AudioClip eveningGreetingSoft;
         readonly AudioClip khmerDiscoEvening;
         readonly AudioClip clayfaceHighTensionRiser;
+        readonly AudioClip clayfacePulseLow;
+        readonly AudioClip clayfaceCutOff;
+        readonly AudioClip horrorShockStinger;
+        readonly AudioClip nightHorrorEscalationBed;
         readonly AudioClip mournfulTroLament;
         readonly AudioClip woodStairCreak;
         readonly AudioClip silkWhipWhoosh;
@@ -77,6 +86,17 @@ namespace ThatNight.ChapterOne.Cinematic
         float targetAmb2Vol;
         float targetDroneVol;
         float targetTensionVol;
+        float targetMusicLowPassHz = 22000f;
+        float targetDroneLowPassHz = 22000f;
+        float targetTensionLowPassHz = 22000f;
+        float targetTensionPitch = 1.0f;
+        float musicFadeSpeed = 1.25f;
+        float crossfadeOutSpeed = 1.15f;
+        float droneFadeSpeed = 2.20f;
+        float tensionFadeSpeed = 1.30f;
+        float smoothedMusicVoiceDuck = 1.0f;
+        float smoothedAmbVoiceDuck = 1.0f;
+        bool pauseDroneWhenSilent;
 
         public CinematicAudioRig(Transform parent, ChapterOneDirector director)
         {
@@ -87,15 +107,27 @@ namespace ThatNight.ChapterOne.Cinematic
             musicSrc     = MakeSource("KhmerMusicDeck", loop: true);
             musicLowPass = musicSrc.gameObject.AddComponent<AudioLowPassFilter>();
             musicLowPass.cutoffFrequency = 22000f;
+            musicCrossfadeOutSrc  = MakeSource("KhmerMusicCrossfadeDeck", loop: true);
+            musicCrossfadeLowPass = musicCrossfadeOutSrc.gameObject.AddComponent<AudioLowPassFilter>();
+            musicCrossfadeLowPass.cutoffFrequency = 22000f;
             ambSrc       = MakeSource("PrimaryAmbienceDeck", loop: true);
             ambLayer2Src = MakeSource("SecondaryAmbienceDeck", loop: true);
             droneSrc     = MakeSource("HorrorSubDroneDeck", loop: true);
+            droneLowPass = droneSrc.gameObject.AddComponent<AudioLowPassFilter>();
+            droneLowPass.cutoffFrequency = 22000f;
             tensionSrc   = MakeSource("HorrorTensionDeck", loop: false);
+            tensionLowPass = tensionSrc.gameObject.AddComponent<AudioLowPassFilter>();
+            tensionLowPass.cutoffFrequency = 22000f;
 
             phlengKarMorning         = Resources.Load<AudioClip>("Audio/Cinematic/PhlengKarMorning");
             haeKonKomlosMarch        = Resources.Load<AudioClip>("Audio/Remake/HaeKonKomlosMarch");
+            eveningGreetingSoft      = Resources.Load<AudioClip>("Audio/Remake/EveningGreetingSoft");
             khmerDiscoEvening        = Resources.Load<AudioClip>("Audio/Remake/KhmerDiscoEvening");
             clayfaceHighTensionRiser = Resources.Load<AudioClip>("Audio/Remake/ClayfaceHighTensionRiser");
+            clayfacePulseLow         = Resources.Load<AudioClip>("Audio/Remake/ClayfacePulseLow");
+            clayfaceCutOff           = Resources.Load<AudioClip>("Audio/Remake/ClayfaceCutOff");
+            horrorShockStinger       = Resources.Load<AudioClip>("Audio/Remake/HorrorShockStinger");
+            nightHorrorEscalationBed = Resources.Load<AudioClip>("Audio/Remake/NightHorrorEscalationBed");
             mournfulTroLament        = Resources.Load<AudioClip>("Audio/Remake/MournfulTroLament");
             woodStairCreak           = Resources.Load<AudioClip>("Audio/Remake/WoodStairCreak");
             silkWhipWhoosh           = Resources.Load<AudioClip>("Audio/Remake/SilkWhipWhoosh");
@@ -149,6 +181,23 @@ namespace ThatNight.ChapterOne.Cinematic
             morningBirdsClip  = SynthesizeMorningBirdsLoop();
             sacredBellClip    = SynthesizeSacredBellChime();
             waterSprinkleClip = SynthesizeHolyWaterSprinkle();
+
+            // Guarantee all primary music & Sompeah swell clips are synchronously preloaded so Beat 1 is NEVER silent!
+            PreloadClip(haeKonKomlosMarch);
+            PreloadClip(eveningGreetingSoft);
+            PreloadClip(khmerDiscoEvening);
+            PreloadClip(clayfacePulseLow);
+            PreloadClip(clayfaceHighTensionRiser);
+            PreloadClip(clayfaceCutOff);
+            PreloadClip(horrorShockStinger);
+            PreloadClip(nightHorrorEscalationBed);
+            PreloadClip(mournfulTroLament);
+        }
+
+        static void PreloadClip(AudioClip clip)
+        {
+            if (clip && clip.loadState == AudioDataLoadState.Unloaded)
+                clip.LoadAudioData();
         }
 
         AudioSource MakeSource(string name, bool loop)
@@ -166,71 +215,342 @@ namespace ThatNight.ChapterOne.Cinematic
         public void Tick(float dt)
         {
             bool voiceSpeaking = ChapterOneNarrative.Instance != null && ChapterOneNarrative.Instance.IsVoiceAudioPlaying;
-            float musicDuck = voiceSpeaking ? 0.24f : 1.0f;
-            float ambDuck   = voiceSpeaking ? 0.34f : 1.0f;
-            float mix = Mathf.Max(0.20f, BackgroundMixScale);
+            // Smooth dialogue ducking: clearly lowers songs under speech while keeping background songs audible!
+            float wantMusicDuck = voiceSpeaking ? 0.46f : 1.0f;
+            float wantAmbDuck   = voiceSpeaking ? 0.40f : 1.0f;
+            float duckRate = voiceSpeaking ? 4.2f : 1.6f;
+            smoothedMusicVoiceDuck = Mathf.MoveTowards(smoothedMusicVoiceDuck, wantMusicDuck, dt * duckRate);
+            smoothedAmbVoiceDuck   = Mathf.MoveTowards(smoothedAmbVoiceDuck,   wantAmbDuck,   dt * duckRate);
 
-            if (musicSrc)     musicSrc.volume     = Mathf.MoveTowards(musicSrc.volume,     targetMusicVol   * mix * musicDuck, dt * 0.72f);
-            if (ambSrc)       ambSrc.volume       = Mathf.MoveTowards(ambSrc.volume,       targetAmbVol     * mix * ambDuck,   dt * 0.72f);
-            if (ambLayer2Src) ambLayer2Src.volume = Mathf.MoveTowards(ambLayer2Src.volume, targetAmb2Vol    * mix * ambDuck,   dt * 0.72f);
-            if (droneSrc)     droneSrc.volume     = Mathf.MoveTowards(droneSrc.volume,     targetDroneVol   * mix * (voiceSpeaking ? 0.50f : 1.0f), dt * 0.55f);
+            float mix      = Mathf.Max(0.28f, BackgroundMixScale);
+            float musicMix = Mathf.Clamp(mix * 1.16f, 0.68f, 1.0f);
+
+            if (musicSrc)
+            {
+                musicSrc.volume = Mathf.MoveTowards(musicSrc.volume, targetMusicVol * musicMix * smoothedMusicVoiceDuck, dt * musicFadeSpeed);
+                if (targetMusicVol <= 0.002f && musicSrc.volume <= 0.003f && musicSrc.isPlaying)
+                    musicSrc.Stop();
+            }
+            if (musicCrossfadeOutSrc && musicCrossfadeOutSrc.isPlaying)
+            {
+                musicCrossfadeOutSrc.volume = Mathf.MoveTowards(musicCrossfadeOutSrc.volume, 0f, dt * crossfadeOutSpeed);
+                if (musicCrossfadeOutSrc.volume <= 0.003f)
+                    musicCrossfadeOutSrc.Stop();
+            }
+            if (musicLowPass)
+            {
+                float logCur = Mathf.Log(Mathf.Clamp(musicLowPass.cutoffFrequency, 240f, 22000f));
+                float logTgt = Mathf.Log(Mathf.Clamp(targetMusicLowPassHz, 240f, 22000f));
+                musicLowPass.cutoffFrequency = Mathf.Exp(Mathf.Lerp(logCur, logTgt, 1f - Mathf.Exp(-dt * 4.2f)));
+            }
+            if (ambSrc)       ambSrc.volume       = Mathf.MoveTowards(ambSrc.volume,       targetAmbVol     * mix * smoothedAmbVoiceDuck, dt * 0.85f);
+            if (ambLayer2Src) ambLayer2Src.volume = Mathf.MoveTowards(ambLayer2Src.volume, targetAmb2Vol    * mix * smoothedAmbVoiceDuck, dt * 0.85f);
+            if (droneSrc)
+            {
+                droneSrc.volume = Mathf.MoveTowards(droneSrc.volume, targetDroneVol * musicMix * (voiceSpeaking ? 0.48f : 1.0f), dt * droneFadeSpeed);
+                if (targetDroneVol <= 0.003f && droneSrc.volume <= 0.004f && droneSrc.isPlaying)
+                {
+                    if (pauseDroneWhenSilent) droneSrc.Pause();
+                    else droneSrc.Stop();
+                }
+            }
+            if (droneLowPass)
+            {
+                float logCur = Mathf.Log(Mathf.Clamp(droneLowPass.cutoffFrequency, 260f, 22000f));
+                float logTgt = Mathf.Log(Mathf.Clamp(targetDroneLowPassHz, 260f, 22000f));
+                droneLowPass.cutoffFrequency = Mathf.Exp(Mathf.Lerp(logCur, logTgt, 1f - Mathf.Exp(-dt * 5.2f)));
+            }
             if (tensionSrc)
             {
-                tensionSrc.volume = Mathf.MoveTowards(tensionSrc.volume, targetTensionVol * (voiceSpeaking ? 0.45f : 1.0f), dt * 1.1f);
+                tensionSrc.volume = Mathf.MoveTowards(tensionSrc.volume, targetTensionVol * (voiceSpeaking ? 0.80f : 1.0f), dt * tensionFadeSpeed);
+                tensionSrc.pitch  = Mathf.MoveTowards(tensionSrc.pitch, targetTensionPitch, dt * 0.22f);
                 if (targetTensionVol <= 0.004f && tensionSrc.volume <= 0.005f && tensionSrc.isPlaying)
                     tensionSrc.Stop();
+            }
+            if (tensionLowPass)
+            {
+                float logCur = Mathf.Log(Mathf.Clamp(tensionLowPass.cutoffFrequency, 260f, 22000f));
+                float logTgt = Mathf.Log(Mathf.Clamp(targetTensionLowPassHz, 260f, 22000f));
+                tensionLowPass.cutoffFrequency = Mathf.Exp(Mathf.Lerp(logCur, logTgt, 1f - Mathf.Exp(-dt * 2.6f)));
+            }
+        }
+
+        /// <summary>
+        /// Smooth dual-deck music switcher: transfers any currently playing track onto musicCrossfadeOutSrc
+        /// to fade out cleanly while the new track fades smoothly in on musicSrc (zero abrupt hard cuts!).
+        /// </summary>
+        void SwitchMusicSmooth(AudioClip clip, float vol, float lowPassHz, bool snapImmediate, float fadeSpeed)
+        {
+            musicFadeSpeed = Mathf.Max(0.22f, fadeSpeed);
+            targetMusicVol = Mathf.Clamp01(vol);
+            if (!musicSrc || !clip) return;
+
+            bool switchingClip = (musicSrc.clip != clip);
+            if (switchingClip)
+            {
+                // Hand off old playing track to crossfade-out deck for silky smooth musical transition!
+                if (!snapImmediate && musicCrossfadeOutSrc && musicSrc.isPlaying && musicSrc.clip != null && musicSrc.volume > 0.01f)
+                {
+                    musicCrossfadeOutSrc.clip = musicSrc.clip;
+                    musicCrossfadeOutSrc.time = Mathf.Clamp(musicSrc.time, 0f, Mathf.Max(0f, musicSrc.clip.length - 0.05f));
+                    musicCrossfadeOutSrc.volume = musicSrc.volume;
+                    if (musicCrossfadeLowPass && musicLowPass)
+                        musicCrossfadeLowPass.cutoffFrequency = musicLowPass.cutoffFrequency;
+                    crossfadeOutSpeed = Mathf.Max(0.35f, musicSrc.volume / 1.15f);
+                    musicCrossfadeOutSrc.Play();
+                }
+                else if (musicCrossfadeOutSrc && musicCrossfadeOutSrc.isPlaying)
+                {
+                    musicCrossfadeOutSrc.Stop();
+                }
+
+                musicSrc.clip = clip;
+                musicSrc.time = 0f;
+                musicSrc.volume = 0f;
+                SetMusicLowPass(lowPassHz, snapImmediate: true);
+                musicSrc.Play();
+            }
+            else
+            {
+                SetMusicLowPass(lowPassHz, snapImmediate);
+                if (!musicSrc.isPlaying) musicSrc.Play();
+            }
+
+            if (snapImmediate)
+            {
+                float musicMix = Mathf.Clamp(Mathf.Max(0.28f, BackgroundMixScale) * 1.16f, 0.68f, 1.0f);
+                musicSrc.volume = Mathf.Clamp01(vol * musicMix * smoothedMusicVoiceDuck);
             }
         }
 
         // ---- Music Decks ----
         public void PlayPhlengKar(float vol = 0.34f, float lowPassHz = 22000f)
         {
-            SetMusicLowPass(lowPassHz);
-            SetOptionalLoop(musicSrc, phlengKarMorning ? phlengKarMorning : weddingMusicFallback, vol, ref targetMusicVol);
+            PlayHaeKonKomlosMarch(vol, lowPassHz, snapImmediate: false, fadeSpeed: 1.0f);
         }
 
-        public void PlayHaeKonKomlosMarch(float vol = 0.72f)
+        public void PlayHaeKonKomlosMarch(float vol = 0.52f, float lowPassHz = 22000f, bool snapImmediate = false, float fadeSpeed = 1.15f)
         {
-            SetMusicLowPass(22000f);
-            SetOptionalLoop(musicSrc, haeKonKomlosMarch ? haeKonKomlosMarch : phlengKarMorning, vol, ref targetMusicVol);
+            var clip = haeKonKomlosMarch ? haeKonKomlosMarch : (phlengKarMorning ? phlengKarMorning : weddingMusicFallback);
+            SwitchMusicSmooth(clip, vol, lowPassHz, snapImmediate, fadeSpeed);
         }
 
-        public void PlayKhmerDiscoEvening(float vol = 0.88f, bool instantHit = false, float lowPassHz = 22000f)
+        /// <summary>
+        /// Soft, warm twilight Khmer guest-greeting song for the Evening Entrance greeting sequence (S21-S25C)
+        /// and muffled softly upstairs in the Bridal Room before Neary Maksi begins downstairs!
+        /// </summary>
+        public void PlayEveningGreetingSoft(float vol = 0.42f, float lowPassHz = 8500f, bool snapImmediate = false, float fadeSpeed = 0.95f)
         {
-            SetMusicLowPass(lowPassHz);
-            var clip = khmerDiscoEvening ? khmerDiscoEvening : (romvongEvening ? romvongEvening : weddingMusicFallback);
-            targetMusicVol = vol;
-            if (!musicSrc || !clip) return;
-            if (musicSrc.clip != clip || instantHit)
+            var clip = eveningGreetingSoft ? eveningGreetingSoft : (phlengKarMorning ? phlengKarMorning : weddingMusicFallback);
+            SwitchMusicSmooth(clip, vol, lowPassHz, snapImmediate, fadeSpeed);
+        }
+
+        /// <summary>
+        /// ONE smooth continuous Clayface tension sound for the Groom &amp; Bride staring sequence:
+        /// Keeps the real morning Hae Jomnon clearly audible as warm muffled background (~720-850 Hz)
+        /// while the single unbroken velvety Clayface sound glides smoothly from low + to low ++++++++!
+        /// </summary>
+        public void SetStareLowBeat(float level01, float haeBedVol = 0.28f, float haeLowPassHz = 1750f, float fadeSpeed = 2.0f)
+        {
+            float lvl = Mathf.Clamp01(level01);
+            PlayHaeKonKomlosMarch(haeBedVol, lowPassHz: haeLowPassHz, snapImmediate: false, fadeSpeed: 1.35f);
+
+            var clip = clayfacePulseLow ? clayfacePulseLow : horrorSubDroneWav;
+            if (!droneSrc || !clip) return;
+            pauseDroneWhenSilent = false;
+            droneFadeSpeed = Mathf.Max(0.65f, fadeSpeed);
+            targetDroneVol = Mathf.Lerp(0.36f, 0.72f, lvl);
+            targetDroneLowPassHz = Mathf.Lerp(1150f, 11500f, lvl * lvl);
+
+            if (droneSrc.clip != clip)
             {
-                musicSrc.clip = clip;
-                musicSrc.time = 0f;
-                if (instantHit) musicSrc.volume = Mathf.Clamp01(vol * Mathf.Max(0.25f, BackgroundMixScale));
-                musicSrc.Play();
+                droneSrc.loop = true;
+                droneSrc.clip = clip;
+                droneSrc.time = 0f;
+                droneSrc.volume = 0f;
+                if (droneLowPass) droneLowPass.cutoffFrequency = targetDroneLowPassHz;
+                droneSrc.Play();
             }
-            else if (!musicSrc.isPlaying) musicSrc.Play();
+            else if (!droneSrc.isPlaying)
+            {
+                droneSrc.Play();
+            }
         }
 
-        public void PlayMournfulTroLament(float vol = 0.72f)
+        /// <summary>
+        /// Smooth continuous photo-beat transition during the staring sequence:
+        /// Keeps the single smooth Clayface sound flowing unbroken (gentle breath dip, ZERO abrupt cut/pause!)
+        /// while keeping morning Hae Jomnon clearly audible as warm background underneath the ceremony snapshot.
+        /// </summary>
+        public void TriggerStareOffBeat(float cutSfxVol = 0.0f, float haeOffVol = 0.24f)
         {
-            SetMusicLowPass(22000f);
-            SetOptionalLoop(musicSrc, mournfulTroLament ? mournfulTroLament : phlengKarMorning, vol, ref targetMusicVol);
+            pauseDroneWhenSilent = false;
+            droneFadeSpeed = 1.6f;
+            // Gentle smooth breath dip only — NEVER chop or silence the continuous Clayface tension sound!
+            targetDroneVol = Mathf.Max(0.28f, targetDroneVol * 0.72f);
+
+            musicFadeSpeed = 1.8f;
+            targetMusicVol = Mathf.Clamp01(haeOffVol);
+            SetMusicLowPass(1550f, snapImmediate: false);
         }
 
-        public void SetMusicLowPass(float cutoffHz)
+        /// <summary>
+        /// Seamless musical handoff from low ++++++++ straight into Bride &amp; Groom Sompeah Climax:
+        /// NEVER hard-cuts to silence before Sompeah! Crossfades ClayfacePulseLow smoothly into the
+        /// key-matched ClayfaceHighTensionRiser swell (F#1 / C#2 / D4 / F#4 / A4) while melting the
+        /// underwater morning bed away so the Sompeah climax blooms continuously into the final apex.
+        /// </summary>
+        public void BeginSompeahClimaxSwell(float vol = 0.96f)
         {
-            if (musicLowPass) musicLowPass.cutoffFrequency = Mathf.Clamp(cutoffHz, 260f, 22000f);
-        }
+            // Gently melt the underwater morning bed out over ~1.8s
+            musicFadeSpeed = 0.22f;
+            targetMusicVol = 0f;
+            SetMusicLowPass(320f, snapImmediate: false);
 
-        public void PlayClayfaceHighTensionRiser(float vol = 0.92f)
-        {
+            // Gently fade ambience down so the Sompeah harmonic swell owns the frame
+            DuckAmbience(0f);
+
+            // Crossfade ClayfacePulseLow smoothly out over ~1.0s while the key-matched Sompeah swell takes over seamlessly!
+            pauseDroneWhenSilent = false;
+            droneFadeSpeed = 0.95f;
+            targetDroneVol = 0f;
+
             var clip = clayfaceHighTensionRiser ? clayfaceHighTensionRiser : tensionClimb;
             if (!clip || !tensionSrc) return;
+            tensionSrc.loop = false;
+            targetTensionPitch = 1.0f;
+            tensionSrc.pitch = 1.0f;
+            targetTensionLowPassHz = 22000f;
+            if (tensionLowPass) tensionLowPass.cutoffFrequency = 22000f;
+            tensionFadeSpeed = 2.8f;
+            targetTensionVol = Mathf.Clamp01(vol);
+            tensionSrc.clip = clip;
+            tensionSrc.time = 0f;
+            tensionSrc.volume = Mathf.Clamp01(vol * 0.76f);
+            tensionSrc.Play();
+        }
+
+        /// <summary>
+        /// One continuous horror bed from the party alert through the forest discovery and title.
+        /// </summary>
+        public void SetScaryEscalation(float level01, float fadeSpeed = 0.42f)
+        {
+            float lvl = Mathf.Clamp01(level01);
+            var clip = nightHorrorEscalationBed ? nightHorrorEscalationBed : (horrorShockStinger ? horrorShockStinger : tensionClimb);
+            if (!clip || !tensionSrc) return;
+
+            tensionFadeSpeed = Mathf.Max(0.14f, fadeSpeed);
+            targetTensionVol = lvl;
+            // Smooth dark low-pass climb: dark brooding 540 Hz at 30% -> full terrifying 22000 Hz at 80-100% Title peak!
+            targetTensionLowPassHz = Mathf.Lerp(540f, 22000f, lvl * lvl);
+            targetTensionPitch = Mathf.Lerp(0.95f, 1.07f, lvl);
+
+            if (tensionSrc.clip != clip || !tensionSrc.isPlaying)
+            {
+                // Loop cleanly so the dark scary bed NEVER runs out early before S41 Title fades completely to black!
+                tensionSrc.loop = true;
+                tensionSrc.clip = clip;
+                tensionSrc.time = 0f;
+                tensionSrc.pitch = targetTensionPitch;
+                if (tensionLowPass) tensionLowPass.cutoffFrequency = targetTensionLowPassHz;
+                tensionSrc.volume = Mathf.Clamp01(lvl * 0.45f);
+                tensionSrc.Play();
+            }
+
+            // The title remains on the same source; no second drone enters at the peak.
+            targetDroneVol = 0f;
+        }
+
+        public void StopScaryEscalation(float fadeSpeed = 0.85f)
+        {
+            tensionFadeSpeed = Mathf.Max(0.2f, fadeSpeed);
+            targetTensionVol = 0f;
+            targetTensionLowPassHz = 420f;
+            droneFadeSpeed = Mathf.Max(0.2f, fadeSpeed);
+            targetDroneVol = 0f;
+            targetDroneLowPassHz = 360f;
+        }
+
+        /// <summary>
+        /// Clayface-style LOW beat (legacy wrapper routed through smooth low-pulse deck).
+        /// </summary>
+        public void SetClayfacePulseLow(float vol = 0.72f, bool snapImmediate = false)
+        {
+            var clip = clayfacePulseLow ? clayfacePulseLow : horrorSubDroneWav;
+            if (!droneSrc || !clip) return;
+            pauseDroneWhenSilent = true;
+            droneFadeSpeed = snapImmediate ? 24f : 3.2f;
+            targetDroneVol = Mathf.Clamp01(vol);
+            targetDroneLowPassHz = 22000f;
+            if (vol <= 0.005f)
+            {
+                if (snapImmediate) { droneSrc.volume = 0f; droneSrc.Pause(); }
+                return;
+            }
+            if (droneSrc.clip != clip)
+            {
+                droneSrc.clip = clip;
+                droneSrc.time = 0f;
+                droneSrc.Play();
+            }
+            else if (!droneSrc.isPlaying)
+            {
+                droneSrc.UnPause();
+                if (!droneSrc.isPlaying) droneSrc.Play();
+            }
+            if (snapImmediate)
+            {
+                float musicMix = Mathf.Clamp(Mathf.Max(0.28f, BackgroundMixScale) * 1.22f, 0.70f, 1.0f);
+                droneSrc.volume = Mathf.Clamp01(vol * musicMix);
+            }
+        }
+
+        /// <summary>
+        /// Clayface-style OFF beat: smoothly cuts the brooding LOW pulse silent and fires the shutter cut hit.
+        /// </summary>
+        public void TriggerClayfaceCutOff(float vol = 0.62f)
+        {
+            TriggerStareOffBeat(cutSfxVol: vol, haeOffVol: 0.03f);
+        }
+
+        /// <summary>
+        /// Visceral night-horror shock layer played on top of the low muffled evening Neary Maksi background
+        /// right when Auntie Sreymom screams &amp; Bopha steps out / bolts down the stairs!
+        /// </summary>
+        public void PlayHorrorShock(float vol = 0.90f)
+        {
+            var clip = horrorShockStinger ? horrorShockStinger : tensionClimb;
+            if (!clip || !tensionSrc) return;
+            tensionFadeSpeed = 2.0f;
             targetTensionVol = Mathf.Clamp01(vol);
             tensionSrc.clip = clip;
             tensionSrc.time = 0f;
             tensionSrc.volume = Mathf.Clamp01(vol);
             tensionSrc.Play();
+        }
+
+        public void PlayKhmerDiscoEvening(float vol = 0.80f, bool instantHit = false, float lowPassHz = 22000f, float fadeSpeed = 1.05f)
+        {
+            var clip = khmerDiscoEvening ? khmerDiscoEvening : (romvongEvening ? romvongEvening : weddingMusicFallback);
+            SwitchMusicSmooth(clip, vol, lowPassHz, snapImmediate: instantHit, fadeSpeed: fadeSpeed);
+        }
+
+        public void PlayMournfulTroLament(float vol = 0.72f)
+        {
+            var clip = mournfulTroLament ? mournfulTroLament : phlengKarMorning;
+            SwitchMusicSmooth(clip, vol, 22000f, snapImmediate: false, fadeSpeed: 0.9f);
+        }
+
+        public void SetMusicLowPass(float cutoffHz, bool snapImmediate = false)
+        {
+            targetMusicLowPassHz = Mathf.Clamp(cutoffHz, 260f, 22000f);
+            if (snapImmediate && musicLowPass)
+                musicLowPass.cutoffFrequency = targetMusicLowPassHz;
+        }
+
+        public void PlayClayfaceHighTensionRiser(float vol = 0.96f)
+        {
+            BeginSompeahClimaxSwell(vol);
         }
 
         public void PlayWoodStairCreak(float vol = 0.78f)   { if (woodStairCreak && sfxSrc)   sfxSrc.PlayOneShot(woodStairCreak, vol); }
@@ -241,12 +561,11 @@ namespace ThatNight.ChapterOne.Cinematic
 
         public void PlayRomvong(float vol = 0.38f)
         {
-            SetMusicLowPass(22000f);
-            SetOptionalLoop(musicSrc, romvongEvening ? romvongEvening : weddingMusicFallback, vol, ref targetMusicVol);
+            PlayKhmerDiscoEvening(vol, instantHit: false, lowPassHz: 22000f);
         }
 
         public void PlayHappyDanceSong(float vol = 0.44f)
-            => SetOptionalLoop(musicSrc, romvongEvening ? romvongEvening : weddingMusicFallback, vol, ref targetMusicVol);
+            => PlayKhmerDiscoEvening(vol, instantHit: false, lowPassHz: 22000f);
 
         public void PlayMonkChanting(float vol = 0.36f)
             => SetOptionalLoop(musicSrc, monkChantingPali ? monkChantingPali : phlengKarMorning, vol, ref targetMusicVol);
@@ -270,6 +589,9 @@ namespace ThatNight.ChapterOne.Cinematic
 
         public void SetHorrorDrone(float vol = 0.24f)
         {
+            pauseDroneWhenSilent = false;
+            droneFadeSpeed = 1.25f;
+            targetDroneLowPassHz = 22000f;
             if (vol <= 0.005f) { targetDroneVol = 0f; return; }
             SetOptionalLoop(droneSrc, horrorSubDroneWav, vol, ref targetDroneVol);
         }
@@ -324,12 +646,22 @@ namespace ThatNight.ChapterOne.Cinematic
         public void HardSilenceAll()
         {
             targetMusicVol = targetAmbVol = targetAmb2Vol = targetDroneVol = targetTensionVol = 0f;
-            if (sfxSrc)       sfxSrc.Stop();
-            if (musicSrc)     { musicSrc.volume = 0f; musicSrc.Stop(); }
-            if (ambSrc)       { ambSrc.volume = 0f; ambSrc.Stop(); }
-            if (ambLayer2Src) { ambLayer2Src.volume = 0f; ambLayer2Src.Stop(); }
-            if (droneSrc)     { droneSrc.volume = 0f; droneSrc.Stop(); }
-            if (tensionSrc)   { tensionSrc.volume = 0f; tensionSrc.Stop(); }
+            targetMusicLowPassHz = 22000f;
+            targetDroneLowPassHz = 22000f;
+            targetTensionLowPassHz = 22000f;
+            targetTensionPitch = 1.0f;
+            pauseDroneWhenSilent = false;
+            if (sfxSrc)         sfxSrc.Stop();
+            if (musicSrc)              { musicSrc.volume = 0f; musicSrc.Stop(); }
+            if (musicLowPass)          musicLowPass.cutoffFrequency = 22000f;
+            if (musicCrossfadeOutSrc)  { musicCrossfadeOutSrc.volume = 0f; musicCrossfadeOutSrc.Stop(); }
+            if (musicCrossfadeLowPass) musicCrossfadeLowPass.cutoffFrequency = 22000f;
+            if (ambSrc)         { ambSrc.volume = 0f; ambSrc.Stop(); }
+            if (ambLayer2Src)   { ambLayer2Src.volume = 0f; ambLayer2Src.Stop(); }
+            if (droneSrc)       { droneSrc.volume = 0f; droneSrc.Stop(); }
+            if (droneLowPass)   droneLowPass.cutoffFrequency = 22000f;
+            if (tensionSrc)     { tensionSrc.loop = false; tensionSrc.pitch = 1f; tensionSrc.volume = 0f; tensionSrc.Stop(); }
+            if (tensionLowPass) tensionLowPass.cutoffFrequency = 22000f;
         }
 
         public void Dispose()

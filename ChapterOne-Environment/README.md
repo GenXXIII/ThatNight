@@ -2,6 +2,8 @@
 
 Unity 6000.3.28f1 project for the current Chapter 1 wedding, house, forest and story gameplay. The saved scene is the source of truth. Builds preserve your scene edits.
 
+The complete Chapter One cinematic flow is in the saved scene. The latest local review frames are under `Captures/WeddingCinematicReview_Final`; capture files are excluded from Git. The two large raw music sources used by `Tools/MasterWeddingAudioTracks.py` are also kept locally rather than uploaded. The playable audio clips are included under `Assets/ChapterOne/Resources/Audio/Remake`.
+
 Build with **THAT NIGHT > Build current Chapter 1 preview**, then launch **Play Chapter 1 - The Wedding.cmd** for the story or **Preview Environment.cmd** for inspection. All launchers use the same current executable.
 
 ## See the environment

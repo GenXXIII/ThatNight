@@ -495,30 +495,45 @@ namespace ThatNight.ChapterOne
         /// </summary>
         void ApplyBedShockWake(float t, float damp)
         {
-            float pant = Mathf.Sin(t * 7.8f + phaseOffset);
-            float glance = Mathf.Sin(t * 1.45f + phaseOffset) * 18f;
+            float pant = Mathf.Sin(t * 5.8f + phaseOffset);
+            float glance = Mathf.Sin(t * 1.15f + phaseOffset) * 14f;
 
-            BlendPelvis(new Vector3(0f, -0.31f + pant * 0.008f, 0.04f), 9.5f + pant * 2.2f, glance * 0.25f, 0f, damp);
-            BlendBone(spine, spineRest, 8.0f + pant * 2.8f, glance * 0.30f, 0f, damp);
-            BlendBone(spine1, spine1Rest, 5.5f + pant * 2.2f, glance * 0.22f, 0f, damp);
-            BlendBone(spine2, spine2Rest, 3.5f + pant * 2.0f, 0f, 0f, damp);
-            BlendBone(neck, neckRest, -4.0f + pant * 2.5f, glance * 0.55f, Mathf.Sin(t * 2.2f) * 3.5f, damp);
-            ApplyHeadLook(-4.5f + pant * 2.5f, glance * 0.75f, damp);
+            BlendPelvis(new Vector3(0f, -0.31f + pant * 0.005f, 0.04f), 8.0f + pant * 1.6f, glance * 0.22f, 0f, damp);
+            BlendBone(spine, spineRest, 6.5f + pant * 2.0f, glance * 0.25f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 4.5f + pant * 1.6f, glance * 0.18f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 3.0f + pant * 1.4f, 0f, 0f, damp);
+            BlendBone(neck, neckRest, -2.5f + pant * 1.8f, glance * 0.45f, Mathf.Sin(t * 1.8f) * 2.5f, damp);
+            ApplyHeadLook(-3.0f + pant * 1.8f, glance * 0.60f, damp);
 
-            BlendBone(lClavicle, lClavRest, -5f - pant * 2f, 6f, -4f, damp);
-            BlendBone(rClavicle, rClavRest, -8f - pant * 2.5f, -10f, 6f, damp);
+            BlendBone(lClavicle, lClavRest, -4f - pant * 1.4f, 5f, -3f, damp);
+            BlendBone(rClavicle, rClavRest, -5f - pant * 1.6f, -7f, 4f, damp);
 
-            // Left arm braced downward onto bed mattress to support sitting upright
-            BlendBone(lUpperArm, lUpperRest, 10f, 22f, -24f, damp);
-            BlendBone(lForearm, lForeRest, -18f, 8f, 0f, damp);
-            BlendBone(lHand, lHandRest, -42f, 0f, -8f, damp);
-            BlendArticulatedFingers(isLeft: true, indexDeg: 4f, pinkyDeg: 10f, spreadDeg: 4f, damp: damp);
+            // Left arm braced gently downward onto bed mattress to steady herself sitting upright
+            BlendBone(lUpperArm, lUpperRest, 8f, 18f, -18f, damp);
+            BlendBone(lForearm, lForeRest, -22f, 10f, 0f, damp);
+            BlendBone(lHand, lHandRest, -28f, 0f, -6f, damp);
+            BlendArticulatedFingers(isLeft: true, indexDeg: 10f, pinkyDeg: 18f, spreadDeg: 3f, damp: damp);
 
-            // Right hand pressed trembling against sternum/heart!
-            BlendBone(rUpperArm, rUpperRest, -58f + pant * 3f, -34f, 12f, damp);
-            BlendBone(rForearm, rForeRest, -108f + pant * 3f, -24f, 0f, damp);
-            BlendBone(rHand, rHandRest, 16f, 0f, 14f, damp);
-            BlendArticulatedFingers(isLeft: false, indexDeg: 14f, pinkyDeg: 24f, spreadDeg: 1.5f, damp: damp);
+            // Right hand pressed naturally over sternum/heart (using smooth 2-bone Arm IK so hand NEVER floats up by ear!)
+            if (rUpperArm && rForearm && rHand && spine2)
+            {
+                Vector3 fwd = transform.forward;
+                Vector3 up = transform.up;
+                Vector3 right = transform.right;
+                Vector3 heartTgt = spine2.position + fwd * (0.145f + pant * 0.006f) + up * 0.035f + right * 0.015f;
+                Vector3 rElbow = rUpperArm.position - up * 0.25f + right * 0.14f - fwd * 0.04f;
+                Vector3 palmIn = (-fwd * 0.85f - right * 0.45f).normalized;
+                Vector3 fingIn = (-right * 0.78f + up * 0.56f + fwd * 0.22f).normalized;
+                SolveTwoBoneArmIK(rUpperArm, rForearm, rHand, heartTgt - fingIn * 0.042f, rElbow, palmIn, fingIn, Mathf.Max(damp, 0.75f));
+                BlendArticulatedFingers(isLeft: false, indexDeg: 12f, pinkyDeg: 22f, spreadDeg: 1.8f, damp: damp);
+            }
+            else
+            {
+                BlendBone(rUpperArm, rUpperRest, -34f + pant * 2f, -26f, 10f, damp);
+                BlendBone(rForearm, rForeRest, -84f + pant * 2f, -20f, 0f, damp);
+                BlendBone(rHand, rHandRest, 10f, 0f, 10f, damp);
+                BlendArticulatedFingers(isLeft: false, indexDeg: 14f, pinkyDeg: 24f, spreadDeg: 1.5f, damp: damp);
+            }
 
             // Legs seated/drawn slightly forward on bed coverlet
             BlendBone(lThigh, lThighRest, -74f, -10f, 0f, damp);
@@ -530,37 +545,52 @@ namespace ThatNight.ChapterOne
         }
 
         /// <summary>
-        /// Act 0 Answering Brother's Call on 2006 Nokia phone: right hand holds Nokia gently against right ear,
-        /// left hand rests softly near waist/elbow, warm emotional head tilts &amp; listening nods!
+        /// Act 0 Answering Brother's Call on 2006 Nokia phone: 2-bone Arm IK places right hand &amp; Nokia cleanly
+        /// beside Bopha's right ear/cheek while her left arm rests gently across her waist!
         /// </summary>
         void ApplyHoldNokiaPhone(float t, float damp)
         {
-            float breath = Mathf.Sin(t * 1.55f * personalCadence);
-            float sway = Mathf.Sin(t * 0.65f + phaseOffset) * 0.014f;
+            float breath = Mathf.Sin(t * 1.45f * personalCadence);
+            float sway = Mathf.Sin(t * 0.55f + phaseOffset) * 0.011f;
             float speak = GetSpeechGestureWeight();
-            float nod = Mathf.Sin(t * 1.85f + phaseOffset) * Mathf.Lerp(3.2f, 1.5f, speak);
+            float nod = Mathf.Sin(t * 1.65f + phaseOffset) * Mathf.Lerp(2.4f, 1.2f, speak);
 
-            BlendPelvis(new Vector3(sway, breath * 0.004f, 0f), 1.5f, sway * 110f, -sway * 50f, damp);
-            BlendBone(spine, spineRest, 1.8f + breath * 0.6f, -sway * 60f, sway * 35f, damp);
-            BlendBone(spine1, spine1Rest, 1.2f, 0f, 0f, damp);
-            BlendBone(spine2, spine2Rest, 0.8f + breath * 0.5f, 0f, 0f, damp);
-            BlendBone(neck, neckRest, 2.0f + nod * 0.6f, 4f, 5.5f + Mathf.Sin(t * 0.9f) * 2.5f, damp);
-            ApplyHeadLook(2.5f + nod, 5f, damp);
+            BlendPelvis(new Vector3(sway, breath * 0.003f, 0f), 1.2f, sway * 90f, -sway * 40f, damp);
+            BlendBone(spine, spineRest, 1.5f + breath * 0.5f, -sway * 50f, sway * 28f, damp);
+            BlendBone(spine1, spine1Rest, 1.0f, 0f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 0.7f + breath * 0.4f, 0f, 0f, damp);
+            BlendBone(neck, neckRest, 1.5f + nod * 0.5f, 3f, 4.5f + Mathf.Sin(t * 0.8f) * 1.8f, damp);
+            ApplyHeadLook(2.0f + nod, 4f, damp);
 
             BlendBone(lClavicle, lClavRest, -2f, 4f, -2f, damp);
-            BlendBone(rClavicle, rClavRest, -10f, -12f, 8f, damp);
+            BlendBone(rClavicle, rClavRest, -6f, -8f, 6f, damp);
 
             // Left arm resting relaxed near waist
-            BlendBone(lUpperArm, lUpperRest, -18f + breath, 12f, -10f, damp);
-            BlendBone(lForearm, lForeRest, -48f, 14f, 0f, damp);
+            BlendBone(lUpperArm, lUpperRest, -16f + breath, 12f, -8f, damp);
+            BlendBone(lForearm, lForeRest, -46f, 14f, 0f, damp);
             BlendBone(lHand, lHandRest, 4f, 0f, -6f, damp);
             BlendArticulatedFingers(isLeft: true, indexDeg: 18f, pinkyDeg: 28f, spreadDeg: 1.2f, damp: damp);
 
-            // Right hand raised cleanly holding 2006 Nokia beside right cheek/ear (balanced natural elbow!)
-            BlendBone(rUpperArm, rUpperRest, -68f + breath * 1.2f, -6f, 16f, damp);
-            BlendBone(rForearm, rForeRest, -118f, -6f, -4f, damp);
-            BlendBone(rHand, rHandRest, 10f, 0f, 14f, damp);
-            BlendArticulatedFingers(isLeft: false, indexDeg: 44f, pinkyDeg: 54f, spreadDeg: 0f, damp: damp);
+            // Right hand raised naturally via 2-bone IK pressing the 2006 Nokia cleanly beside her right ear/cheek (100% clear of right eye!)
+            if (rUpperArm && rForearm && rHand && head)
+            {
+                Vector3 fwd = transform.forward;
+                Vector3 up = transform.up;
+                Vector3 right = transform.right;
+                Vector3 earTarget = head.position + right * 0.155f + up * 0.012f + fwd * 0.010f + up * (breath * 0.004f);
+                Vector3 rElbow = rUpperArm.position - up * 0.25f + right * 0.22f + fwd * 0.06f;
+                Vector3 palmToCheek = (-right * 0.94f - fwd * 0.34f).normalized;
+                Vector3 fingUpEar   = (up * 0.94f - fwd * 0.22f - right * 0.15f).normalized;
+                SolveTwoBoneArmIK(rUpperArm, rForearm, rHand, earTarget - fingUpEar * 0.038f, rElbow, palmToCheek, fingUpEar, Mathf.Max(damp, 0.82f));
+                BlendArticulatedFingers(isLeft: false, indexDeg: 46f, pinkyDeg: 56f, spreadDeg: 0.5f, damp: damp);
+            }
+            else
+            {
+                BlendBone(rUpperArm, rUpperRest, -68f + breath * 1.2f, -6f, 16f, damp);
+                BlendBone(rForearm, rForeRest, -118f, -6f, -4f, damp);
+                BlendBone(rHand, rHandRest, 10f, 0f, 14f, damp);
+                BlendArticulatedFingers(isLeft: false, indexDeg: 44f, pinkyDeg: 54f, spreadDeg: 0f, damp: damp);
+            }
 
             BlendBone(lThigh, lThighRest, -1.5f, -2f, 0f, damp);
             BlendBone(rThigh, rThighRest, -1.0f,  2f, 0f, damp);

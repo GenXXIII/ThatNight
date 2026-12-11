@@ -8,7 +8,36 @@ namespace ThatNight.ChapterOne
     {
         public RemakePictureOverlay ActivePictureOverlay { get; set; }
         static Texture2D leftVignetteTex;
+        static Texture2D bottomEventVignetteTex;
         static Texture2D _markerDiamondTex;
+        static Texture2D _bloodGlowTex;
+        static Texture2D _scaryKhmerTitleTex;
+        static Texture2D _scaryKhmerBloodTex;
+        static byte[] _scaryKhmerAlphaMask;
+        static Color32[] _scaryKhmerBloodBuffer;
+        static float _scaryKhmerLastFlowTime = -99f;
+        static float _scaryKhmerLogicalW;
+        static float _scaryKhmerLogicalH;
+        static Texture2D _scaryThatNightTex;
+        static Texture2D _scaryThatNightBloodTex;
+        static byte[] _scaryThatNightAlphaMask;
+        static Color32[] _scaryThatNightBloodBuffer;
+        static float _scaryThatNightLastFlowTime = -99f;
+
+        // Bottom-centered bracketed Khmer ceremony event caption: [ ពិធី... ]
+        bool cinematicEventNameActive;
+        string cinematicEventKhmerName = "";
+        string cinematicEventEnglishName = "";
+        float cinematicEventNameShownTime = -99f;
+        GUIStyle uiEventEnglishStyle;
+        GUIStyle uiEventEnglishShadowStyle;
+
+        // Animated Blood-Red Horror Title Card over 70% Black Overhead Camera
+        bool horrorBloodTitleActive;
+        float horrorTitleBackdropAlpha;
+        float horrorTitleTextAlpha;
+        float horrorTitleAnimTime;
+        float horrorTitleFadeOut;
 
         // Cached GUIStyles (initialized once — zero per-frame OnGUI GC allocations!)
         GUIStyle uiButtonStyle;
@@ -115,6 +144,17 @@ namespace ThatNight.ChapterOne
                 alignment = TextAnchor.MiddleCenter
             };
             uiCinematicBottomStyle.normal.textColor = Color.white;
+
+            uiEventEnglishStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 13,
+                fontStyle = FontStyle.Normal,
+                alignment = TextAnchor.MiddleCenter
+            };
+            uiEventEnglishStyle.normal.textColor = new Color(0.95f, 0.88f, 0.70f, 0.94f);
+
+            uiEventEnglishShadowStyle = new GUIStyle(uiEventEnglishStyle);
+            uiEventEnglishShadowStyle.normal.textColor = new Color(0.02f, 0.01f, 0.01f, 0.92f);
         }
 
         static bool ContainsCI(string source, string value)
@@ -139,6 +179,27 @@ namespace ThatNight.ChapterOne
             leftVignetteTex.SetPixels(cols);
             leftVignetteTex.Apply(false, true);
             return leftVignetteTex;
+        }
+
+        static Texture2D GetBottomEventVignetteTex()
+        {
+            if (bottomEventVignetteTex) return bottomEventVignetteTex;
+            bottomEventVignetteTex = new Texture2D(1, 64, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            var cols = new Color[64];
+            for (int y = 0; y < 64; y++)
+            {
+                // y=0 is bottom (darkest above letterbox), y=63 is top (transparent fade into image)
+                float v = y / 63f;
+                float a = Mathf.Pow(1f - v, 1.85f) * 0.78f;
+                cols[y] = new Color(0.015f, 0.010f, 0.008f, a);
+            }
+            bottomEventVignetteTex.SetPixels(cols);
+            bottomEventVignetteTex.Apply(false, true);
+            return bottomEventVignetteTex;
         }
 
         bool DrawCustomMenuButton(Rect rect, string text, bool isHover)
@@ -278,6 +339,62 @@ namespace ThatNight.ChapterOne
                     }
                 }
 
+                // Bottom-centered bracketed Khmer Ceremony Event Name underneath each event: [ ពិធី... ]
+                if (cinematicEventNameActive && !string.IsNullOrEmpty(cinematicEventKhmerName))
+                {
+                    float evAge = Mathf.Max(0f, Time.time - cinematicEventNameShownTime);
+                    float evAlpha = Mathf.Clamp01(evAge / 0.16f);
+                    float riseY = (1f - evAlpha) * 6f;
+                    bool subtitleBusy = narrative != null && narrative.IsPlaying && narrative.ShowSubtitles;
+                    string bracketedKhmer = $"[  {cinematicEventKhmerName}  ]";
+                    bool hasEng = !string.IsNullOrEmpty(cinematicEventEnglishName);
+
+                    if (subtitleBusy)
+                    {
+                        // Sit cleanly inside the bottom letterbox bar so dialogue subtitles above never overlap
+                        float khY = sh - barH + 5f + riseY * 0.4f;
+                        KhmerShapedTextRenderer.DrawPlate(
+                            new Vector2(sw * 0.5f, khY),
+                            bracketedKhmer,
+                            KhmerFontRole.RoyalMuolTitle,
+                            fontSize: 16,
+                            maxWidth: 880,
+                            topColor: new Color(1.00f, 0.93f, 0.68f, 1f),
+                            bottomColor: new Color(0.84f, 0.64f, 0.26f, 1f),
+                            alpha: evAlpha * 0.96f,
+                            centered: true);
+                    }
+                    else
+                    {
+                        float bandH = 98f;
+                        float bandTop = sh - barH - bandH;
+                        GUI.color = new Color(1f, 1f, 1f, evAlpha);
+                        GUI.DrawTexture(new Rect(0f, bandTop, sw, bandH), GetBottomEventVignetteTex());
+                        GUI.color = Color.white;
+
+                        float khY = sh - barH - (hasEng ? 60f : 44f) + riseY;
+                        KhmerShapedTextRenderer.DrawPlate(
+                            new Vector2(sw * 0.5f, khY),
+                            bracketedKhmer,
+                            KhmerFontRole.RoyalMuolTitle,
+                            fontSize: 20,
+                            maxWidth: 920,
+                            topColor: new Color(1.00f, 0.94f, 0.72f, 1f),
+                            bottomColor: new Color(0.86f, 0.66f, 0.28f, 1f),
+                            alpha: evAlpha,
+                            centered: true);
+
+                        if (hasEng)
+                        {
+                            float enY = sh - barH - 23f + riseY;
+                            GUI.color = new Color(1f, 1f, 1f, evAlpha * 0.92f);
+                            GUI.Label(new Rect(1f, enY + 1f, sw, 20f), cinematicEventEnglishName, uiEventEnglishShadowStyle);
+                            GUI.Label(new Rect(0f, enY, sw, 20f), cinematicEventEnglishName, uiEventEnglishStyle);
+                            GUI.color = Color.white;
+                        }
+                    }
+                }
+
                 GUI.color = Color.white;
                 GUI.matrix = prevC;
             }
@@ -388,30 +505,23 @@ namespace ThatNight.ChapterOne
                 float sw = Screen.width / scale, sh = Screen.height / scale;
 
                 GUI.color = Color.white;
-                GUI.Label(new Rect(0, sh * 0.29f, sw, 30), "A CAMBODIAN SUPERNATURAL HORROR GAME", uiTaglineStyle);
-                KhmerShapedTextRenderer.DrawPlate(
-                    new Vector2(sw * 0.5f, sh * 0.35f),
-                    "យប់នោះ",
-                    KhmerFontRole.RoyalMuolTitle,
-                    fontSize: 34,
-                    maxWidth: 640,
-                    topColor: new Color(1.00f, 0.92f, 0.64f, 1f),
-                    bottomColor: new Color(0.78f, 0.24f, 0.18f, 1f),
-                    alpha: 1f,
-                    centered: true);
-                GUI.Label(new Rect(0, sh * 0.45f, sw, 80), "THAT NIGHT", uiCardTitleStyle);
-                KhmerShapedTextRenderer.DrawPlate(
-                    new Vector2(sw * 0.5f, sh * 0.58f),
-                    "ជំពូកទី ១ — ពិធីមង្គលការ  ·  CHAPTER ONE: THE WEDDING",
-                    KhmerFontRole.CeremonyHeader,
-                    fontSize: 17,
-                    maxWidth: 820,
-                    topColor: new Color(0.92f, 0.84f, 0.64f, 1f),
-                    bottomColor: new Color(0.76f, 0.64f, 0.44f, 1f),
-                    alpha: 0.92f,
-                    centered: true);
-
+                GUI.Label(new Rect(0, sh * 0.24f, sw, 30), "A CAMBODIAN SUPERNATURAL HORROR GAME", uiTaglineStyle);
+                Texture2D khTex = GetScaryKhmerTitleTex(out float khW, out float khH);
+                if (khTex != null)
+                {
+                    GUI.DrawTexture(new Rect(sw * 0.5f - khW * 0.5f, sh * 0.30f, khW, khH), khTex);
+                }
+                Texture2D enTex = GetScaryThatNightTex();
+                if (enTex != null)
+                {
+                    GUI.DrawTexture(new Rect(sw * 0.5f - 224f, sh * 0.49f, 448f, 108f), enTex);
+                }
                 GUI.matrix = prev;
+            }
+
+            if (horrorBloodTitleActive && (horrorTitleBackdropAlpha > 0.004f || horrorTitleTextAlpha > 0.004f))
+            {
+                DrawHorrorBloodDrippingTitleOverlay(scale);
             }
         }
 

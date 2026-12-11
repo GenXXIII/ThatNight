@@ -39,11 +39,67 @@ namespace ThatNight.ChapterOne.Cinematic
         SkinnedMeshRenderer motherBareFeetSmr;
         bool motherBareFeetWasEnabled;
 
+        // Preserves original scene asset meshes & materials for GroomNpc / MotherNpc across repeated restarts (F6 / menu)
+        // so interrupted cinematic runs NEVER leave GroomNpc or MotherNpc pointing at destroyed runtime meshes or materials!
+        static readonly Dictionary<int, (Mesh mesh, Material[] mats)> PristineBodyOriginals = new();
+
+        static void CaptureOrRestorePristineBody(GameObject actorRoot, bool isMale)
+        {
+            if (!actorRoot) return;
+            // Strip any lingering runtime garments/accessories BEFORE cloning pristine templates!
+            KhmerRoyalGarmentBuilder.RemoveExistingGarments(actorRoot.transform);
+            var staleAcc = new List<GameObject>();
+            foreach (var tr in actorRoot.GetComponentsInChildren<Transform>(true))
+                if (tr && tr.name == "KhmerStyleAccessories") staleAcc.Add(tr.gameObject);
+            foreach (var go in staleAcc)
+            {
+                if (!go) continue;
+                go.SetActive(false);
+                go.transform.SetParent(null, false);
+                Object.Destroy(go);
+            }
+
+            Mesh pristineAssetMesh = isMale
+                ? KhmerRoyalGarmentBuilder.PristineMaleAssetMesh
+                : KhmerRoyalGarmentBuilder.PristineFemaleAssetMesh;
+
+            foreach (var smr in actorRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (!smr || smr.bones == null || smr.bones.Length < 40) continue;
+                string low = smr.gameObject.name.ToLowerInvariant();
+                if (low.Contains("sampot") || low.Contains("bare feet") || low.Contains("hair") || smr.gameObject.name.StartsWith(KhmerRoyalGarmentBuilder.GarmentTagPrefix))
+                    continue;
+                if (smr.sharedMaterials == null || smr.sharedMaterials.Length < 2) continue;
+
+                int id = smr.GetInstanceID();
+                if (pristineAssetMesh != null)
+                    smr.sharedMesh = pristineAssetMesh;
+                else if (smr.sharedMesh != null)
+                    KhmerRoyalGarmentBuilder.RegisterPristineAssetMesh(smr.sharedMesh, isMale);
+
+                if (PristineBodyOriginals.TryGetValue(id, out var orig))
+                {
+                    if (orig.mesh != null && pristineAssetMesh == null)
+                        smr.sharedMesh = orig.mesh;
+                    if (orig.mats != null && orig.mats.Length > 0 && orig.mats[0] != null)
+                        smr.sharedMaterials = (Material[])orig.mats.Clone();
+                }
+                else if (smr.sharedMesh != null)
+                {
+                    var matsCopy = smr.sharedMaterials != null ? (Material[])smr.sharedMaterials.Clone() : null;
+                    PristineBodyOriginals[id] = (pristineAssetMesh ?? smr.sharedMesh, matsCopy);
+                }
+            }
+        }
+
         public CinematicCastManager(MotherNPC mother, GroomNPC groom, CinematicPropFactory propFactory)
         {
             MotherNpc = mother;
             GroomNpc = groom;
             props = propFactory;
+
+            // Defensively remove any orphaned runtime cinematic actors left from an interrupted run (guarantees ZERO duplicate Brides!)
+            PurgeOrphanedCinematicActors(mother ? mother.gameObject : null, groom ? groom.gameObject : null);
 
             // Temporarily hide static primitive WeddingGuest placeholders so rigged Bip01 actors own every shot
             staticGuests = Object.FindObjectsByType<WeddingGuest>(FindObjectsSortMode.None);
@@ -54,12 +110,13 @@ namespace ThatNight.ChapterOne.Cinematic
                 staticGuests[i].gameObject.SetActive(false);
             }
 
-            // Capture pristine, unposed hidden clone templates BEFORE Mother or Groom get animated!
-            // This eliminates distorted rest-pose clavicles/eyelids/mouths on all mid-cinematic clones.
+            // Capture pristine, unposed hidden clone templates BEFORE Mother or Groom get styled or animated!
+            // Always restore original scene meshes/materials first so restarts NEVER clone destroyed runtime meshes/coats!
             if (groom)
             {
                 groomPrevEnabled = groom.enabled;
                 groom.enabled = false;
+                CaptureOrRestorePristineBody(groom.gameObject, isMale: true);
                 EnsureSkinnedMeshesActive(groom.gameObject, reactivatedGroomChildren);
 
                 neutralMaleTemplate = Object.Instantiate(groom.gameObject);
@@ -69,6 +126,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 neutralMaleTemplate.SetActive(false);
 
                 KhmerCharacterStyler.ApplyStyle(groom.gameObject, KhmerCharacterStyle.RoyalGroom, props.AllMaterials);
+                foreach (var oldAnim in groom.gameObject.GetComponents<KhmerHumanAnimator>()) Object.Destroy(oldAnim);
                 Groom = groom.gameObject.AddComponent<KhmerHumanAnimator>();
                 Groom.Initialize(maleRig: true, phase: 0.35f);
                 Groom.dignifiedGait = true;
@@ -84,6 +142,7 @@ namespace ThatNight.ChapterOne.Cinematic
             {
                 motherPrevEnabled = mother.enabled;
                 mother.enabled = false;
+                CaptureOrRestorePristineBody(mother.gameObject, isMale: false);
                 EnsureSkinnedMeshesActive(mother.gameObject, null);
 
                 neutralFemaleTemplate = Object.Instantiate(mother.gameObject);
@@ -104,6 +163,7 @@ namespace ThatNight.ChapterOne.Cinematic
                     }
                 }
                 KhmerRoyalGarmentBuilder.AttachWeddingShoesOnly(mother.gameObject, isFemale: true, new Color(0.68f, 0.50f, 0.24f), props.AllMaterials);
+                foreach (var oldAnim in mother.gameObject.GetComponents<KhmerHumanAnimator>()) Object.Destroy(oldAnim);
                 Mother = mother.gameObject.AddComponent<KhmerHumanAnimator>();
                 Mother.Initialize(maleRig: false, phase: 0.85f);
                 Mother.dialogueRole = DialogueSpeaker.Mother;
@@ -128,8 +188,9 @@ namespace ThatNight.ChapterOne.Cinematic
                 Bride.dignifiedGait = true;
                 Bride.dialogueRole = DialogueSpeaker.Bride;
                 Bride.enableFootIK = true;
-                // Attach the sculpted aged-gold & obsidian Khmer heirloom necklace (revealed during mirror foreshadowing, bridal room & night escape!)
-                HeroNecklace = props.AttachHeroAntiqueNecklace(Bride.transform);
+                // Attach Bopha's Mysterious Antique Heirloom Necklace (kept hidden during wedding ceremonies,
+                // revealed ONLY during the Bride Run supernatural escape sequence!)
+                HeroNecklace = props.AttachHeroAntiqueNecklace(clone.transform);
                 SetHeroNecklaceVisible(false);
                 spawnedCore.Add(clone);
             }
@@ -147,6 +208,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 if (low.Contains("hair bun") || low.Contains("mother hair")) continue;
                 smr.enabled = true;
                 smr.updateWhenOffscreen = true;
+                smr.forceMatrixRecalculationPerRender = true;
                 Transform cur = smr.transform;
                 while (cur != null && cur != root.transform)
                 {
@@ -488,11 +550,11 @@ namespace ThatNight.ChapterOne.Cinematic
             if (brideEveningHairGo)
                 brideEveningHairGo.SetActive(nightEscape);
             if (HeroNecklace && HeroNecklace.parent)
-                HeroNecklace.parent.gameObject.SetActive(nightEscape);
+                HeroNecklace.parent.gameObject.SetActive(false);
         }
 
         /// <summary>
-        /// Reveals or hides Bopha's Mysterious Antique Heirloom Necklace independently (e.g. subtle foreshadowing in Act V).
+        /// Toggles Bopha's Mysterious Antique Heirloom Necklace (hidden during ceremonies, visible during Bride Run escape!).
         /// </summary>
         public void SetHeroNecklaceVisible(bool visible)
         {
@@ -542,14 +604,14 @@ namespace ThatNight.ChapterOne.Cinematic
             if (neutralMaleTemplate)   Object.Destroy(neutralMaleTemplate);
 
             if (Groom) Object.Destroy(Groom);
-            if (GroomNpc) KhmerRoyalGarmentBuilder.RemoveExistingGarments(GroomNpc.transform);
+            if (GroomNpc) CaptureOrRestorePristineBody(GroomNpc.gameObject, isMale: true);
             foreach (var (go, prev) in reactivatedGroomChildren) if (go) go.SetActive(prev);
             reactivatedGroomChildren.Clear();
             if (GroomNpc) GroomNpc.enabled = groomPrevEnabled;
             if (Mother) Object.Destroy(Mother);
             if (MotherNpc)
             {
-                KhmerRoyalGarmentBuilder.RemoveExistingGarments(MotherNpc.transform);
+                CaptureOrRestorePristineBody(MotherNpc.gameObject, isMale: false);
                 if (motherBareFeetSmr) motherBareFeetSmr.enabled = motherBareFeetWasEnabled;
                 MotherNpc.IsDancingRomvong = false;
                 MotherNpc.enabled = motherPrevEnabled;
@@ -563,6 +625,46 @@ namespace ThatNight.ChapterOne.Cinematic
                 if (staticGuests[i]) staticGuests[i].gameObject.SetActive(staticGuestPrevActive[i]);
 
             KhmerCharacterStyler.ClearMaterialCache();
+        }
+
+        static void PurgeOrphanedCinematicActors(GameObject motherGo, GameObject groomGo)
+        {
+            string[] orphanPrefixes =
+            {
+                "Young Khmer Bride (Bopha)",
+                "_PristineFemaleTemplate",
+                "_PristineMaleTemplate",
+                "Khmer Sub-Bride",
+                "Khmer Wedding Guest",
+                "Buddhist Monk",
+                "HaeKonWalker_",
+                "Hae Junun -",
+                "Entrance Evening Guest",
+                "Entrance Welcome -",
+                "ClayfaceMonk_",
+                "Auntie Sreymom",
+                "Party Happy Dancer",
+                "Banquet Table Guest",
+                "Forest Search Villager",
+                "Wedding Cinematic Audio Rig",
+                "Remastered House Ceremony Architecture"
+            };
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (!scene.IsValid()) return;
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (!root || root == motherGo || root == groomGo) continue;
+                string rn = root.name;
+                for (int i = 0; i < orphanPrefixes.Length; i++)
+                {
+                    if (rn.StartsWith(orphanPrefixes[i], System.StringComparison.Ordinal))
+                    {
+                        root.SetActive(false);
+                        Object.Destroy(root);
+                        break;
+                    }
+                }
+            }
         }
 
         static void StripControllers(GameObject clone)

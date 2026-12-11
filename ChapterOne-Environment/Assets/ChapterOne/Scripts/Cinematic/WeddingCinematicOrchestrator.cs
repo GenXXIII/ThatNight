@@ -37,6 +37,8 @@ namespace ThatNight.ChapterOne.Cinematic
 
         public void SetBanner(string time, string title, string meaning) => Director.SetCinematicBannerExternal(time, title, meaning);
         public void HideBanner() => Director.HideCinematicBannerExternal();
+        public void SetEventName(string khmerName, string englishName = null) => Director.SetEventNameCaption(khmerName, englishName);
+        public void ClearEventName() => Director.ClearEventNameCaption();
         public void SetSubtitle(DialogueSpeaker speaker, string name, string text, string voiceId = null) => Narrative?.SetCinematicSubtitle(speaker, name, text, voiceId);
         public void ClearSubtitle() => Narrative?.ClearCinematicSubtitle();
         public void SetHardBlack() => Director.SetFadeImmediate(1f);
@@ -220,6 +222,69 @@ namespace ThatNight.ChapterOne.Cinematic
     /// </summary>
     public sealed class WeddingCinematicOrchestrator
     {
+        ChapterOneDirector activeDirector;
+        CinematicCameraRig activeCamRig;
+        CinematicAudioRig activeAudioRig;
+        CinematicPropFactory activeProps;
+        CinematicCastManager activeCast;
+        bool prevSubtitles = true;
+        bool prevBilingual = true;
+        bool prevVoiceAudio = true;
+        bool cleanedUp;
+
+        /// <summary>
+        /// Immediately disposes all spawned actors (including Bride on bed), props, lights, overlays,
+        /// and audio rigs — safe to call before StopAllCoroutines() so restarting/switching openings
+        /// NEVER leaves a duplicate Bride frozen in the scene!
+        /// </summary>
+        public void ForceCleanup()
+        {
+            if (cleanedUp) return;
+            cleanedUp = true;
+
+            if (activeDirector)
+            {
+                if (activeDirector.ActivePictureOverlay)
+                    activeDirector.ActivePictureOverlay.Hide();
+                if (activeDirector.narrative)
+                {
+                    activeDirector.narrative.ClearCinematicSubtitle();
+                    activeDirector.narrative.ShowSubtitles = prevSubtitles;
+                    activeDirector.narrative.ShowBilingualKhmerSubtitles = prevBilingual;
+                    activeDirector.narrative.EnableKhmerVoiceAudio = prevVoiceAudio;
+                }
+            }
+            if (activeCast != null)
+            {
+                activeCast.SetCoupleNightEscapeAttire(false);
+                activeCast.SetHeroNecklaceVisible(false);
+                activeCast.Dispose();
+                activeCast = null;
+            }
+            if (activeAudioRig != null)
+            {
+                activeAudioRig.HardSilenceAll();
+                activeAudioRig.Dispose();
+                activeAudioRig = null;
+            }
+            if (activeProps != null)
+            {
+                activeProps.DisposeAll();
+                activeProps = null;
+            }
+            if (activeCamRig != null)
+            {
+                activeCamRig.Restore();
+                activeCamRig = null;
+            }
+            if (activeDirector)
+            {
+                activeDirector.PrepareForWeddingCinematic(false);
+                activeDirector.UnregisterActiveOrchestrator(this);
+                activeDirector = null;
+            }
+        }
+
         public IEnumerator RunFullOpeningCinematic(ChapterOneDirector director, bool captureReviewFrames = false, string captureDir = null)
             => RunFullOpeningCinematic(director, OpeningFlowConfig.Default(), captureReviewFrames, captureDir);
 
@@ -230,6 +295,13 @@ namespace ThatNight.ChapterOne.Cinematic
             string captureDir = null)
         {
             if (config.cameraMotionScale <= 0.01f) config = OpeningFlowConfig.Default();
+            // Always clean up any previous interrupted cinematic session before spawning a fresh cast!
+            director.CleanupActiveWeddingCinematic();
+
+            cleanedUp = false;
+            activeDirector = director;
+            director.RegisterActiveOrchestrator(this);
+
             director.PrepareForWeddingCinematic(true);
             var cam = Camera.main ?? (director.envCamera ? director.envCamera.GetComponent<Camera>() : null);
             var camRig = new CinematicCameraRig(cam, director.envCamera)
@@ -246,6 +318,11 @@ namespace ThatNight.ChapterOne.Cinematic
             };
             var props = new CinematicPropFactory();
             var cast = new CinematicCastManager(director.mother, director.groom, props);
+            activeCamRig = camRig;
+            activeAudioRig = audioRig;
+            activeProps = props;
+            activeCast = cast;
+
             cast.SetCoupleNightEscapeAttire(false);
             cast.SetHeroNecklaceVisible(false);
 
@@ -262,9 +339,9 @@ namespace ThatNight.ChapterOne.Cinematic
                 DurationScale = captureReviewFrames ? 0.16f : config.GetPacingMultiplier()
             };
 
-            bool prevSubtitles = director.narrative ? director.narrative.ShowSubtitles : true;
-            bool prevBilingual = director.narrative ? director.narrative.ShowBilingualKhmerSubtitles : true;
-            bool prevVoiceAudio = director.narrative ? director.narrative.EnableKhmerVoiceAudio : true;
+            prevSubtitles = director.narrative ? director.narrative.ShowSubtitles : true;
+            prevBilingual = director.narrative ? director.narrative.ShowBilingualKhmerSubtitles : true;
+            prevVoiceAudio = director.narrative ? director.narrative.EnableKhmerVoiceAudio : true;
             try
             {
                 if (director.narrative)
@@ -274,7 +351,7 @@ namespace ThatNight.ChapterOne.Cinematic
                     director.narrative.EnableKhmerVoiceAudio = config.enableKhmerVoiceAudio;
                     director.narrative.StopAllCoroutines();
                 }
-                if (director.ambience) director.ambience.SetScene(AmbienceScene.Silent);
+                if (director.ambience) director.ambience.ForceSilenceImmediate();
                 // Warm up all shaders synchronously before frame 0 to guarantee zero cyan async placeholders!
                 Shader.WarmupAllShaders();
                 props.CreateHouseCeremonyInteriorEnhancements();
@@ -299,21 +376,7 @@ namespace ThatNight.ChapterOne.Cinematic
             }
             finally
             {
-                if (director.narrative)
-                {
-                    director.narrative.ClearCinematicSubtitle();
-                    director.narrative.ShowSubtitles = prevSubtitles;
-                    director.narrative.ShowBilingualKhmerSubtitles = prevBilingual;
-                    director.narrative.EnableKhmerVoiceAudio = prevVoiceAudio;
-                }
-                cast.SetCoupleNightEscapeAttire(false);
-                cast.SetHeroNecklaceVisible(false);
-                audioRig.HardSilenceAll();
-                audioRig.Dispose();
-                cast.Dispose();
-                props.DisposeAll();
-                camRig.Restore();
-                director.PrepareForWeddingCinematic(false);
+                ForceCleanup();
             }
         }
     }

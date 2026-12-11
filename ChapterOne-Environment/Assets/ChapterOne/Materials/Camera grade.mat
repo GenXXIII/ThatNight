@@ -29,17 +29,17 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BokehStrength: 0
-    - _CinematicExposure: 1
+    - _BokehStrength: 0.24
+    - _CinematicExposure: 1.04
     - _FlashBoost: 0
-    - _FocusDist: 12
-    - _FocusRange: 8
-    - _Horror: 1
-    - _MistStrength: 0.18965356
-    - _WarmthShift: 0
+    - _FocusDist: 2.252665
+    - _FocusRange: 2.6
+    - _Horror: 0
+    - _MistStrength: 0.0017092039
+    - _WarmthShift: 0.3
     m_Colors:
-    - _MistColor: {r: 0.085, g: 0.165, b: 0.205, a: 1}
-    - _MoonGlowColor: {r: 0.36, g: 0.64, b: 0.74, a: 1}
-    - _MoonScreenPos: {r: 0.5369836, g: 1.15, b: 0.7241862, a: 0}
+    - _MistColor: {r: 0.644, g: 0.621, b: 0.552, a: 1.15}
+    - _MoonGlowColor: {r: 0.55, g: 0.58, b: 0.52, a: 1}
+    - _MoonScreenPos: {r: -0.3, g: 0.15, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

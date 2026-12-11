@@ -161,7 +161,20 @@ Shader "ThatNight/KhmerCharacterCloth"
                 }
             }
 
-            // Cambodian handwoven silk anisotropic-feel Fresnel sheen on fabric surfaces
+            // Cambodian handwoven silk anisotropic-feel Fresnel sheen on fabric surfaces;
+            // Bare human skin (isCloth < 0.5) matches Mode 3 Head dermal subsurface scatter & matte smoothness!
+            if (isCloth < 0.5 && _ClothMode < 0.5)
+            {
+                half skinGlow = smoothstep(0.14, 0.46, luma);
+                half3 sssCol = rgb * half3(1.08, 0.52, 0.36);
+                o.Albedo = saturate(rgb);
+                o.Emission = sssCol * (pow(1.0 - ndv, 3.3) * 0.11 * skinGlow);
+                o.Metallic = 0.0;
+                o.Smoothness = lerp(0.16, 0.26, skinGlow);
+                o.Alpha = tex.a;
+                return;
+            }
+
             half3 silkTint = lerp(rgb * 1.25 + half3(0.08, 0.07, 0.04), half3(1.0, 0.88, 0.48), goldWarmth);
             rgb = lerp(rgb, silkTint, fresnel * _SilkSheen * isCloth);
 

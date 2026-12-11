@@ -507,8 +507,8 @@ namespace ThatNight.ChapterOne.Cinematic
 
             var smoke = new GameObject("PopilSacredSmokeDrift");
             smoke.transform.SetParent(root.transform, false);
-            smoke.transform.localPosition = new Vector3(0f, 0.55f, 0f);
-            smoke.AddComponent<CeremonialSmokeDrift>().Init(count: 26, driftInwardDir: Vector3.up, riseSpeed: 0.18f);
+            smoke.transform.localPosition = new Vector3(0f, 0.46f, 0f);
+            smoke.AddComponent<CeremonialSmokeDrift>().Init(count: 12, driftInwardDir: Vector3.up, riseSpeed: 0.16f, height: 0.72f, puffSize: 0.12f, alpha: 0.06f);
 
             AllCreated.Add(root);
             return root;
@@ -533,6 +533,228 @@ namespace ThatNight.ChapterOne.Cinematic
             AttachGripHandles(go.transform, new Vector3(-0.115f, -0.065f, -0.065f), new Vector3(0.115f, -0.065f, -0.065f));
             AllCreated.Add(go);
             return go;
+        }
+
+        /// <summary>
+        /// Event 7 (ពិធីពិសាស្លា — Families share betel leaf &amp; areca nut):
+        /// Low ornate golden betel-and-areca tray set (កន្ត្រកស្លាម្លូ), porcelain teapot, cups, and green betel bundles!
+        /// </summary>
+        public GameObject CreateBetelAndArecaSharingSet(Vector3 centerPos, Quaternion rot)
+        {
+            var root = new GameObject("Event 7 - Pisa Sla Betel & Areca Sharing Set");
+            root.transform.SetPositionAndRotation(centerPos, rot);
+
+            // Central golden betel & areca ceremonial tray (ពានស្លាម្លូ)
+            AddMeshPart(root.transform, "BetelGoldTrayCenter", new Vector3(0f, 0.14f, 0.25f), new Vector3(1.05f, 0.90f, 1.05f), BrightGold, KhmerMeshLibrary.SculptedOfferingTray());
+            // Green folded betel-leaf cones (ម្លូ) & cut areca nuts (ស្លា)
+            for (int i = 0; i < 6; i++)
+            {
+                float a = (i / 6f) * Mathf.PI * 2f;
+                var leaf = AddPart(root.transform, $"BetelLeaf_{i}", new Vector3(Mathf.Cos(a) * 0.14f, 0.21f, 0.25f + Mathf.Sin(a) * 0.14f), new Vector3(0.055f, 0.085f, 0.032f), BananaLeaf, PrimitiveType.Capsule);
+                leaf.localRotation = Quaternion.Euler(35f, i * 60f, 18f);
+            }
+            AddMeshPart(root.transform, "ArecaNutBowl", new Vector3(0f, 0.21f, 0.25f), new Vector3(0.55f, 0.55f, 0.55f), Silver, KhmerMeshLibrary.SculptedJerngPeanBowl());
+            // Flanking family betel trays & porcelain tea service
+            foreach (float sx in new[] { -0.68f, 0.68f })
+            {
+                string tag = sx < 0 ? "L" : "R";
+                AddMeshPart(root.transform, $"FamilyBetelTray{tag}", new Vector3(sx, 0.11f, 0.34f), new Vector3(0.76f, 0.72f, 0.76f), BrightGold, KhmerMeshLibrary.SculptedOfferingTray());
+                AddPart(root.transform, $"BetelBundle{tag}", new Vector3(sx - 0.06f, 0.18f, 0.34f), new Vector3(0.11f, 0.09f, 0.11f), BananaLeaf, PrimitiveType.Sphere);
+                AddPart(root.transform, $"LimePot{tag}",     new Vector3(sx + 0.08f, 0.18f, 0.34f), new Vector3(0.058f, 0.075f, 0.058f), Silver, PrimitiveType.Cylinder);
+            }
+            AddPart(root.transform, "PorcelainTeapot", new Vector3(0f, 0.18f, 0.72f), new Vector3(0.12f, 0.11f, 0.12f), Porcelain, PrimitiveType.Sphere);
+            for (int c = -1; c <= 1; c++)
+                AddPart(root.transform, $"TeaCup_{c}", new Vector3(c * 0.14f, 0.11f, 0.86f), new Vector3(0.052f, 0.042f, 0.052f), Porcelain, PrimitiveType.Cylinder);
+
+            AllCreated.Add(root);
+            return root;
+        }
+
+        /// <summary>
+        /// Event 10 (ពិធីបើកវាំងនន — Curtain-opening ceremony):
+        /// Grand golden-and-crimson parted ceremonial silk curtains with Angkorian arch header framing the Bride!
+        /// </summary>
+        public GameObject CreateCurtainOpeningArchSet(Vector3 centerPos, Quaternion rot)
+        {
+            var root = new GameObject("Event 10 - Boek Veang Non Curtain Opening Set");
+            root.transform.SetPositionAndRotation(centerPos, rot);
+
+            // Tall carved golden curtain frame with parted crimson-and-gold silk drapes
+            AddPart(root.transform, "CurtainHeaderBeam", new Vector3(0f, 2.35f, 0f), new Vector3(2.45f, 0.14f, 0.14f), BrightGold, PrimitiveType.Cube);
+            AddMeshPart(root.transform, "CurtainGoldCrest", new Vector3(0f, 2.46f, 0.08f), new Vector3(1.15f, 0.90f, 1.0f), BrightGold, KhmerMeshLibrary.SculptedKhmerHairCrescent());
+            AddMeshPart(root.transform, "CurtainTopValance", new Vector3(0f, 2.26f, 0.06f), new Vector3(2.25f, 1.05f, 1.0f), BrocadeGold, KhmerMeshLibrary.SculptedCatenarySilkDrape());
+            AddPart(root.transform, "CurtainPostL", new Vector3(-1.18f, 1.18f, 0f), new Vector3(0.09f, 2.36f, 0.09f), DarkTeak, PrimitiveType.Cylinder);
+            AddPart(root.transform, "CurtainPostR", new Vector3( 1.18f, 1.18f, 0f), new Vector3(0.09f, 2.36f, 0.09f), DarkTeak, PrimitiveType.Cylinder);
+
+            // Parted flowing silk curtains swept gracefully left & right so Bride shines center-frame!
+            for (int side = -1; side <= 1; side += 2)
+            {
+                string tag = side < 0 ? "L" : "R";
+                var upper = AddPart(root.transform, $"CurtainUpper{tag}", new Vector3(side * 0.88f, 1.72f, 0.05f), new Vector3(0.58f, 1.15f, 0.08f), CrimsonSilk, PrimitiveType.Cylinder);
+                upper.localRotation = Quaternion.Euler(0f, 0f, side * -14f);
+                var lower = AddPart(root.transform, $"CurtainLower{tag}", new Vector3(side * 1.00f, 0.58f, 0.05f), new Vector3(0.42f, 1.15f, 0.08f), CrimsonSilk, PrimitiveType.Cylinder);
+                lower.localRotation = Quaternion.Euler(0f, 0f, side * 8f);
+                AddMeshPart(root.transform, $"CurtainGoldSash{tag}", new Vector3(side * 0.96f, 1.12f, 0.08f), new Vector3(1.55f, 1.55f, 1.55f), BrightGold, KhmerMeshLibrary.SculptedJasmineGarland());
+                CreateGrandMultiTierBaiSei(root.transform, $"CurtainFlankBaiSei{tag}", new Vector3(side * 1.12f, 0f, 0.42f), 0.72f);
+            }
+
+            AllCreated.Add(root);
+            return root;
+        }
+
+        /// <summary>
+        /// Event 14 (ពិធីបាចផ្កាស្លា — Showering the couple with areca palm blossoms):
+        /// Frozen mid-air cloud of delicate ivory-white &amp; golden Pka Sla petals cascading over the kneeling couple!
+        /// </summary>
+        public GameObject CreateFrozenPkaSlaBlossomShowerSet(Vector3 centerPos)
+        {
+            var root = new GameObject("Event 14 - Bach Pka Sla Frozen Blossom Shower");
+            root.transform.position = centerPos;
+            Mesh petalMesh = KhmerMeshLibrary.SculptedFlowerPetal();
+            for (int i = 0; i < 68; i++)
+            {
+                float ang = i * 2.39996f; // golden angle spiral for natural organic scatter
+                float rad = 0.18f + (i % 9) * 0.15f;
+                float py = 0.35f + (i / 68f) * 1.55f;
+                Vector3 lp = new(Mathf.Cos(ang) * rad, py, Mathf.Sin(ang) * rad * 0.85f);
+                var pt = AddMeshPart(root.transform, $"PkaBlossom_{i}", lp, new Vector3(0.036f, 0.030f, 0.036f), i % 3 == 0 ? Marigold : Jasmine, petalMesh);
+                pt.localRotation = Quaternion.Euler(i * 41f, i * 67f, i * 29f);
+            }
+            AllCreated.Add(root);
+            return root;
+        }
+
+        /// <summary>
+        /// Gleaming 3D gold diamond wedding ring placed right at the couple's joined hand contact point for Event #8!
+        /// </summary>
+        public GameObject CreateCeremonyRingProp(Vector3 worldPos)
+        {
+            var go = new GameObject("Event 8 - Held Ceremonial Gold Diamond Ring");
+            go.transform.position = worldPos;
+            var band = AddPart(go.transform, "RingBand", Vector3.zero, new Vector3(0.030f, 0.010f, 0.030f), BrightGold, PrimitiveType.Cylinder);
+            band.localRotation = Quaternion.Euler(32f, 20f, 0f);
+            Material diamondMat = MakeMat(new Color(0.98f, 0.99f, 1.0f), 0.98f, 0.25f);
+            diamondMat.EnableKeyword("_EMISSION");
+            diamondMat.SetColor("_EmissionColor", new Color(0.85f, 0.92f, 1.0f) * 1.4f);
+            AddPart(go.transform, "DiamondGem", new Vector3(0f, 0.014f, 0.008f), Vector3.one * 0.018f, diamondMat, PrimitiveType.Sphere);
+            AllCreated.Add(go);
+            return go;
+        }
+
+        /// <summary>
+        /// Gleaming 3D golden Cambodian ceremonial hair-cutting scissors held right beside Bride/Groom's crown for Event #9!
+        /// </summary>
+        public GameObject CreateCeremonyScissorsProp(Vector3 worldPos, Quaternion rot)
+        {
+            var go = new GameObject("Event 9 - Golden Ceremonial Scissors");
+            go.transform.SetPositionAndRotation(worldPos, rot);
+            var blade1 = AddPart(go.transform, "BladeA", new Vector3(0.012f, 0.010f, 0.065f), new Vector3(0.008f, 0.014f, 0.14f), BrightGold, PrimitiveType.Cube);
+            blade1.localRotation = Quaternion.Euler(0f, 12f, 0f);
+            var blade2 = AddPart(go.transform, "BladeB", new Vector3(-0.012f, -0.006f, 0.065f), new Vector3(0.008f, 0.014f, 0.14f), Silver, PrimitiveType.Cube);
+            blade2.localRotation = Quaternion.Euler(0f, -12f, 0f);
+            AddPart(go.transform, "HandleL", new Vector3(-0.018f, 0f, -0.035f), new Vector3(0.026f, 0.026f, 0.032f), BrightGold, PrimitiveType.Sphere);
+            AddPart(go.transform, "HandleR", new Vector3( 0.018f, 0f, -0.035f), new Vector3(0.026f, 0.026f, 0.032f), BrightGold, PrimitiveType.Sphere);
+            AllCreated.Add(go);
+            return go;
+        }
+
+        /// <summary>
+        /// Clean low ceremonial Hair-Cutting table (NO tall dark cones blocking Bride &amp; Groom's bodies!)
+        /// </summary>
+        public GameObject CreateCleanHairCuttingStageSet(Vector3 stageCenter)
+        {
+            var root = new GameObject("Event 9 - Clean Hair Cutting Golden Stage Set");
+            root.transform.SetPositionAndRotation(stageCenter, Quaternion.Euler(0f, 180f, 0f));
+
+            // Twin ornate thrones for Bride & Groom + wide flanking Bai Sei completely clear of their chests/faces!
+            CreateOrnateGoldenThrone(root.transform, "BrideCutChair", new Vector3( 0.42f, 0f, 0.02f), Quaternion.Euler(0f, -6f, 0f));
+            CreateOrnateGoldenThrone(root.transform, "GroomCutChair", new Vector3(-0.42f, 0f, 0.02f), Quaternion.Euler(0f,  6f, 0f));
+
+            // Low silver fragrance & comb tray neatly below knee level (y = 0.48m max — ZERO chest occlusion!)
+            var table = CreateCarvedGoldenLowTable(root.transform, "LowFragranceTable", new Vector3(0f, -0.08f, 1.05f));
+            AddMeshPart(table.transform, "SilverPerfumeBowlL", new Vector3(-0.34f, 0.54f, 0f), new Vector3(0.56f, 0.52f, 0.56f), Silver, KhmerMeshLibrary.SculptedJerngPeanBowl());
+            AddMeshPart(table.transform, "SilverPerfumeBowlR", new Vector3( 0.34f, 0.54f, 0f), new Vector3(0.56f, 0.52f, 0.56f), Silver, KhmerMeshLibrary.SculptedJerngPeanBowl());
+            AddMeshPart(table.transform, "CenterJasmineDish",  new Vector3( 0.00f, 0.52f, 0f), new Vector3(0.75f, 0.65f, 0.75f), BrightGold, KhmerMeshLibrary.SculptedOfferingTray());
+            AddPart(table.transform, "JasmineMound", new Vector3(0f, 0.57f, 0f), new Vector3(0.18f, 0.08f, 0.18f), Jasmine, PrimitiveType.Sphere);
+
+            // Grand Bai Sei placed cleanly on outer left & right flanks (x = ±1.42) framing the photo without blocking anyone!
+            CreateGrandMultiTierBaiSei(root.transform, "StageFlankBaiSeiL", new Vector3(-1.42f, 0f, 0.65f), 0.78f);
+            CreateGrandMultiTierBaiSei(root.transform, "StageFlankBaiSeiR", new Vector3( 1.42f, 0f, 0.65f), 0.78f);
+
+            AllCreated.Add(root);
+            return root;
+        }
+
+        /// <summary>
+        /// Twin crimson-and-gold Khmer Phtim bolster pillows (ខ្នើយផ្ទឹម) + optional silver red-thread tray &amp; wrist blessing ribbons!
+        /// </summary>
+        public GameObject CreateSompeahAndWristTieCushions(Vector3 centerPos, Quaternion rot, bool withRedThreads, Vector3? brideWristWorld = null, Vector3? groomWristWorld = null)
+        {
+            var root = new GameObject(withRedThreads ? "Event 13 - Chong Dai Bolsters & Red Threads" : "Event 11 - Sompeah Phtim Bolster Pillows");
+            root.transform.SetPositionAndRotation(centerPos, rot);
+
+            // Twin crimson silk cylindrical bolster pillows with gold brocade end-caps right in front of kneeling couple!
+            foreach (float sx in new[] { -0.36f, 0.36f })
+            {
+                string tag = sx < 0 ? "L" : "R";
+                var bol = AddPart(root.transform, $"CrimsonBolster{tag}", new Vector3(sx, 0.20f, 0.42f), new Vector3(0.24f, 0.28f, 0.24f), CrimsonSilk, PrimitiveType.Cylinder);
+                bol.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                var capA = AddPart(root.transform, $"GoldCapA{tag}", new Vector3(sx - 0.28f, 0.20f, 0.42f), new Vector3(0.25f, 0.025f, 0.25f), BrightGold, PrimitiveType.Cylinder);
+                capA.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                var capB = AddPart(root.transform, $"GoldCapB{tag}", new Vector3(sx + 0.28f, 0.20f, 0.42f), new Vector3(0.25f, 0.025f, 0.25f), BrightGold, PrimitiveType.Cylinder);
+                capB.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            }
+
+            if (withRedThreads)
+            {
+                // Silver ceremonial tray holding coils of bright crimson silk blessing strings (អំបោះក្រហមចងដៃ)
+                AddMeshPart(root.transform, "RedThreadSilverTray", new Vector3(0f, 0.10f, 0.78f), new Vector3(0.86f, 0.78f, 0.86f), Silver, KhmerMeshLibrary.SculptedOfferingTray());
+                Material redThreadMat = MakeMat(new Color(0.88f, 0.08f, 0.10f), 0.35f, 0.05f);
+                redThreadMat.EnableKeyword("_EMISSION");
+                redThreadMat.SetColor("_EmissionColor", new Color(0.35f, 0.02f, 0.02f));
+                for (int k = -2; k <= 2; k++)
+                    AddPart(root.transform, $"ThreadCoil_{k}", new Vector3(k * 0.045f, 0.15f, 0.78f), new Vector3(0.055f, 0.018f, 0.055f), redThreadMat, PrimitiveType.Cylinder);
+
+                void AddWristThreadLoop(Vector3 wPos, string name)
+                {
+                    var loop = new GameObject(name);
+                    loop.transform.SetParent(root.transform, true);
+                    loop.transform.position = wPos;
+                    AddPart(loop.transform, "RedWristLoop", Vector3.zero, new Vector3(0.068f, 0.014f, 0.068f), redThreadMat, PrimitiveType.Cylinder);
+                    var tail1 = AddPart(loop.transform, "RedTailA", new Vector3(0.04f, -0.05f, 0.02f), new Vector3(0.008f, 0.07f, 0.008f), redThreadMat, PrimitiveType.Cylinder);
+                    tail1.localRotation = Quaternion.Euler(14f, 0f, -22f);
+                    var tail2 = AddPart(loop.transform, "RedTailB", new Vector3(-0.04f, -0.05f, 0.02f), new Vector3(0.008f, 0.07f, 0.008f), redThreadMat, PrimitiveType.Cylinder);
+                    tail2.localRotation = Quaternion.Euler(14f, 0f, 22f);
+                }
+                if (brideWristWorld.HasValue) AddWristThreadLoop(brideWristWorld.Value, "BrideRedBlessingThread");
+                if (groomWristWorld.HasValue) AddWristThreadLoop(groomWristWorld.Value, "GroomRedBlessingThread");
+            }
+
+            AllCreated.Add(root);
+            return root;
+        }
+
+        /// <summary>
+        /// Gleaming golden silk Sbai scarf ribbon draped cleanly from Bride's left shoulder/back right into Groom's hand for Event #15!
+        /// </summary>
+        public GameObject CreateGoldenSbaiHoldLink(Vector3 fromBrideShoulder, Vector3 toGroomHand)
+        {
+            var root = new GameObject("Event 15 - Golden Sbai Silk Scarf Link");
+            const int segs = 10;
+            for (int i = 0; i < segs; i++)
+            {
+                float u0 = i / (float)segs;
+                float u1 = (i + 1) / (float)segs;
+                Vector3 p0 = Vector3.Lerp(fromBrideShoulder, toGroomHand, u0) + Vector3.down * (Mathf.Sin(u0 * Mathf.PI) * 0.14f);
+                Vector3 p1 = Vector3.Lerp(fromBrideShoulder, toGroomHand, u1) + Vector3.down * (Mathf.Sin(u1 * Mathf.PI) * 0.14f);
+                Vector3 mid = 0.5f * (p0 + p1);
+                Vector3 dir = p1 - p0;
+                float len = Mathf.Max(0.02f, dir.magnitude);
+                var seg = AddPart(root.transform, $"SbaiRibbonSeg_{i}", mid, new Vector3(0.11f, 0.012f, len * 1.12f), BrocadeGold, PrimitiveType.Cube);
+                seg.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            }
+            AllCreated.Add(root);
+            return root;
         }
     }
 
@@ -599,6 +821,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 phases[i] = i / (float)count;
                 puffs[i] = q.transform;
             }
+            // Position & scale all smoke wisps immediately on Frame 0 so synchronous snapshot renders NEVER see stacked 1m white quads!
+            ApplySmokeFrame(0f);
         }
 
         void OnDestroy()
@@ -608,16 +832,20 @@ namespace ThatNight.ChapterOne.Cinematic
 
         void Update()
         {
+            ApplySmokeFrame(Time.time);
+        }
+
+        void ApplySmokeFrame(float t)
+        {
             if (puffs == null) return;
-            float t = Time.time;
             Camera cam = Camera.main;
             Quaternion camRot = cam ? cam.transform.rotation : Quaternion.identity;
             for (int i = 0; i < puffs.Length; i++)
             {
                 if (!puffs[i]) continue;
                 float u = Mathf.Repeat(phases[i] + t * speed, 1f);
-                float swirlX = Mathf.Sin(t * 1.3f + u * 4.8f + i) * 0.10f * u;
-                float swirlZ = Mathf.Cos(t * 1.1f + u * 4.2f + i) * 0.10f * u;
+                float swirlX = Mathf.Sin(t * 1.3f + u * 4.8f + i) * 0.08f * u;
+                float swirlZ = Mathf.Cos(t * 1.1f + u * 4.2f + i) * 0.08f * u;
                 puffs[i].localPosition = new Vector3(swirlX, u * riseHeight, swirlZ);
                 puffs[i].rotation = camRot * Quaternion.Euler(0f, 0f, i * 37f + u * 40f);
                 float sz = Mathf.Lerp(maxScale * 0.25f, maxScale, u) * Mathf.Sin(u * Mathf.PI);

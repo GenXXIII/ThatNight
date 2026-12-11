@@ -203,10 +203,10 @@ namespace ThatNight.ChapterOne.Cinematic
                         Speed = speed
                     });
                 }
-            });
 
-            ctx.Audio.PlayPhlengKar(0.36f);
-            ctx.Audio.PlayCrowdAmbience(0.22f);
+                // Populate visible front banquet tables inside the marquee with seated evening wedding guests!
+                NightPartyAndForestSection.SpawnSeatedBanquetTableGuests(cast, maxSeats: 12);
+            });
 
             void TickEntranceGuests(float dt, bool lockCoupleGlance = false)
             {
@@ -294,7 +294,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
             }
 
-            // Pre-roll evening arrival guests briefly in pure black so they are ALREADY walking & Sompeah-ing smoothly on Frame 0!
+            // Pre-roll evening arrival guests in pure silence so they are ALREADY walking & Sompeah-ing smoothly on Frame 0!
             for (int pre = 0; pre < 10; pre++)
             {
                 TickEntranceGuests(0.03f);
@@ -302,11 +302,12 @@ namespace ThatNight.ChapterOne.Cinematic
             }
 
             // =====================================================================
-            // SHOT 21 — EXPLOSIVE POST-SILENCE FRONT ENTRANCE REVEAL + KHMER DISCO DROP!
-            // Instant smash-cut out of 1.80s dead black silence straight onto Beat 1 of Khmer Disco!
+            // SHOT 21 — WARM TWILIGHT FRONT ENTRANCE REVEAL + HAPPY KHMER GREETING SONG!
+            // Cheerful, joyful Cambodian welcoming music matching the smiling guest greetings + warm wedding crowd!
             // =====================================================================
-            ctx.Audio.PlayKhmerDiscoEvening(0.92f, instantHit: true, lowPassHz: 22000f);
-            ctx.Audio.PlayCrowdAmbience(0.32f);
+            ctx.Audio.PlayEveningGreetingSoft(0.52f, lowPassHz: 18000f, snapImmediate: false, fadeSpeed: 0.90f);
+            // Silence windy ambient noise during guest greeting so ONLY the clean happy greeting song plays!
+            ctx.Audio.DuckAmbience(0f);
             Vector3 refP0 = new(0.45f, SiteLayout.HillElevation + 1.82f, -21.95f);
             Vector3 refP1 = new(0.28f, SiteLayout.HillElevation + 1.80f, -19.65f);
             Vector3 refP2 = new(0.10f, SiteLayout.HillElevation + 1.78f, -17.35f);
@@ -439,10 +440,10 @@ namespace ThatNight.ChapterOne.Cinematic
             foreach (var lt in eveningLanternLights)
                 if (lt) lt.SetActive(false);
 
-            // Transition smoothly in pure black directly into Bridal Bedroom (keep soft muted distant party music!)
+            // Transition smoothly in pure black directly into Bridal Bedroom (softly muffle greeting music downstairs!)
             ctx.SetHardBlack();
             ctx.HideBanner();
-            ctx.Audio.DuckMusic(0.14f);
+            ctx.Audio.PlayEveningGreetingSoft(0.16f, lowPassHz: 620f, snapImmediate: false, fadeSpeed: 1.1f);
             ctx.Audio.DuckAmbience(0.08f);
             yield return new WaitForSeconds(0.42f * ctx.DurationScale);
         }

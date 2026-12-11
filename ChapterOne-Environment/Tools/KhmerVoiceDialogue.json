@@ -7,8 +7,8 @@
     "style": "Warm, dignified 65-year-old Cambodian wedding Achar welcoming the groom's procession with joyful reverence",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ក្បួនហែជំនូនគ្រួសារខាងកូនកំលោះមកដល់ហើយ! សូមអញ្ជើញចូលមកផ្ទះខាងកូនក្រមុំដោយសិរីសួស្តីជ័យមង្គល!",
-    "english": "The groom's family procession has arrived! Welcome to the bride's home with auspicious blessings!"
+    "text": "ក្បួនហែជំនូនកូនកំលោះមកដល់ហើយ! សូមស្វាគមន៍ចូលមកផ្ទះកូនក្រមុំដោយសិរីសួស្តីជ័យមង្គល!",
+    "english": "The groom's procession has arrived! Welcome to the bride's home with joy and blessings!"
   },
   {
     "id": "C01_Groom_02",
@@ -1161,8 +1161,8 @@
     "style": "Warm, urgent middle-aged Cambodian mother calling from outside bedroom door at dawn",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "បុប្ផាកូន! ក្រោកឡើងកូន! ទូរស័ព្ទកូនកំពុងរោទ៍ហើយ!",
-    "english": "Bopha!! Wake up, daughter! Your phone is ringing!"
+    "text": "បុប្ផាកូន! ក្រោកហើយឬនៅ? ទូរស័ព្ទកូនរោទ៍តាំងពីមិញមកហើយ!",
+    "english": "Bopha, sweetheart! Are you awake? Your phone won't stop ringing!"
   },
   {
     "id": "S02_OutBed_01",
@@ -1183,8 +1183,8 @@
     "style": "Curious, gentle young Cambodian woman noticing ringing phone",
     "cfg_value": 2.0,
     "inference_timesteps": 10,
-    "text": "អ្នកណាតេមកពីព្រលឹមម្ល៉េះ? បងប្រុសឬ...?",
-    "english": "Who is calling me? Brother...?"
+    "text": "អ្នកណាតេមកពីព្រលឹមម្ល៉េះ...? ប្រហែលជាបងប្រុសហើយ?",
+    "english": "Who's calling this early...? Could it be Brother?"
   },
   {
     "id": "S02_Wake_01",
@@ -1194,8 +1194,8 @@
     "style": "Breathless, startled young Cambodian woman waking up in shock from a nightmare",
     "cfg_value": 2.2,
     "inference_timesteps": 10,
-    "text": "ហាស... ហាស... បន្ទប់ខ្ញុំទេតើ? វាគ្រាន់តែជាសុបិន្តអាក្រក់ប៉ុណ្ណោះ...",
-    "english": "Hah...! Hah...! My room...?! It was just a nightmare..."
+    "text": "ហាស... គ្រាន់តែជាសុបិន្តអាក្រក់ទេ... កូនក្រោកហើយម៉ាក់! ចាំមួយភ្លែត!",
+    "english": "Hah... it was just a nightmare... I'm up, Mom! Just a second!"
   },
   {
     "id": "S02_Wake_02",
@@ -1297,8 +1297,8 @@
     "speaker": "Brother",
     "role_voice": "brother_phone",
     "style": "Warm, caring older Cambodian brother voice speaking kindly on phone",
-    "text": "អាឡូប្អូនស្រី! ក្រោកហើយឬនៅ?",
-    "english": "Hey, little sister. Are you awake?"
+    "text": "អរុណសួស្តីប្អូនស្រី... អបអរសាទរថ្ងៃរៀបការណា។ ត្រៀមខ្លួនរួចហើយឬនៅ?",
+    "english": "Morning, little sister... Happy wedding day. Are you ready for today?"
   },
   {
     "id": "S04_Phone_03",
@@ -1324,8 +1324,8 @@
     "speaker": "Bride",
     "role_voice": "bride_warm",
     "style": "Slightly pouty, disappointed young Cambodian woman talking to brother",
-    "text": "តែប៉ុណ្ណឹងទេឬ? បងមិនទាន់មកដល់ផ្ទះទៀត! បងបានសន្យាថានឹងមកមុនកម្មវិធីចាប់ផ្តើម!",
-    "english": "That's all? You aren't even here yet! You promised you'd be here before the ceremony!"
+    "text": "បងប្រុស ឥឡូវបងនៅឯណា? បងសន្យាថាមកដល់ផ្ទះមុនពិធីចាប់ផ្តើមនោះអី...",
+    "english": "Brother, where are you? You promised you'd be home before the ceremony starts..."
   },
   {
     "id": "S04_Phone_06",
@@ -1351,8 +1351,8 @@
     "speaker": "Brother",
     "role_voice": "brother_phone",
     "style": "Regretful, warm older Cambodian brother explaining work emergency",
-    "text": "ការងារនៅភ្នំពេញមានរឿងបន្ទាន់។ ឥឡូវបងមិនទាន់អាចចេញមកបានទេ ប៉ុន្តែបងសន្យាថានឹងប្រញាប់ទៅជួបប្អូនឱ្យលឿនបំផុត។",
-    "english": "Something came up with my work in the city. I can't leave right now, but I promise I'll come see you as soon as I can."
+    "text": "បងសុំទោសផងបុប្ផា... ការងារនៅភ្នំពេញមានរឿងបន្ទាន់ បងចេញមកមិនទាន់បានទេ។ ធ្វើហើយភ្លាម បងប្រញាប់មករកប្អូនតែម្តង។",
+    "english": "I'm so sorry, Bopha... An urgent case came up in the city and I can't leave yet. I promise I'll come straight home as soon as I'm done."
   },
   {
     "id": "S04_Phone_09",
@@ -1387,8 +1387,8 @@
     "speaker": "Brother",
     "role_voice": "brother_phone",
     "style": "Gentle, affectionate older Cambodian brother saying goodbye",
-    "text": "បងក៏ចង់នៅទីនោះដែរ។ ថែរក្សាខ្លួនណាប្អូនស្រី... អបអរសាទរថ្ងៃមង្គលការរបស់ប្អូន។",
-    "english": "I wish I was too. Take care of yourself, little sister... and congratulations."
+    "text": "កុំឱ្យរឿងបងធ្វើឱ្យខូចថ្ងៃល្អរបស់ប្អូនណា ញញឹមឡើង... ហើយថែរក្សាខ្លួនផងប្អូនស្រី។",
+    "english": "Don't let me spoil your big day, okay? Smile for me... and take good care of yourself."
   },
   {
     "id": "S05_Prep_01",
@@ -1441,8 +1441,8 @@
     "speaker": "Bride",
     "role_voice": "bride_warm",
     "style": "Comforting, deeply loving young Cambodian daughter",
-    "text": "ម៉ាក់ កុំពិបាកចិត្តអីណា... កូននៅតែជាកូនស្រីតូចរបស់ម៉ាក់ជានិច្ច។",
-    "english": "Mom, please don't be sad... I will always be your little girl."
+    "text": "កុំយំអីម៉ាក់... រៀបការហើយក៏កូនមិនទៅណាឆ្ងាយដែរ កូននឹងមកលេងម៉ាក់ជាញឹកញាប់។",
+    "english": "Don't cry, Mom... Getting married doesn't mean I'm leaving you. I'll come visit you all the time."
   },
   {
     "id": "S05_Prep_07",
@@ -1477,8 +1477,8 @@
     "speaker": "Mother",
     "role_voice": "mother_warm",
     "style": "Warm, cheerful Cambodian mother wiping tears",
-    "text": "ត្រូវហើយកូនសម្លាញ់... លែងយំទៀតហើយ។ តោះ រៀបចំខ្លួនឱ្យហើយទៅកូន។",
-    "english": "You're right, my sweet child... No more tears. Let's finish getting you ready."
+    "text": "មើលកូនស្រីម៉ាក់មើល៍... ថ្ងៃនេះកូនស្អាតខ្លាំងណាស់ ម៉ាក់ស្ទើរតែទប់ទឹកភ្នែកមិនជាប់ទេ។",
+    "english": "Look at you, my little girl... You look so radiant today, Mom can hardly hold back her tears."
   },
   {
     "id": "S05_Prep_11",
@@ -1495,8 +1495,8 @@
     "speaker": "Mother",
     "role_voice": "mother_warm",
     "style": "Tender, loving Cambodian mother",
-    "text": "ម៉ាក់ក៏ស្រឡាញ់កូនដែរ កូនស្រីរបស់ម៉ាក់។",
-    "english": "I love you too, my daughter."
+    "text": "ម៉ាក់ក៏ស្រឡាញ់កូនដែរ កូនសម្លាញ់របស់ម៉ាក់។",
+    "english": "I love you too, my sweet daughter."
   },
   {
     "id": "S26_Bride_02",
@@ -1506,8 +1506,8 @@
     "style": "Soft, affectionate young Cambodian bride smiling at her husband",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ហត់បន្តិចដែរ... ប៉ុន្តែពេលឃើញបងឈរចាំអូននៅមុខខ្លោងទ្វារព្រឹកមិញ អូនភ្លេចហត់អស់រលីងហើយ។",
-    "english": "A little... but seeing you waiting for me at the archway this morning made me forget every bit of it."
+    "text": "ស្មាអូនរោយបន្តិចដែរដោយសារឈុតសូត្រនេះ... ប៉ុន្តែរាល់ពេលងាកឃើញបងញញឹមដាក់ អូនភ្លេចហត់អស់រលីង។",
+    "english": "My shoulders ache from all this silk... yet whenever I looked across and saw you smiling back, I forgot all about it."
   },
   {
     "id": "S26_Groom_01",
@@ -1517,8 +1517,8 @@
     "style": "Warm, intimate young Cambodian groom speaking softly in quiet bridal bedroom",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ទីបំផុតបានស្ងាត់បន្តិចហើយ... អូនហត់ទេបុប្ផា? ថ្ងៃនេះយើងឈរទទួលភ្ញៀវតាំងពីព្រលឹមរហូតដល់យប់។",
-    "english": "Finally, a quiet moment alone... Are you exhausted, Bopha? We've been standing since dawn."
+    "text": "ទីបំផុតបាននៅស្ងាត់តែពីរនាក់ហើយ... អូនឈឺជើងទេបុប្ផា? យើងឈរញញឹមសំពះភ្ញៀវតាំងពីព្រឹករហូតដល់យប់។",
+    "english": "We finally have a quiet minute to ourselves... Are your feet sore, Bopha? We've been smiling and bowing since morning."
   },
   {
     "id": "S26_Groom_03",
@@ -1539,8 +1539,8 @@
     "style": "Quiet, slightly uneasy young Cambodian bride feeling a strange chill at her vanity mirror",
     "cfg_value": 2.2,
     "inference_timesteps": 10,
-    "text": "វណ្ណា... បងមានអារម្មណ៍ថា ខ្យល់ក្នុងបន្ទប់នេះរាងត្រជាក់ប្លែកទេ?",
-    "english": "Vanna... does the air in this room feel strangely cold to you?"
+    "text": "វណ្ណា... ឈប់សិន។ បងមានអារម្មណ៍ថាមានខ្យល់ត្រជាក់បក់កាត់ទេ? ដូចមានអ្នកបើកបង្អួចពីក្រោយអូនអ៊ីចឹង។",
+    "english": "Vanna... wait. Do you feel that cold draft? It feels like someone just opened a window behind me."
   },
   {
     "id": "S27_Bride_02",
@@ -1550,8 +1550,8 @@
     "style": "Haunted yet tender young Cambodian bride recalling her dawn nightmare and mother's red thread",
     "cfg_value": 2.2,
     "inference_timesteps": 10,
-    "text": "តាំងពីយល់សប្តិព្រឹកមិញមក... សូម្បីពេលម៉ាក់ចងអំបោះក្រហមលើដៃអូន ក៏បេះដូងអូនចេះតែញ័រមិនបាត់សោះ។",
-    "english": "Ever since that dream at dawn... even when Mom tied the red thread on my wrist, my heart wouldn't stop racing."
+    "text": "អូនចេះតែនឹកឃើញស្ត្រីយំក្នុងសុបិន្តព្រឹកមិញ... មិនដឹងហេតុអ្វីទេ យប់នេះក្នុងទ្រូងអូនតឹងណែនប្លែកណាស់។",
+    "english": "I keep remembering that crying woman from my dream at dawn... I don't know why, my chest feels so heavy tonight."
   },
   {
     "id": "S27_Groom_03",
@@ -1561,8 +1561,8 @@
     "style": "Warm, reassuring young Cambodian husband comforting his bride",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "កុំគិតច្រើនអីអូនសម្លាញ់។ អូនគ្រាន់តែអស់កម្លាំងពេកប៉ុណ្ណោះ... ឥឡូវបងនៅក្បែរអូនហើយ។",
-    "english": "Don't overthink it, my love. You're just worn out from a long day... I'm right here beside you now."
+    "text": "មើលមុខបងណាអូន... វាគ្រាន់តែជាសុបិន្តអាក្រក់ប៉ុណ្ណោះបុប្ផា។ ញាតិមិត្តយើងនៅខាងក្រោមពេញផ្ទះ ហើយបងក៏នៅក្បែរអូននេះដែរ។",
+    "english": "Hey, look at me... It was only a bad dream, Bopha. Look around—our whole family is downstairs, and I'm right here holding your hand."
   },
   {
     "id": "S28_Bride_02",
@@ -1583,8 +1583,8 @@
     "style": "Earnest, devoted young Cambodian groom making a solemn wedding vow",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "បងបានសន្យាជាមួយម៉ាក់អូននៅមុខជំនាងផ្ទះហើយ ថាបងនឹងការពារអូនអស់មួយជីវិត មិនឱ្យអ្វីមកប៉ះពាល់អូនបានឡើយ។",
-    "english": "I promised your mother before the ancestors today—I'll protect you with my life, no matter what comes."
+    "text": "ថ្ងៃនេះបងបានស្បថនៅមុខម៉ាក់ និងដូនតារួចហើយ... ដរាបណាបងនៅមានដង្ហើម បងមិនឱ្យអ្វីមកធ្វើបាបអូនបានឡើយ។",
+    "english": "I swore before your mother and our ancestors today—as long as I breathe, nothing in this world will ever hurt you."
   },
   {
     "id": "S28_Groom_03",
@@ -1616,8 +1616,8 @@
     "style": "Alert, warm young Cambodian bride hearing a knock on the wooden door",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ឈប់សិន... មានអ្នកគោះទ្វារខាងក្រៅ។ ប្រហែលជាម៉ាក់ហើយ!",
-    "english": "Wait—someone's knocking outside the door. That must be Mom!"
+    "text": "ស្ងាត់សិន... មានអ្នកគោះទ្វារ។ ច្បាស់ជាម៉ាក់ឡើងមកមើលពួកយើងហើយ!",
+    "english": "Shh—listen, someone's knocking. I bet that's Mom coming to check on us!"
   },
   {
     "id": "S29_Groom_02",
@@ -1638,8 +1638,8 @@
     "style": "Warm, playful Cambodian mother walking into bedroom smiling",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "កូនទាំងពីរនៅលាក់ខ្លួនក្នុងបន្ទប់នេះទៀតឬ? ភ្ញៀវខាងក្រោមសួររកកូនគ្រប់គ្នាហើយ!",
-    "english": "Are you two still hiding away in here? Everyone downstairs is asking for you!"
+    "text": "កូនទាំងពីរនៅសម្រាកក្នុងនេះទៀតឬ? ភ្ញៀវខាងក្រោមកំពុងសប្បាយហើយសួររកកូនគ្រប់គ្នាហើយ!",
+    "english": "Still resting in here, you two? Everyone downstairs is having a wonderful time and asking for you!"
   },
   {
     "id": "S31_Bride_04",
@@ -1649,8 +1649,8 @@
     "style": "Cheerful, loving young Cambodian bride agreeing happily",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ចាសម៉ាក់! ទុកពេលឱ្យពួកកូនតែមួយភ្លែតទេ ពួកកូននឹងចុះទៅភ្លាម!",
-    "english": "We will, Mom! Give us just a few minutes and we'll be right down!"
+    "text": "ចាសម៉ាក់! ឱ្យពួកកូនដូរខោអាវមួយភ្លែត ពួកកូនចុះទៅភ្លាម!",
+    "english": "Okay, Mom! Give us just a few minutes and we'll come right down!"
   },
   {
     "id": "S31_Groom_02",
@@ -1671,8 +1671,8 @@
     "style": "Warm, respectful young Cambodian groom promising happily",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "បាទម៉ាក់ បន្តិចទៀតកូននាំបុប្ផាចុះទៅរាំជាមួយម៉ាក់ភ្លាម!",
-    "english": "I promise, Mom—we'll be right out on the dance floor!"
+    "text": "បាទម៉ាក់ បន្តិចទៀតកូននាំបុប្ផាចុះទៅរាំសប្បាយជាមួយម៉ាក់ភ្លាម!",
+    "english": "Don't worry, Mom—we'll be right down on the dance floor with you!"
   },
   {
     "id": "S31_Mother_01",
@@ -1693,8 +1693,8 @@
     "style": "Warm, encouraging Cambodian mother inviting couple to dance",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ល្អណាស់កូន! ប្រញាប់ដូរសម្លៀកបំពាក់ឱ្យស្រួលខ្លួនទៅ រួចចុះមករាំរាំវង់ជាមួយញាតិមិត្តយើងណា!",
-    "english": "Good! Hurry and change into comfortable clothes, then come down and dance Romvong with our guests!"
+    "text": "ប្រញាប់ដូរខោអាវឱ្យស្រួលខ្លួនទៅកូន រួចចុះមករាំលេងសប្បាយជាមួយភ្ញៀវខាងក្រោមណា!",
+    "english": "Hurry and change into comfortable clothes, then come downstairs and dance happily with everyone!"
   },
   {
     "id": "S31_Mother_06",
@@ -1704,8 +1704,8 @@
     "style": "Smiling, loving Cambodian mother heading back downstairs",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "កុំយូរពេកណាកូន ម៉ាក់ចុះទៅចាំខាងក្រោមជាមួយមីងស្រីមុំសិនហើយ!",
-    "english": "Don't take too long now—I'll be waiting downstairs with Auntie Sreymom!"
+    "text": "ចាស កុំយូរពេកណាកូន! ម៉ាក់ចុះទៅចាំខាងក្រោមជាមួយមីងស្រីមុំហើយ!",
+    "english": "Alright, don't take too long! I'll be downstairs with Auntie Sreymom!"
   },
   {
     "id": "S32_Couple_01",
@@ -1715,8 +1715,8 @@
     "style": "Happy, amused young Cambodian groom laughing warmly",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ហាហា មើលទៅយប់នេះ ម៉ាក់មិនឱ្យយើងគេចពីវង់រាំវង់ដាច់ខាត!",
-    "english": "Haha... Looks like Mom isn't letting us skip the Romvong circle tonight!"
+    "text": "ហាហា! រៀបការរួចហើយក៏ម៉ាក់នៅតែដេញពួកយើងដូចកូនក្មេងទៀត!",
+    "english": "Haha! Even after our wedding ceremony, Mom still bosses us around like kids!"
   },
   {
     "id": "S32_Couple_02",
@@ -1726,8 +1726,8 @@
     "style": "Radiant, laughing young Cambodian bride",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ហិហិ តោះប្រញាប់ដូរខោអាវទៅ មុនពេលមីងស្រីមុំឡើងមកហៅយើងដល់បន្ទប់!",
-    "english": "Hehe, come on then—let's change quickly before she sends Auntie Sreymom up after us!"
+    "text": "ហិហិ ប្រញាប់ដូរខោអាវទៅបង... បើយឺតបន្តិច ម៉ាក់ច្បាស់ជាឱ្យមីងស្រីមុំឡើងមកតាមទៀតហើយ!",
+    "english": "Hehe, hurry up and change then—if we're late, she'll send Auntie Sreymom back up here!"
   },
   {
     "id": "S33_Friend_01",
@@ -1737,8 +1737,8 @@
     "style": "Warm, lively Cambodian middle-aged auntie praising her friend's wedding",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "បងស្រីអើយ មង្គលការថ្ងៃនេះអធិកអធមណាស់! ចាស់ទុំក្នុងភូមិសរសើរគ្រប់គ្នាថាបុប្ផាស្អាតដូចទេពអប្សរអ៊ីចឹង។",
-    "english": "What a grand wedding, Sister! Every elder in the village said Bopha looked just like an Apsara today."
+    "text": "បងស្រីអើយ មង្គលការថ្ងៃនេះពិតជាសប្បាយអធិកអធមណាស់! ភ្ញៀវគ្រប់គ្នាសរសើរមិនដាច់ពីមាត់ថាបុប្ផាស្អាតខ្លាំងណាស់។",
+    "english": "What a joyful wedding, Sister! Everyone here can't stop saying how stunning Bopha looked today."
   },
   {
     "id": "S33_Friend_03",
@@ -1748,8 +1748,8 @@
     "style": "Happy, warm Cambodian auntie",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ពិតជាគូព្រេងមែន! ឥឡូវពួកគេកំពុងដូរខោអាវនៅលើផ្ទះមែនទេបង?",
-    "english": "Truly a blessed match! They're upstairs changing clothes right now, aren't they?"
+    "text": "ពិតជាគូព្រេងសមគ្នាមែន! ឥឡូវពួកគេកំពុងដូរខោអាវនៅលើផ្ទះមែនទេបង?",
+    "english": "They really are made for each other! They're upstairs changing clothes right now, aren't they?"
   },
   {
     "id": "S33_Mother_02",
@@ -1759,8 +1759,8 @@
     "style": "Proud, joyful Cambodian mother chatting warmly at wedding party",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ខ្ញុំធូរទ្រូងណាស់ស្រីមុំ... វណ្ណាជាក្មេងស្លូតបូត ចេះគោរពចាស់ទុំ។ ឃើញកូនទាំងពីរស្រឡាញ់គ្នាបែបនេះ ខ្ញុំអស់ហត់រលីងហើយ។",
-    "english": "My heart feels so full, Sreymom... Vanna is such a kind, respectful boy. Seeing them smile together makes every tired hour worth it."
+    "text": "ខ្ញុំធូរចិត្តណាស់ស្រីមុំ... វណ្ណាជាក្មេងស្លូតបូត ចេះស្រឡាញ់ថ្នាក់ថ្នមកូន។ ឃើញពួកគេសប្បាយបែបនេះ ខ្ញុំអស់ហត់រលីងហើយ។",
+    "english": "I'm so relieved, Sreymom... Vanna is such a gentle, caring boy. Seeing them this happy makes every bit of hard work worth it."
   },
   {
     "id": "S34_Friend_02",
@@ -1770,8 +1770,8 @@
     "style": "Cheerful, laughing Cambodian auntie nudging Mother",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ហាហា ឮក្មួយៗហៅទេបងស្រី! តោះ ទៅរាំលេងជាមួយគេមួយបទសិន!",
-    "english": "Haha! Hear them calling us, Sister? Come on—let's dance!"
+    "text": "ហាហា ឮភ្លេងកន្ត្រាក់អារម្មណ៍ទេបងស្រី? តោះ ទៅរាំលេងសប្បាយជាមួយក្មួយៗសិន!",
+    "english": "Haha! Hear how lively it is, Sister? Come on, let's go dance!"
   },
   {
     "id": "S34_Guest_01",
@@ -1781,8 +1781,8 @@
     "style": "Energetic, festive Cambodian male wedding guest calling out happily over music",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "អ៊ំស្រី! មីងស្រីមុំ! កុំឈរជជែកគ្នាតែពីរនាក់អី មករាំរាំវង់សប្បាយជាមួយពួកយើងមក!",
-    "english": "Auntie! Auntie Sreymom! Don't just stand over there—come dance Romvong with us!"
+    "text": "អ៊ំស្រី! មីងស្រីមុំ! ភ្លេងកំពុងតែសប្បាយណាស់ មករាំលេងជាមួយពួកយើងមក!",
+    "english": "Auntie! Auntie Sreymom! This song is so fun—come join us and dance!"
   },
   {
     "id": "S34_Mother_03",
@@ -1792,8 +1792,8 @@
     "style": "Happy, festive Cambodian mother",
     "cfg_value": 2.1,
     "inference_timesteps": 10,
-    "text": "ចាសៗ ទៅហើយក្មួយ! ទុកកន្លែងឱ្យអ៊ំផង!",
-    "english": "Alright, alright, we're coming! Save a spot for us!"
+    "text": "ចាសៗ ទៅហើយក្មួយ! ទុកកន្លែងឱ្យអ៊ំរាំផង!",
+    "english": "Alright, alright, we're coming! Save some room for us!"
   },
   {
     "id": "S36_FriendAlert_01",
@@ -1803,8 +1803,8 @@
     "style": "Suddenly shocked, alarmed Cambodian woman shouting urgently pointing at the house",
     "cfg_value": 2.3,
     "inference_timesteps": 12,
-    "text": "ឈប់សិនបងស្រី! មើលទៅមាត់ទ្វារផ្ទះមើល៍! បុប្ផាកើតអីហ្នឹង?!",
-    "english": "Wait—Sister!! Look at the house doorway!! What is wrong with Bopha?!"
+    "text": "ឈប់សិនបងស្រី!! មើលទៅលើផ្ទះមើល៍!! បុប្ផាកើតអីហ្នឹង?!",
+    "english": "Wait—Sister!! Look up at the house!! What is wrong with Bopha?!"
   },
   {
     "id": "S37_GroomChase_01",
@@ -1814,8 +1814,8 @@
     "style": "Panicked, desperate young Cambodian man shouting while chasing his entranced wife",
     "cfg_value": 2.3,
     "inference_timesteps": 12,
-    "text": "បុប្ផា! ឈប់សិនអូន! ដឹងខ្លួនឡើងបុប្ផា អូនរត់ទៅណា?!",
-    "english": "Bopha!! Stop—wake up, Bopha!! Where are you running?!"
+    "text": "បុប្ផា!! ឈប់សិនអូន!! ដឹងខ្លួនឡើង អូនរត់ទៅណា?!",
+    "english": "Bopha!! Stop—wake up!! Where are you running?!"
   },
   {
     "id": "S37_MotherScream_02",
@@ -1825,8 +1825,8 @@
     "style": "Terrified, frantic Cambodian mother screaming at the top of her lungs in shock",
     "cfg_value": 2.4,
     "inference_timesteps": 12,
-    "text": "កូនទាំងពីរកើតអីហ្នឹង?! បុប្ផា! វណ្ណា! ឈប់សិនកូន!",
-    "english": "WHAT HAPPENED TO BOTH OF YOU?! BOPHA!! VANNA!! STOP!!"
+    "text": "បុប្ផា!! វណ្ណា!! មានរឿងអីកើតឡើង?! ឈប់សិនកូន!! ត្រឡប់មកវិញ!!",
+    "english": "BOPHA!! VANNA!! WHAT HAPPENED?! STOP!! COME BACK!!"
   },
   {
     "id": "S38_MotherRun_01",
@@ -1836,8 +1836,8 @@
     "style": "Breathless, panicked Cambodian mother shouting while sprinting at full speed",
     "cfg_value": 2.3,
     "inference_timesteps": 12,
-    "text": "បុប្ផា! វណ្ណា! ចាំម៉ាក់ផងកូន! កុំរត់ទៅនោះ!",
-    "english": "BOPHA!! VANNA!! WAIT FOR MOM!! DON'T RUN THAT WAY!!"
+    "text": "ចាំម៉ាក់ផងកូន!! បុប្ផា!! កុំរត់ទៅផ្លូវនោះ!!",
+    "english": "WAIT FOR MOM!! BOPHA!! DON'T RUN THAT WAY!!"
   },
   {
     "id": "S39_MotherForest_01",
@@ -1847,8 +1847,8 @@
     "style": "Horrified, desperate Cambodian mother screaming toward the dark forest",
     "cfg_value": 2.4,
     "inference_timesteps": 12,
-    "text": "ទេ! កុំរត់ចូលក្នុងព្រៃងងឹតឱ្យសោះកូន!",
-    "english": "NO!! DON'T GO INTO THE DARK FOREST!!"
+    "text": "ទេ!! កុំរត់ចូលព្រៃងងឹតឱ្យសោះកូន!!",
+    "english": "NO!! NOT INTO THE DARK FOREST!!"
   },
   {
     "id": "S39_MotherForest_02",
@@ -1858,8 +1858,8 @@
     "style": "Frantic, crying Cambodian mother calling villagers for help",
     "cfg_value": 2.4,
     "inference_timesteps": 12,
-    "text": "ជួយផងអ្នកភូមិអើយ! ជួយកូនខ្ញុំផង ពួកគេរត់ចូលក្នុងព្រៃបាត់ហើយ!",
-    "english": "SOMEBODY HELP US!! PLEASE—THEY RAN STRAIGHT INTO THE FOREST!!"
+    "text": "អ្នកភូមិអើយ ជួយផង!! ជួយកូនខ្ញុំផង ពួកគេរត់ចូលក្នុងព្រៃបាត់ហើយ!!",
+    "english": "SOMEBODY HELP US!! PLEASE—THEY RAN STRAIGHT INTO THE WOODS!!"
   },
   {
     "id": "S40_MotherSearch_01",
@@ -1869,7 +1869,7 @@
     "style": "Trembling, tearful Cambodian mother calling into the dark midnight jungle",
     "cfg_value": 2.2,
     "inference_timesteps": 12,
-    "text": "បុប្ផាកូន! វណ្ណា! ឮសំឡេងម៉ាក់ទេកូន?! ឆ្លើយម៉ាក់មួយម៉ាត់មក!",
+    "text": "បុប្ផា!! វណ្ណា!! ឮសំឡេងម៉ាក់ទេកូន?! ឆ្លើយម៉ាក់មួយម៉ាត់មក!!",
     "english": "BOPHA!! VANNA!! CAN YOU HEAR MOM?! PLEASE ANSWER ME!!"
   },
   {
@@ -1880,8 +1880,8 @@
     "style": "Broken, sobbing Cambodian mother on her knees holding her daughter's ornament in the dark jungle",
     "cfg_value": 2.2,
     "inference_timesteps": 12,
-    "text": "បុប្ផាកូនម៉ាក់... កូនបាត់ទៅណាហើយកូន... សូមមេត្តាឆ្លើយម៉ាក់ផង...",
-    "english": "Bopha... my sweet child... where did you go...? Please answer me..."
+    "text": "បុប្ផាកូនម៉ាក់... កូនទៅណាបាត់ហើយកូន...? ត្រឡប់មករកម៉ាក់វិញមកកូន...",
+    "english": "Bopha... my sweet child... where did you go...? Please come back to Mom..."
   },
   {
     "id": "S40_VillagerFind_03",
@@ -1891,8 +1891,8 @@
     "style": "Shocked, urgent Cambodian villager discovering Bopha's fallen bridal ornament in the forest mud",
     "cfg_value": 2.3,
     "inference_timesteps": 12,
-    "text": "អ៊ំស្រី! មកមើលត្រង់នេះឱ្យលឿនឡើង! ខ្ញុំរកឃើញផ្កាម្លិះមាសរបស់បុប្ផាជ្រុះនៅទីនេះហើយ!",
-    "english": "Auntie!! Hurry—over here!! I found Bopha's golden jasmine ornament dropped right here!!"
+    "text": "អ៊ំស្រី!! មកត្រង់នេះឱ្យលឿនឡើង!! ខ្ញុំឃើញផ្កាម្លិះមាសរបស់បុប្ផាជ្រុះលើដីនេះហើយ!!",
+    "english": "Auntie!! Over here!! I found Bopha's golden hair ornament in the mud!!"
   },
   {
     "id": "S40_VillagerSearch_02",
@@ -1902,8 +1902,8 @@
     "style": "Urgent, tense Cambodian male villager shouting across dark forest with flashlight",
     "cfg_value": 2.2,
     "inference_timesteps": 12,
-    "text": "បំបែកគ្នាដើររកតាមគុម្ពឈើ! បញ្ចាំងពិលមើលស្នាមជើងឱ្យសព្វកន្លែង!",
-    "english": "Spread out through the trees! Shine your lights along the ground for footprints!"
+    "text": "បំបែកគ្នារកតាមដើមឈើ! បញ្ចាំងពិលមើលស្នាមជើងតាមដីឱ្យសព្វ!",
+    "english": "Spread out through the trees! Check the ground for footprints!"
   },
   {
     "id": "Wash_01",

@@ -11,3 +11,11 @@
 *.slnx
 
 /Assets/_Recovery/
+
+# Generated frame captures and Python bytecode are local review artifacts.
+/Captures/
+/Tools/__pycache__/
+
+# Raw music sources are kept locally; the playable game uses imported clips in Assets.
+/Tools/AudioSources/HaeJomnon_fgkAYmFqBVE_raw.wav
+/Tools/AudioSources/NearyMaksi_Instrumental_xl7VOfvK9cQ_raw.wav

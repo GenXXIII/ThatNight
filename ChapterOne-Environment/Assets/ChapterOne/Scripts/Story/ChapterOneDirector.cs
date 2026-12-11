@@ -444,6 +444,7 @@ namespace ThatNight.ChapterOne
         public void StartFromIntroMenu()
         {
             if (menuTransitioning) return;
+            CleanupActiveWeddingCinematic();
             if (menuTourCoroutine != null) StopCoroutine(menuTourCoroutine);
             StartCoroutine(IntroMenuTransition());
         }
@@ -509,6 +510,9 @@ namespace ThatNight.ChapterOne
 
         public void JumpToWeddingCinematicPreview()
         {
+            // Explicitly dispose any running cinematic cast/props BEFORE StopAllCoroutines()
+            // so interrupting WakeUp/Opening NEVER leaves a second Bride stuck on the bed!
+            CleanupActiveWeddingCinematic();
             StopAllCoroutines();
             menuTourCoroutine = null;
             showIntroMenu = false;
@@ -523,6 +527,11 @@ namespace ThatNight.ChapterOne
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             StartCoroutine(PlayFullKhmerWeddingOpeningCinematic());
+        }
+
+        void OnDestroy()
+        {
+            CleanupActiveWeddingCinematic();
         }
 
         void LateUpdate()

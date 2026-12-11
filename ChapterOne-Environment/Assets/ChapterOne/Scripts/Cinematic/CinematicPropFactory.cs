@@ -294,16 +294,16 @@ namespace ThatNight.ChapterOne.Cinematic
             leaf.localRotation = Quaternion.Euler(-15f, 0f, 0f);
             AddPart(go.transform, "CandleStick", new Vector3(0f, -0.04f, 0.02f), new Vector3(0.026f, 0.09f, 0.026f), Jasmine, PrimitiveType.Cylinder);
 
-            var flameMat = MakeMat(new Color(1f, 0.85f, 0.35f), 0.5f, 0f);
+            var flameMat = MakeMat(new Color(1f, 0.80f, 0.30f), 0.35f, 0f);
             flameMat.EnableKeyword("_EMISSION");
-            flameMat.SetColor("_EmissionColor", new Color(1f, 0.72f, 0.20f) * 3.8f);
-            AddPart(go.transform, "FlameOrb", new Vector3(0f, 0.055f, 0.02f), new Vector3(0.045f, 0.095f, 0.045f), flameMat, PrimitiveType.Sphere);
+            flameMat.SetColor("_EmissionColor", new Color(1f, 0.65f, 0.18f) * 1.10f);
+            AddPart(go.transform, "FlameOrb", new Vector3(0f, 0.048f, 0.02f), new Vector3(0.020f, 0.042f, 0.020f), flameMat, PrimitiveType.Sphere);
 
             var light = go.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = new Color(1f, 0.78f, 0.36f);
-            light.intensity = 1.45f;
-            light.range = 5.5f;
+            light.color = new Color(1f, 0.76f, 0.34f);
+            light.intensity = 0.52f;
+            light.range = 3.4f;
             light.shadows = LightShadows.None;
             AllCreated.Add(go);
             return go;

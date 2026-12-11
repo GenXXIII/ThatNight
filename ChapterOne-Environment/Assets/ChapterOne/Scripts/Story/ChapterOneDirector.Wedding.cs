@@ -27,6 +27,30 @@ namespace ThatNight.ChapterOne
         float cinematicBannerShownTime = -99f;
         bool cinematicBannerActive;
         bool cinematicBannerForceFullAlpha;
+        WeddingCinematicOrchestrator activeCinematicOrchestrator;
+
+        public void RegisterActiveOrchestrator(WeddingCinematicOrchestrator orchestrator)
+        {
+            activeCinematicOrchestrator = orchestrator;
+        }
+
+        public void UnregisterActiveOrchestrator(WeddingCinematicOrchestrator orchestrator)
+        {
+            if (activeCinematicOrchestrator == orchestrator)
+                activeCinematicOrchestrator = null;
+        }
+
+        public void CleanupActiveWeddingCinematic()
+        {
+            if (activeCinematicOrchestrator != null)
+            {
+                var orch = activeCinematicOrchestrator;
+                activeCinematicOrchestrator = null;
+                orch.ForceCleanup();
+            }
+            if (ActivePictureOverlay)
+                ActivePictureOverlay.Hide();
+        }
 
         public bool IsCinematicLetterboxActive => cinematicLetterbox && !titleCard && !showIntroMenu;
         public string ActiveTimeCaption => cinematicTimeCaption;
@@ -76,6 +100,7 @@ namespace ThatNight.ChapterOne
         /// <summary>Runs the opening cinematic in fast visual-review capture mode, saving PNG frames for every shot.</summary>
         public void RunWeddingCinematicVisualReviewCapture(string outputDir = null, OpeningStartAct startAct = OpeningStartAct.AllActs)
         {
+            CleanupActiveWeddingCinematic();
             StopAllCoroutines();
             menuTourCoroutine = null;
             showIntroMenu = false;
@@ -123,6 +148,10 @@ namespace ThatNight.ChapterOne
                     explorer.IsSeated = false;
                     explorer.MuteForestWind = true;
                 }
+                // Guarantee Player visible body / Bride Full 3D Human Character stays hidden so a 2nd Bride never appears!
+                var fpBody = FindFirstObjectByType<FirstPersonBody>(FindObjectsInactive.Include);
+                if (fpBody && fpBody.lowerBody)
+                    fpBody.lowerBody.gameObject.SetActive(false);
             }
             else
             {
@@ -132,6 +161,14 @@ namespace ThatNight.ChapterOne
                 cinematicTimeCaption = "";
                 cinematicCeremonyTitle = "";
                 cinematicCeremonyMeaning = "";
+                horrorBloodTitleActive = false;
+                horrorTitleBackdropAlpha = 0f;
+                horrorTitleTextAlpha = 0f;
+                horrorTitleAnimTime = 0f;
+                horrorTitleFadeOut = 0f;
+                cinematicEventKhmerName = "";
+                cinematicEventEnglishName = "";
+                cinematicEventNameActive = false;
                 shake = 0f;
                 SequenceBusy = false;
             }
@@ -163,6 +200,35 @@ namespace ThatNight.ChapterOne
         public void SetFadeImmediate(float value) => fade = Mathf.Clamp01(value);
         public void SetCinematicLetterbox(bool enabled) => cinematicLetterbox = enabled;
         public void SetTitleCard(bool enabled) => titleCard = enabled;
+        public void SetHorrorBloodTitle(bool active, float backdropAlpha, float textAlpha, float animTime, float fadeOutProgress = 0f)
+        {
+            horrorBloodTitleActive = active;
+            horrorTitleBackdropAlpha = Mathf.Clamp(backdropAlpha, 0f, 0.85f);
+            horrorTitleTextAlpha = Mathf.Clamp01(textAlpha);
+            horrorTitleAnimTime = Mathf.Max(0f, animTime);
+            horrorTitleFadeOut = Mathf.Clamp01(fadeOutProgress);
+        }
+
+        public void SetEventNameCaption(string khmerName, string englishName = null)
+        {
+            string kh = khmerName ?? "";
+            string en = englishName ?? "";
+            bool changed = !cinematicEventNameActive
+                        || !string.Equals(cinematicEventKhmerName, kh, StringComparison.Ordinal)
+                        || !string.Equals(cinematicEventEnglishName, en, StringComparison.Ordinal);
+            cinematicEventKhmerName = kh;
+            cinematicEventEnglishName = en;
+            cinematicEventNameActive = !string.IsNullOrEmpty(kh);
+            if (changed && cinematicEventNameActive)
+                cinematicEventNameShownTime = Time.time;
+        }
+
+        public void ClearEventNameCaption()
+        {
+            cinematicEventNameActive = false;
+            cinematicEventKhmerName = "";
+            cinematicEventEnglishName = "";
+        }
         public IEnumerator FadeToBlackExternal(float duration) => FadeToBlack(duration);
         public IEnumerator FadeFromBlackExternal(float duration) => FadeFromBlack(duration);
     }
@@ -195,9 +261,9 @@ namespace ThatNight.ChapterOne
                 p.transform.SetParent(transform, false);
                 var mf = p.AddComponent<MeshFilter>(); mf.sharedMesh = petalMesh;
                 var mr = p.AddComponent<MeshRenderer>(); mr.sharedMaterial = petalMat;
-                p.transform.localScale = new Vector3(UnityEngine.Random.Range(0.065f, 0.115f), UnityEngine.Random.Range(0.055f, 0.095f), 1f);
-                // Seed petals immediately across the couple's head & chest zone so frame 0 already shines with drifting blossoms!
-                p.transform.position = origin + new Vector3(UnityEngine.Random.Range(-1.7f, 1.7f), UnityEngine.Random.Range(-1.4f, 1.0f), UnityEngine.Random.Range(-1.7f, 1.7f));
+                p.transform.localScale = new Vector3(UnityEngine.Random.Range(0.026f, 0.044f), UnityEngine.Random.Range(0.022f, 0.038f), 1f);
+                // Seed delicate jasmine blossoms gently across the couple's courtyard space (never giant discs over faces!)
+                p.transform.position = origin + new Vector3(UnityEngine.Random.Range(-1.8f, 1.8f), UnityEngine.Random.Range(-1.3f, 1.1f), UnityEngine.Random.Range(-1.8f, 1.8f));
                 petals[i] = p.transform;
                 vels[i] = new Vector3(UnityEngine.Random.Range(-0.24f, 0.24f), UnityEngine.Random.Range(-0.72f, -0.34f), UnityEngine.Random.Range(-0.24f, 0.24f));
                 phases[i] = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
