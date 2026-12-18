@@ -312,7 +312,7 @@ namespace ThatNight.ChapterOne
             float ambientTalk = mode == KhmerAnimMode.McSpeech ? 0.95f
                               : (mode == KhmerAnimMode.MonkSeatedChant ? 0.72f
                               : (mode == KhmerAnimMode.ElderInspectCountTrays ? 0.48f
-                              : (mode == KhmerAnimMode.SeatedDining ? 0.55f : 0f)));
+                              : tableTalk));
             float shoutWeight = mode == KhmerAnimMode.DesperateCall ? 1.0f
                               : (mode == KhmerAnimMode.ShockedGasp ? 0.36f : 0f);
             float breathless = (mode == KhmerAnimMode.SprintRun || mode == KhmerAnimMode.PanickedChaseReach || mode == KhmerAnimMode.RunStairsDown) ? 0.85f
@@ -441,14 +441,15 @@ namespace ThatNight.ChapterOne
                     }
                 }
             }
+            pitch += listenerPitch;
             curHeadYawDeg   = Mathf.Lerp(curHeadYawDeg, yaw, damp);
             curHeadPitchDeg = Mathf.Lerp(curHeadPitchDeg, pitch, damp);
 
-            // Distribute neck (34%) + head (66%) + natural organic human head-tilt roll on glances!
+            // Share gaze with the torso, neck and head + natural organic human head-tilt roll on glances!
             if (neck && targetPos.HasValue)
-                BlendBone(neck, neckRest, curHeadPitchDeg * 0.34f, curHeadYawDeg * 0.34f, -curHeadYawDeg * 0.05f, damp);
+                BlendBone(neck, neckRest, curHeadPitchDeg * 0.34f, curHeadYawDeg * 0.25f, -curHeadYawDeg * 0.05f, damp);
 
-            float headShare = targetPos.HasValue ? 0.68f : 1.0f;
+            float headShare = targetPos.HasValue ? 0.53f : 1.0f;
             float organicRoll = -curHeadYawDeg * 0.085f;
             BlendBone(head, headRest, curHeadPitchDeg * headShare, curHeadYawDeg * headShare, organicRoll, damp);
         }

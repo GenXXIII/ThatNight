@@ -1,0 +1,314 @@
+[
+  {
+    "id": "MC_Desk",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_calm",
+    "text": "ចប់ហើយ… ឈឺភ្នែកណាស់។ សុំកាហ្វេមួយកែវសិន។",
+    "english": "Done… My eyes are burning. I need a coffee."
+  },
+  {
+    "id": "MC_Bench",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker2",
+    "role_voice": "coworker2_concerned",
+    "text": "គេរកឃើញកូនក្រមុំហើយឬនៅ?",
+    "english": "Have they found the bride yet?"
+  },
+  {
+    "id": "MC_Chair",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker1",
+    "role_voice": "coworker1_serious",
+    "text": "នៅទេ។ កូនកំលោះក៏បាត់ដែរ។",
+    "english": "No. The groom’s missing too."
+  },
+  {
+    "id": "MC_Where",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_alarmed",
+    "text": "ចាំបន្តិច… រោងការនោះនៅឯណា?",
+    "english": "Wait. Where was the wedding?"
+  },
+  {
+    "id": "MC_Bend",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker2",
+    "role_voice": "coworker2_concerned",
+    "text": "នៅស្វាយជ្រំ។ ផ្ទះឈើលើទួល ត្រង់ផ្លូវបត់។",
+    "english": "Svay Chrum. The wooden house on the hill, by the bend."
+  },
+  {
+    "id": "MC_Home",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_shocked",
+    "text": "ផ្ទះមីងខ្ញុំហ្នឹង។ កូនក្រមុំឈ្មោះបុប្ផាមែនទេ?",
+    "english": "That’s my aunt’s house. Was the bride called Bopha?"
+  },
+  {
+    "id": "MC_Name",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker1",
+    "role_voice": "coworker1_serious",
+    "text": "បាទ។ អូផាន់ ឯងស្គាល់គាត់ដែរ?",
+    "english": "Yes. Opharn, do you know her?"
+  },
+  {
+    "id": "MC_Family",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_urgent",
+    "text": "បុប្ផា… យើងធំដឹងក្ដីជាមួយគ្នា។ អ្នកណាឃើញប្អូនខ្ញុំចុងក្រោយ?",
+    "english": "Bopha… We grew up together. Who saw her last?"
+  },
+  {
+    "id": "MC_Photo",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker2",
+    "role_voice": "coworker2_concerned",
+    "text": "ជាងថតរូប។ គាត់ថាពួកគេនៅក្បែរជណ្ដើរ។",
+    "english": "The photographer. He saw them by the stairs."
+  },
+  {
+    "id": "MC_CallAnswer",
+    "scene": "The Missing Cousin",
+    "speaker": "Aunt",
+    "role_voice": "aunt_phone_shaky",
+    "text": "អាឡូ? អូផាន់មែនទេ?",
+    "english": "Hello? Opharn, is that you?"
+  },
+  {
+    "id": "MC_CallHome",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_urgent",
+    "text": "មីង ខ្ញុំអូផាន់។ គេនិយាយពីរោងការផ្ទះយើងមែនទេ?",
+    "english": "Auntie, it’s Opharn. Is it our wedding they’re talking about?"
+  },
+  {
+    "id": "MC_CallRice",
+    "scene": "The Missing Cousin",
+    "speaker": "Aunt",
+    "role_voice": "aunt_phone_shaky",
+    "text": "អូផាន់… មីងដួសបាយទុកឱ្យពួកគេទាំងពីរ។",
+    "english": "Opharn… I put rice out for both of them."
+  },
+  {
+    "id": "MC_CallCold",
+    "scene": "The Missing Cousin",
+    "speaker": "Aunt",
+    "role_voice": "aunt_phone_crying",
+    "text": "បាយត្រជាក់អស់ហើយ។ បុប្ផានិងប្ដីគេបាត់ខ្លួនហើយ ក្មួយ។",
+    "english": "It’s gone cold. Bopha and her husband are missing."
+  },
+  {
+    "id": "MC_CallAlone",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_urgent",
+    "text": "មីង… ឥឡូវនេះមីងនៅឯណា?",
+    "english": "Auntie… where are you right now?"
+  },
+  {
+    "id": "MC_CallKnock",
+    "scene": "The Missing Cousin",
+    "speaker": "Aunt",
+    "role_voice": "aunt_phone_crying",
+    "text": "មីងនៅផ្ទះអ្នកជិតខាង ក្បែររោងការ។ មីងខ្លាចចូលផ្ទះយើងណាស់។",
+    "english": "Next door, by the wedding tent. I can’t bring myself to go back inside."
+  },
+  {
+    "id": "MC_CallTwice",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_determined",
+    "text": "កុំទាន់បារម្ភពេកមីង។ តើប៉ូលិសបានមកពិនិត្យហើយឬនៅ?",
+    "english": "Try not to panic, Auntie. Have the local police checked the house yet?"
+  },
+  {
+    "id": "MC_CallThree",
+    "scene": "The Missing Cousin",
+    "speaker": "Aunt",
+    "role_voice": "aunt_phone_crying",
+    "text": "មកហើយ។ គេរកអ្វីក៏មិនឃើញ។ អូផាន់… បើកូនមីងត្រឡប់មកវិញ តើអ្នកណាបើកទ្វារឲ្យវា?",
+    "english": "They found nothing. Opharn… if my girl comes home, who’ll open the door for her?"
+  },
+  {
+    "id": "MC_CallStay",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_determined",
+    "text": "មីងនៅទីនោះចាំខ្ញុំ។ ខ្ញុំនឹងទៅរកមីងមុនគេ។",
+    "english": "Wait there for me. I’ll come straight to you."
+  },
+  {
+    "id": "MC_Mgr1",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_formal",
+    "text": "លោកប្រធាន ខ្ញុំសុំប្ដូរសំណុំរឿង។ ករណីរោងការនៅស្វាយជ្រំ ខ្ញុំសុំទទួលស៊ើបអង្កេតដោយផ្ទាល់។",
+    "english": "Sir, I need to switch cases. Let me take over the Svay Chrum wedding investigation."
+  },
+  {
+    "id": "MC_Mgr2",
+    "scene": "The Missing Cousin",
+    "speaker": "TeamLeader",
+    "role_voice": "leader_firm",
+    "text": "ចុះសំណុំរឿងបច្ចុប្បន្នរបស់ឯង? ហេតុអ្វីបានជាឯងចង់ទទួលករណីនោះ?",
+    "english": "What about your current case? Why do you want that one?"
+  },
+  {
+    "id": "MC_Mgr3",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_determined",
+    "text": "ខ្ញុំបិទសំណុំរឿងរួចហើយ។ កូនក្រមុំជាប្អូនជីដូនមួយខ្ញុំ… ដូចប្អូនបង្កើតអ៊ីចឹង។",
+    "english": "I’ve filed it. The bride is my cousin… She’s like a little sister to me."
+  },
+  {
+    "id": "MC_Mgr4",
+    "scene": "The Missing Cousin",
+    "speaker": "TeamLeader",
+    "role_voice": "leader_supportive",
+    "text": "ទៅចុះ។ ទៅរកមីងឯងសិន។ អូផាន់… ប្រយ័ត្នខ្លួនផង។",
+    "english": "Go. Speak to your aunt first. Opharn… be careful."
+  },
+  {
+    "id": "MC_Porch1",
+    "scene": "Next door",
+    "speaker": "Aunt",
+    "role_voice": "aunt_home_grief",
+    "text": "អូផាន់! មីងឮសូរឡាន… មីងស្មានថាបុប្ផាមកវិញ។",
+    "english": "Opharn! When I heard the car… I thought it was Bopha."
+  },
+  {
+    "id": "MC_Porch2",
+    "scene": "Next door",
+    "speaker": "Protagonist",
+    "role_voice": "protag_quiet",
+    "text": "មីង ខ្ញុំនៅទីនេះហើយ។ មុនបាត់ខ្លួន បុប្ផាបាននិយាយអ្វីខ្លះ?",
+    "english": "I’m here, Auntie. What did she say before she disappeared?"
+  },
+  {
+    "id": "MC_Porch3",
+    "scene": "Next door",
+    "speaker": "Aunt",
+    "role_voice": "aunt_home_grief",
+    "text": "កាលនៅតូច ពេលនាងខ្លាច នាងគោះជញ្ជាំងបីដង ហៅឯង។ យប់មិញ… មីងឮសូរនោះទៀត។",
+    "english": "As a child, she’d knock three times on the wall when she needed you. Last night… I heard it again."
+  },
+  {
+    "id": "MC_Porch4",
+    "scene": "Next door",
+    "speaker": "Aunt",
+    "role_voice": "aunt_home_grief",
+    "text": "នាងចងសំបុត្រនឹងសសររោងការ។ នាងថា ទុកឲ្យបងអូផាន់។",
+    "english": "She tied a letter to a post in the wedding tent. “For Brother Opharn,” she said."
+  },
+  {
+    "id": "MC_Porch5",
+    "scene": "Next door",
+    "speaker": "Protagonist",
+    "role_voice": "protag_determined",
+    "text": "ខ្ញុំនឹងទៅមើល។ មីងទុកភ្លើងឲ្យនាងផង… ដូចរាល់ដង។",
+    "english": "I’ll look for it. Leave the light on for her… like you always do."
+  },
+  {
+    "id": "CH2_S07_Protag_01",
+    "scene": "Act6_Arrival",
+    "speaker": "Protagonist",
+    "role_voice": "protag_uneasy",
+    "text": "ខ្ញុំនឹកផ្ទះនេះណាស់... ហេតុអ្វីយប់នេះស្ងាត់គួរឲ្យព្រឺម៉្លេះ?",
+    "english": "I miss this house... Why is it so eerily quiet tonight?"
+  },
+  {
+    "id": "CH2_New_08",
+    "scene": "Investigation",
+    "speaker": "Protagonist",
+    "role_voice": "protag_quiet",
+    "text": "នោះជាខ្សែកមែនទេ?...",
+    "english": "Is that a necklace?..."
+  },
+  {
+    "id": "CH2_New_09A",
+    "scene": "Investigation",
+    "speaker": "Ghost",
+    "role_voice": "ghost",
+    "text": "កុំប៉ះវា!...",
+    "english": "Don't touch it!..."
+  },
+  {
+    "id": "CH2_New_09B",
+    "scene": "Investigation",
+    "speaker": "Protagonist",
+    "role_voice": "protag_uneasy",
+    "text": "អ្នកណានៅហ្នឹង?... គ្មានអ្នកណាទេ... ប្រហែលជាខ្ញុំវិលមុខស្រមៃហើយ...",
+    "english": "Who’s there? … No one. My head’s spinning. I must be hearing things."
+  },
+  {
+    "id": "CH2_New_10A",
+    "scene": "Investigation",
+    "speaker": "Protagonist",
+    "role_voice": "protag_shocked",
+    "text": "អា៎!... លែង... លែងខ្ញុំទៅ!...",
+    "english": "Ahh!... Let... let me go!..."
+  },
+  {
+    "id": "CH2_New_10B",
+    "scene": "Investigation",
+    "speaker": "Ghost",
+    "role_voice": "ghost",
+    "text": "ខ្ញុំប្រាប់ហើយថាកុំប៉ះវា... វាជារបស់ខ្ញុំ...",
+    "english": "I told you not to touch it... It belongs to me..."
+  },
+  {
+    "id": "CH2_New_11",
+    "scene": "Investigation",
+    "speaker": "Ghost",
+    "role_voice": "ghost",
+    "text": "អ្នកមិនគួរមកទីនេះទេ...",
+    "english": "You should never have come here..."
+  },
+  {
+    "id": "Clue_Tent",
+    "scene": "Investigation",
+    "speaker": "Protagonist",
+    "role_voice": "protag_quiet",
+    "text": "ស្រោមសំបុត្រនេះសរសេរឈ្មោះខ្ញុំ… «បង មើលក្នុងប្រអប់លើតុទទួលភ្ញៀវក្នុងផ្ទះ»។",
+    "english": "My name… “Brother, look inside the box on the gift table in the house.”"
+  },
+  {
+    "id": "Clue_Case",
+    "scene": "Investigation",
+    "speaker": "Protagonist",
+    "role_voice": "protag_quiet",
+    "text": "ប្រអប់ខ្សែកទទេ… ក្រោមគម្របមានសរសេរថា «កំណត់ហេតុនៅក្បាលគ្រែអូន»។",
+    "english": "An empty necklace case. Under the lid… “My diary is by my pillow.”"
+  },
+  {
+    "id": "Clue_Roots",
+    "scene": "Investigation",
+    "speaker": "Protagonist",
+    "role_voice": "protag_determined",
+    "text": "ឫសភ្លោះ… បុប្ផា បងចាំកន្លែងហ្នឹងបានហើយ។",
+    "english": "The twin roots… Bopha, I remember where that is."
+  },
+  {
+    "id": "Clue_Mirror",
+    "scene": "Investigation",
+    "speaker": "Protagonist",
+    "role_voice": "protag_uneasy",
+    "text": "កញ្ចក់នៅតែមានស្នាមម្រាមដៃ។ ដូចជាមានអ្នកទើបតែជូតវា។",
+    "english": "Finger marks on the glass. Someone just wiped it."
+  },
+  {
+    "id": "Clue_Wait",
+    "scene": "Investigation",
+    "speaker": "Protagonist",
+    "role_voice": "protag_quiet",
+    "text": "បុប្ផា… ចាំបងផង។",
+    "english": "Bopha… wait for me."
+  }
+]

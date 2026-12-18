@@ -82,6 +82,19 @@ namespace ThatNight.ChapterOne.Cinematic
             Vector3 BrideHead() => (cast.Bride && cast.Bride.HeadBone) ? cast.Bride.HeadBone.position : brideHeadFallback;
             Vector3 MotherHead() => (cast.Mother && cast.Mother.HeadBone) ? cast.Mother.HeadBone.position : new Vector3(-6.14f, 25.18f, 23.12f);
 
+            // Keep both singles on the same side of the couple's eyeline. Hold
+            // the camera at seat height so breathing does not move the horizon.
+            void Portrait(bool bride, float progress)
+            {
+                Vector3 head = bride ? BrideHead() : GroomHead();
+                Vector3 partner = bride ? GroomHead() : BrideHead();
+                Vector3 eye = bride ? new Vector3(-6.18f, 25.04f, 24.85f) : new Vector3(-6.24f, 25.20f, 25.16f);
+                Vector3 look = CinematicCameraRig.OffsetLookForThirds(head + Vector3.down * 0.045f, partner, 0.14f);
+                cam.SetLensTrack(Mathf.Lerp(47f, 53f, Mathf.Clamp01(progress)), eye, head, 1.75f, 0.36f);
+                cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.0025f, rollAmp: 0.04f);
+            }
+
+
             // =====================================================================
             // STAGE BRIDAL SUITE IN PURE BLACK
             // =====================================================================
@@ -149,6 +162,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 new CinematicCue(0.03f, DialogueSpeaker.Groom, "Vanna", "We finally have a quiet minute to ourselves... Are your feet sore, Bopha? We've been smiling and bowing since morning.", "S26_Groom_01"),
                 new CinematicCue(0.52f, DialogueSpeaker.Bride, "Bopha", "My shoulders ache from all this silk... yet whenever I looked across and saw you smiling back, I forgot all about it.", "S26_Bride_02"),
             };
+            bool brideReply = false;
             Vector3 s26P0 = new(-5.78f, 25.06f, 26.16f);
             Vector3 s26P1 = new(-6.04f, 25.03f, 25.98f);
             Vector3 s26P2 = new(-6.26f, 25.00f, 25.82f);
@@ -171,11 +185,17 @@ namespace ThatNight.ChapterOne.Cinematic
                     cast.Bride.lookWorldPos = mirrorTouch ? MirrorLookPoint : GroomHead();
                 }
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
+                if (u >= 0.50f)
+                {
+                    if (!brideReply) { cam.ForceSnapNextFrame(); brideReply = true; }
+                    Portrait(true, (u - 0.50f) * 2f);
+                    return;
+                }
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(s26P0, s26P1, s26P2, e);
                 Vector3 look = Vector3.Lerp(s26LookA, s26LookB, e);
-                cam.SetLensTrack(Mathf.Lerp(21f, 23.5f, e), eye, look, focusRange: 4.4f, bokehStrength: 0.20f);
+                cam.SetLensTrack(Mathf.Lerp(19f, 20f, e), eye, look, focusRange: 4.4f, bokehStrength: 0.20f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.0035f, rollAmp: 0.07f);
-            }, captureAtU: 0.50f, fadeInDur: 0.55f, fadeOutDur: 0f);
+            }, captureAtU: 0.72f, fadeInDur: 0.55f, fadeOutDur: 0f);
 
             // =====================================================================
             // SHOT 27 — BRIDE AT VANITY MIRROR: UNCANNY COLD CHILL FORESHADOWING -> REASSURANCE [20.4s]
@@ -215,13 +235,13 @@ namespace ThatNight.ChapterOne.Cinematic
                 {
                     bool glanceMirror = (u > 0.06f && u < 0.30f);
                     cast.Bride.mode = glanceMirror ? KhmerAnimMode.BrideMirrorTouchUp : KhmerAnimMode.SeatedConverse;
-                    cast.Bride.emotion = u < 0.66f ? KhmerEmotion.Uneasy : KhmerEmotion.Joyful;
+                    cast.Bride.emotion = u < 0.83f ? KhmerEmotion.Uneasy : KhmerEmotion.Neutral;
                     cast.Bride.lookWorldPos = glanceMirror ? MirrorLookPoint : gHead;
                 }
                 if (cast.Groom)
                 {
                     cast.Groom.mode = KhmerAnimMode.SeatedConverse;
-                    cast.Groom.emotion = u < 0.64f ? KhmerEmotion.Worried : KhmerEmotion.Joyful;
+                    cast.Groom.emotion = u < 0.76f ? KhmerEmotion.Worried : KhmerEmotion.Neutral;
                     cast.Groom.lookWorldPos = bHead;
                 }
 
@@ -257,6 +277,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 if (!knockTriggered && u >= 0.58f)
                 {
                     knockTriggered = true;
+                    cam.ForceSnapNextFrame();
                     ctx.Audio.PlayWoodenDoorKnock(0.68f);
                     cam.TriggerImpulse(0.014f, 0.48f, 1.8f);
                 }
@@ -273,10 +294,15 @@ namespace ThatNight.ChapterOne.Cinematic
                     if (cast.Groom) { cast.Groom.mode = KhmerAnimMode.SeatedConverse; cast.Groom.lookWorldPos = BrideHead(); }
                 }
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
+                if (!knockTriggered)
+                {
+                    Portrait(false, u / 0.58f);
+                    return;
+                }
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(s29P0, s29P1, s29P2, e);
                 float rackToDoor = Mathf.Clamp01((u - 0.69f) / 0.24f);
                 Vector3 look = Vector3.Lerp(s29Look, DoorThresholdPos + Vector3.up * 1.34f, rackToDoor * 0.36f);
-                cam.SetRackFocus(Mathf.Lerp(21f, 23f, e), eye, s29Look, DoorThresholdPos + Vector3.up * 1.34f, rackToDoor, focusRange: 3.4f, bokehStrength: 0.24f);
+                cam.SetRackFocus(Mathf.Lerp(19f, 20f, e), eye, s29Look, DoorThresholdPos + Vector3.up * 1.34f, rackToDoor, focusRange: 3.4f, bokehStrength: 0.24f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f);
             });
 
@@ -380,6 +406,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 new CinematicCue(0.48f, DialogueSpeaker.Bride,  "Bopha",  "Okay, Mom! Give us just a few minutes and we'll come right down!", "S31_Bride_04"),
                 new CinematicCue(0.78f, DialogueSpeaker.Groom,  "Vanna",  "Don't worry, Mom—we'll be right down on the dance floor with you!", "S31_Groom_05"),
             };
+            int replyAngle = 0;
             Vector3 s31BP0 = new(-6.55f, 25.06f, 25.92f);
             Vector3 s31BP1 = new(-6.28f, 25.05f, 25.84f);
             Vector3 s31BP2 = new(-6.02f, 25.04f, 25.76f);
@@ -406,9 +433,16 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
 
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
+                int angle = u < 0.46f ? 0 : u < 0.76f ? 1 : 2;
+                if (angle != replyAngle) { cam.ForceSnapNextFrame(); replyAngle = angle; }
+                if (angle != 0)
+                {
+                    Portrait(angle == 1, angle == 1 ? (u - 0.46f) / 0.30f : (u - 0.76f) / 0.24f);
+                    return;
+                }
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(s31BP0, s31BP1, s31BP2, e);
                 Vector3 look = new(-6.22f, 24.82f, 23.55f);
-                cam.SetLensTrack(Mathf.Lerp(21.5f, 23.5f, e), eye, MotherHead(), focusRange: 4.2f, bokehStrength: 0.20f);
+                cam.SetLensTrack(Mathf.Lerp(19f, 20f, e), eye, MotherHead(), focusRange: 4.2f, bokehStrength: 0.20f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f);
             }, captureAtU: 0.55f);
 
@@ -426,6 +460,7 @@ namespace ThatNight.ChapterOne.Cinematic
             Vector3 s31CP1 = new(-6.18f, 25.04f, 25.18f);
             Vector3 s31CP2 = new(-6.24f, 25.02f, 24.92f);
             bool s31DoorClosed = false;
+            Quaternion facingCouple = cast.Mother ? cast.Mother.transform.rotation : Quaternion.identity;
 
             yield return ctx.RunDialogueShot("S31C_Room_MotherExits", 5.8f, s31CCues, (u, dt) =>
             {
@@ -434,7 +469,10 @@ namespace ThatNight.ChapterOne.Cinematic
                     if (u < 0.24f)
                     {
                         cast.Mother.mode = KhmerAnimMode.StandingConverse;
-                        cast.Mother.lookWorldPos = 0.5f * (GroomHead() + BrideHead());
+                        cast.Mother.lookWorldPos = u < 0.17f ? 0.5f * (GroomHead() + BrideHead()) : DoorThresholdPos + Vector3.up * 1.5f;
+                        cast.Mother.transform.rotation = Quaternion.Slerp(facingCouple,
+                            Quaternion.LookRotation(MotherExitPath[1] - MotherExitPath[0]),
+                            Mathf.SmoothStep(0f, 0.6f, (u - 0.18f) / 0.06f));
                     }
                     else
                     {
@@ -443,7 +481,9 @@ namespace ThatNight.ChapterOne.Cinematic
                         mp.y = 23.70f;
                         cast.Mother.mode = outU < 0.98f ? KhmerAnimMode.WalkNatural : KhmerAnimMode.IdleWarm;
                         cast.Mother.lookWorldPos = null;
-                        cast.Mother.transform.SetPositionAndRotation(mp, Quaternion.LookRotation(mFwd));
+                        Quaternion exitTurn = Quaternion.Slerp(facingCouple, Quaternion.LookRotation(mFwd),
+                            Mathf.SmoothStep(0.6f, 1f, outU / 0.12f));
+                        cast.Mother.transform.SetPositionAndRotation(mp, exitTurn);
                     }
                 }
                 // Close the bridal bedroom door smoothly behind Mother right as she steps outside!

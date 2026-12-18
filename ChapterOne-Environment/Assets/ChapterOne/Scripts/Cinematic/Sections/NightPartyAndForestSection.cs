@@ -1534,6 +1534,16 @@ namespace ThatNight.ChapterOne.Cinematic
                     spawnedIdx++;
                     perTable++;
                 }
+
+                if (perTable >= 2)
+                {
+                    var first = seated[seated.Count - perTable];
+                    var second = seated[seated.Count - perTable + 1];
+                    first.mode = second.mode = KhmerAnimMode.SeatedConverse;
+                    first.JoinTableConversation(second.transform.position + Vector3.up * 1.18f, t * 2.31f);
+                    second.JoinTableConversation(first.transform.position + Vector3.up * 1.18f, t * 2.31f + 4f);
+                    if (perTable >= 3) seated[seated.Count - 1].mode = KhmerAnimMode.SeatedDining;
+                }
             }
             return seated;
         }

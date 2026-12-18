@@ -1,0 +1,20 @@
+{
+  "name": "ThatNight.ChapterTwo.Editor",
+  "rootNamespace": "ThatNight.ChapterTwo.Editor",
+  "references": [
+    "ThatNight.ChapterOne",
+    "ThatNight.ChapterOne.Editor",
+    "ThatNight.ChapterTwo"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

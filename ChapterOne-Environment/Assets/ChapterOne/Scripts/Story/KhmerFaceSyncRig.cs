@@ -12,7 +12,7 @@ namespace ThatNight.ChapterOne
     ///   +Z = LEFT | -Z = RIGHT
     ///
     /// Drives:
-    /// - Real-time dual-band Khmer voice waveform lip-sync (amplitude + zero-crossing formant brightness)
+    /// - Clip-synchronized lip motion (energy and spectral slope)
     ///   with Khmer Unicode &amp; Latin syllable fallback.
     /// - True downward upper-eyelid blinks (+X), double-blinks, turn-triggered blinks &amp; scleral horror widen.
     /// - Saccadic eyeball gaze tracking leading head turns (world-frame accurate at any head tilt).
@@ -21,6 +21,11 @@ namespace ThatNight.ChapterOne
     /// </summary>
     public sealed class KhmerFaceSyncRig
     {
+        // The eyes sit above the head pivot. Their bind rotation also points
+        // slightly above head-local +Y. Aim from eye level using that optical axis.
+        Vector3 EyeCenter => lEye && rEye ? (lEye.position + rEye.position) * 0.5f : head.position;
+        Vector3 EyeForward => lEye ? head.rotation * (lEyeRest * Vector3.left) : head.up;
+
         Transform head;
         Transform lEye, rEye;
         Transform lBlinkTop, rBlinkTop, lBlinkBot, rBlinkBot;
@@ -40,6 +45,7 @@ namespace ThatNight.ChapterOne
         Vector3 bLipMidRest, bLipLRest, bLipRRest;
         Vector3 jawRestPos;
 
+        float browStress;
         bool cached;
         float seed;
         float blinkTimer = 2.0f;
@@ -62,8 +68,6 @@ namespace ThatNight.ChapterOne
         float smoothedJaw;
         float smoothedSpread;
         float smoothedPucker;
-        float speechClock;
-        string lastLineText;
 
         public bool IsCached => cached;
 
@@ -175,30 +179,11 @@ namespace ThatNight.ChapterOne
             var narrative = ChapterOneNarrative.Instance;
             if (isSpeakingDialogue && narrative != null)
             {
-                string txt = narrative.CurrentLine.text;
-                if (txt != lastLineText)
-                {
-                    lastLineText = txt;
-                    speechClock = 0f;
-                }
-                speechClock += dt;
-                EvaluateSpeechViseme(txt, speechClock, out speechJaw, out speechSpread, out speechPucker, out speechBrowPulse);
-
-                if (narrative.IsVoiceAudioPlaying)
-                {
-                    float amp = narrative.CurrentVoiceAmplitude;
-                    float bright = narrative.CurrentVoiceBrightness;
-                    // Open resonant Khmer vowels = high amp + low/mid ZCR -> wide jaw & warm rounded mouth;
-                    // Dental/sibilant Khmer consonants = high ZCR -> wider lip spread & controlled jaw!
-                    float audioJaw = Mathf.Clamp01(amp * Mathf.Lerp(1.32f, 0.72f, bright));
-                    float audioSpread = Mathf.Clamp01(amp * (0.25f + bright * 0.85f));
-                    float audioPucker = Mathf.Clamp01(amp * (1f - bright) * (0.55f + 0.35f * Mathf.Sin(speechClock * 6.4f)));
-
-                    speechJaw = amp > 0.025f ? Mathf.Lerp(speechJaw * 0.22f, audioJaw, 0.84f) : 0.01f;
-                    speechSpread = Mathf.Lerp(speechSpread, audioSpread, 0.78f);
-                    speechPucker = Mathf.Lerp(speechPucker, audioPucker, 0.72f);
-                    speechBrowPulse = Mathf.Max(speechBrowPulse * 0.5f, amp * 0.65f);
-                }
+                var performance = narrative.Performance;
+                speechJaw = performance.Jaw;
+                speechSpread = performance.Spread;
+                speechPucker = performance.Round;
+                speechBrowPulse = performance.Accent;
             }
             else if (ambientTalkWeight > 0.01f)
             {
@@ -207,10 +192,6 @@ namespace ThatNight.ChapterOne
                 speechJaw = syl * talkBurst * ambientTalkWeight * 0.48f;
                 speechSpread = 0.20f * talkBurst * ambientTalkWeight;
                 speechBrowPulse = talkBurst * ambientTalkWeight * 0.30f;
-            }
-            else
-            {
-                lastLineText = null;
             }
 
             // Breathless sprinting / forest searching open-mouth panting when not actively speaking a line!
@@ -221,7 +202,7 @@ namespace ThatNight.ChapterOne
                 speechSpread = Mathf.Max(speechSpread, breathlessWeight * 0.18f);
             }
 
-            if (forceShoutWeight > 0.01f)
+            if (forceShoutWeight > 0.01f && !isSpeakingDialogue)
             {
                 float shoutWave = 0.62f + 0.38f * Mathf.Sin(clock * 10.6f);
                 speechJaw = Mathf.Max(speechJaw, forceShoutWeight * shoutWave * 1.18f);
@@ -330,16 +311,16 @@ namespace ThatNight.ChapterOne
                 saccadePitch = vRand * (amp * 0.45f);
             }
 
-            Vector3 headUp    = -head.right;
-            Vector3 headFwd   =  head.up;
+            Vector3 headFwd = EyeForward;
             Vector3 headRight = -head.forward;
+            Vector3 headUp = Vector3.Cross(headFwd, headRight);
 
             float wantEyeYaw = saccadeYaw;
             float wantEyePitch = saccadePitch + smoothedReverence * 4.5f - smoothedTrance * 2.2f;
 
             if (lookWorldPos.HasValue)
             {
-                Vector3 toTarget = lookWorldPos.Value - head.position;
+                Vector3 toTarget = lookWorldPos.Value - EyeCenter;
                 if (toTarget.sqrMagnitude > 0.04f)
                 {
                     Vector3 d = toTarget.normalized;
@@ -349,9 +330,9 @@ namespace ThatNight.ChapterOne
                     if (fwdDot > 0.05f)
                     {
                         float targetYaw   = Mathf.Atan2(rightDot, fwdDot) * Mathf.Rad2Deg;
-                        float targetPitch = -Mathf.Atan2(upDot, Mathf.Sqrt(fwdDot * fwdDot + rightDot * rightDot)) * Mathf.Rad2Deg + 8.2f;
+                        float targetPitch = -Mathf.Atan2(upDot, Mathf.Sqrt(fwdDot * fwdDot + rightDot * rightDot)) * Mathf.Rad2Deg;
                         wantEyeYaw   = Mathf.Clamp(targetYaw, -22f, 22f) + saccadeYaw * 0.30f;
-                        wantEyePitch = Mathf.Clamp(targetPitch, -6.5f, 10.5f) + saccadePitch * 0.30f;
+                        wantEyePitch = Mathf.Clamp(targetPitch, -6.5f, 12f) + saccadePitch * 0.30f;
                     }
                 }
             }
@@ -378,7 +359,8 @@ namespace ThatNight.ChapterOne
             if (rEye) rEye.localRotation = eyeLocalDelta * rEyeRest;
 
             // 5. Expressive 5-Bone Eyebrows (grief/terror inner-brow oblique raise & pinch!)
-            float browRaise = smoothedSmile * 0.0018f + speechBrowPulse * 0.0034f + smoothedTerror * 0.0016f;
+            browStress = Mathf.Lerp(browStress, speechBrowPulse, expExpr);
+            float browRaise = smoothedSmile * 0.0018f + browStress * 0.0034f + smoothedTerror * 0.0016f;
             float innerLift = browRaise + smoothedWorry * 0.0044f - smoothedReverence * 0.0010f;
             float outerLift = browRaise - smoothedWorry * 0.0020f - smoothedReverence * 0.0010f;
             float browPinch = smoothedWorry * 0.0028f + smoothedTerror * 0.0012f;
@@ -417,109 +399,11 @@ namespace ThatNight.ChapterOne
             if (uLipR)   uLipR.localPosition   = uLipRRest   + new Vector3(-upperLift * 0.72f, lipFwd * 0.72f, 0f);
 
             float botDrop = smoothedJaw * 0.0068f;
-            if (bLipMid) bLipMid.localPosition = bLipMidRest + new Vector3(botDrop, lipFwd - smoothedJaw * 0.0015f, 0f);
+            // Lower lip bones are children of MJaw, whose axes differ from the head.
+            Quaternion toJaw = jaw ? Quaternion.Inverse(jawRest) : Quaternion.identity;
+            if (bLipMid) bLipMid.localPosition = bLipMidRest + toJaw * new Vector3(botDrop, lipFwd - smoothedJaw * 0.0015f, 0f);
             if (bLipL)   bLipL.localPosition   = bLipLRest   + new Vector3(botDrop * 0.74f, lipFwd * 0.62f, 0f);
             if (bLipR)   bLipR.localPosition   = bLipRRest   + new Vector3(botDrop * 0.74f, lipFwd * 0.62f, 0f);
-        }
-
-        static void EvaluateSpeechViseme(string text, float elapsed, out float jawOpen, out float spread, out float pucker, out float browPulse)
-        {
-            const float charsPerSec = 13.8f;
-            float fIdx = elapsed * charsPerSec;
-            int idx = Mathf.FloorToInt(fIdx);
-            if (idx >= text.Length)
-            {
-                jawOpen = spread = pucker = browPulse = 0f;
-                return;
-            }
-            float frac = fIdx - idx;
-            float env = Mathf.Sin(Mathf.Clamp01(frac) * Mathf.PI);
-            char raw = text[idx];
-            char c = char.ToLowerInvariant(raw);
-
-            jawOpen = 0f;
-            spread = 0f;
-            pucker = 0f;
-            browPulse = 0.25f + 0.35f * Mathf.Abs(Mathf.Sin(elapsed * 2.6f));
-
-            // Khmer Unicode range (\u1780..\u17FF)
-            if (raw >= '\u1780' && raw <= '\u17FF')
-            {
-                if (raw == '\u17D4' || raw == '\u17D5') // ។ ៕ Khmer full stops
-                {
-                    jawOpen = 0.02f;
-                }
-                else if (raw == '\u1798' || raw == '\u1794' || raw == '\u1796' || raw == '\u1797') // ម ប ព ភ bilabials
-                {
-                    jawOpen = 0.04f;
-                }
-                else if (raw == '\u17B6' || raw == '\u17C4' || raw == '\u17C5') // ា ោ ៅ wide vowels
-                {
-                    jawOpen = 0.86f * (0.45f + 0.55f * env);
-                    pucker = raw == '\u17C4' ? 0.65f * env : 0.15f;
-                }
-                else if (raw >= '\u17B7' && raw <= '\u17BA') // ិ ី ឹ ឺ front vowels
-                {
-                    jawOpen = 0.48f * env;
-                    spread = 0.68f * env;
-                }
-                else if (raw >= '\u17BB' && raw <= '\u17BD') // ុ ូ ួ rounded vowels
-                {
-                    jawOpen = 0.62f * env;
-                    pucker = 0.78f * env;
-                }
-                else
-                {
-                    jawOpen = 0.44f * env;
-                    spread = 0.22f * env;
-                }
-                return;
-            }
-
-            switch (c)
-            {
-                case 'a':
-                    jawOpen = 0.88f * (0.45f + 0.55f * env);
-                    spread = 0.25f;
-                    break;
-                case 'e':
-                case 'i':
-                case 'y':
-                    jawOpen = 0.52f * (0.45f + 0.55f * env);
-                    spread = 0.68f * env;
-                    break;
-                case 'o':
-                case 'u':
-                case 'w':
-                    jawOpen = 0.66f * (0.45f + 0.55f * env);
-                    pucker = 0.78f * env;
-                    break;
-                case 'm':
-                case 'b':
-                case 'p':
-                    jawOpen = 0.04f;
-                    break;
-                case 'f':
-                case 'v':
-                    jawOpen = 0.18f * env;
-                    spread = 0.20f;
-                    break;
-                case ' ':
-                case ',':
-                case '.':
-                case '!':
-                case '?':
-                case '—':
-                case '-':
-                case '"':
-                    jawOpen = 0.02f;
-                    browPulse = c == '!' || c == '?' ? 0.85f : 0.12f;
-                    break;
-                default:
-                    jawOpen = 0.34f * env;
-                    spread = 0.16f * env;
-                    break;
-            }
         }
     }
 }

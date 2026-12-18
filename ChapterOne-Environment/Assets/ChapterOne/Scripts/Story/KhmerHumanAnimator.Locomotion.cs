@@ -67,9 +67,11 @@ namespace ThatNight.ChapterOne
             // Lock gait phase directly to actual ground speed (graceful Khmer stride ~1.36-1.50m)
             float effSpeed = smoothedSpeed > 0.05f ? smoothedSpeed : 0f;
             float strideLen = dignifiedGait ? (isMale ? 1.50f : 1.44f) : (isMale ? 1.44f : 1.32f);
-            float strideBlend = Mathf.Clamp01(effSpeed / 0.45f);
+            float strideBlend = Mathf.SmoothStep(0f, 1f, effSpeed / 0.55f);
+            // Shorter steps on a slow approach keep the cadence alive without a full stride.
+            strideLen *= Mathf.Lerp(0.62f, 1f, Mathf.InverseLerp(0.18f, 1.12f, effSpeed));
 
-            if (effSpeed > 0.03f)
+            if (effSpeed > 0.03f || lastGroundDistance > 0f)
             {
                 // Root translation owns the stride. A timer or smoothed velocity keeps the
                 // legs cycling after the actor stops and makes feet slide on variable paths.
@@ -187,7 +189,7 @@ namespace ThatNight.ChapterOne
                 // Neutralizes the +5 deg forward & inward bias of lUpperRest AND uses neutral Quaternion.identity
                 // for Forearms (eliminating the 28-deg inward-belly tuck of lForeRest!) so arms swing cleanly
                 // forward & backward beside the hips in exact 180-deg opposition to the legs!
-                float armAmp = (dignifiedGait ? (isMale ? 28.0f : 24.0f) : (isMale ? 34.0f : 29.0f)) * amp;
+                float armAmp = (dignifiedGait ? (isMale ? 17f : 14f) : (isMale ? 23f : 20f)) * amp;
                 float lArmPitch = 5.0f - legSwingNorm * armAmp; // negative = forward, positive = backward behind hip!
                 float rArmPitch = 5.0f + legSwingNorm * armAmp;
                 float lFwdAmt = Mathf.Clamp01(legSwingNorm); // 1 when LEFT arm swings forward

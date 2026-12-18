@@ -1,0 +1,283 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using V=UnityEngine.Vector3;
+using Actor=ThatNight.ChapterTwo.ChapterTwoHumanAnimator;
+using Mode=ThatNight.ChapterTwo.Ch2AnimMode;
+using Mood=ThatNight.ChapterTwo.Ch2Emotion;
+
+namespace ThatNight.ChapterTwo
+{
+    [DefaultExecutionOrder(80)]
+    public sealed partial class RootsDirector : MonoBehaviour
+    {
+        public ChapterTwoNarrative story;
+        public Camera view;
+        public ChapterTwoCameraGrade grade;
+        public ChapterTwoFirstPersonController player;
+        public Light sun;
+        public Transform office,road,yard,screen,files,frame,bag,coffeeMug;
+        public TextMesh report;
+        public Transform festoons,fan,sedan;
+        public Material paper,velvet;
+        public static V CanalPoint(float z)=>new V(4.4f*Mathf.Sin(z*.043f)+1.67f*Mathf.Sin(z*.079f),0,z);
+        public Transform diary,jewel,cover,glade,worldTree;
+        public Transform[] leaves;
+        public Material hairMaterial;
+
+        [Serializable] class Bundle { public Line[] lines; }
+        [Serializable] class Line { public string speaker,id,english; }
+        readonly Dictionary<string,Line> lines=new();
+        readonly ChapterTwoDiaryUI diaryUI=new();
+        ChapterTwoCastManager cast;
+        ChapterTwoCameraRig cam;
+        ChapterTwoAudioRig sound;
+        Actor man;
+        AudioSource effects,steps,scareSrc;
+        Material sky;
+        bool review,skip,skipLine,playing,ending;
+        float fade=1,elapsed,scareFlash,spaceHold;
+        V Y(float x,float y,float z)=>glade.position+new V(x,y,z);
+        static float Ease(float t)=>Mathf.SmoothStep(0,1,t);
+        static void Show(Transform t,bool active){ if(t) t.gameObject.SetActive(active); }
+        static V Head(Actor a)=>a.HeadBone.position+V.up*.065f;
+        static void Place(Actor a,V p,float yaw,Mode mode,Mood mood=Mood.Neutral)
+        {
+            a.transform.SetPositionAndRotation(p,Quaternion.Euler(0,yaw,0));
+            a.mode=mode;a.emotion=mood;a.lookTarget=null;a.lookWorldPos=null;
+            a.SnapPoseImmediate();
+        }
+        void Look(V from,V at,float mm=32,float tilt=0,float vibration=0)
+        {
+            if(!playing && !inCar && !review && Cursor.lockState==CursorLockMode.Locked)
+            {
+                var dir=at-from;
+                if(dir.sqrMagnitude>.001f)
+                    at=from+Quaternion.LookRotation(dir)*Quaternion.Euler(glance.y,glance.x,0)*V.forward*dir.magnitude;
+            }
+            cam.SetLensTrack(mm,from,at,mm>45?.68f:3,.23f);
+            cam.SetPose(from,at,Time.time,.003f,.09f,tilt,vibration);
+        }
+        void SetDay(float day)
+        {
+            sky.SetFloat("_Day",day);
+            sun.intensity=Mathf.Lerp(.22f,1.03f,day);
+            sun.color=Color.Lerp(new Color(.36f,.52f,.72f),new Color(1,.84f,.68f),day);
+            RenderSettings.ambientSkyColor=Color.Lerp(new Color(.05f,.075f,.115f),new Color(.66f,.73f,.84f),day);
+            RenderSettings.ambientEquatorColor=Color.Lerp(new Color(.03f,.045f,.068f),new Color(.52f,.47f,.42f),day);
+            RenderSettings.ambientGroundColor=Color.Lerp(new Color(.016f,.02f,.028f),new Color(.34f,.29f,.25f),day);
+            RenderSettings.fogColor=Color.Lerp(new Color(.028f,.046f,.074f),new Color(.8f,.73f,.61f),day);
+        }
+        IEnumerator Start()
+        {
+            review=Array.IndexOf(Environment.GetCommandLineArgs(),"-chapter2Review")>=0;
+            Cursor.visible=false;
+            RenderSettings.skybox=sky=new Material(RenderSettings.skybox);
+            grade.gradeMaterial=new Material(grade.gradeMaterial);
+            RenderSettings.fog=true; RenderSettings.fogMode=FogMode.ExponentialSquared;
+            RenderSettings.fogDensity=.006f;
+            var data=Resources.Load<TextAsset>("ChapterTwo/Audio/Voices/khmer_dialogue_ch2");
+            foreach(var line in JsonUtility.FromJson<Bundle>("{\"lines\":"+data.text.Trim()+"}").lines)
+                lines[line.id]=line;
+            sound=new ChapterTwoAudioRig(transform);
+            effects=gameObject.AddComponent<AudioSource>();
+            steps=gameObject.AddComponent<AudioSource>();
+            steps.playOnAwake=false;steps.volume=.54f;
+            scareSrc=gameObject.AddComponent<AudioSource>();
+            scareSrc.spatialBlend=0f;
+            cam=new ChapterTwoCameraRig(view,grade);
+            if(review)
+            {
+                cam.CaptureOutputDir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../..","Captures","MissingCousin"));
+                foreach(string id in lines.Keys)
+                    if(string.IsNullOrWhiteSpace(story.GetKhmerText(id))||string.IsNullOrWhiteSpace(lines[id].english)) Debug.LogError("Missing dialogue "+id);
+                Debug.Log("ROOTS dialogue checked "+lines.Count);
+            }
+            cast=new ChapterTwoCastManager(null,null);
+            man=cast.Protagonist;
+            PrepareFootfalls();PrepareDoors();
+            PrepareNeighbour();BuildHands();
+            yield return MissingCousin();
+            yield return Explore();
+            yield return TakeNecklace();
+            yield return Attack();
+            ending=true;elapsed=0;
+            Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
+            if(review)
+            {
+                Debug.Log("ROOTS finished • Longvek");
+                yield return new WaitForSeconds(.5f);
+                Application.Quit();
+            }
+        }
+        Vector2 glance;
+        void Update()
+        {
+            elapsed+=Time.deltaTime;
+            if(!playing&&!officeWalk&&!inCar&&!review&&!ending && Cursor.lockState==CursorLockMode.Locked)
+            {
+                glance.x=Mathf.Clamp(glance.x+Input.GetAxisRaw("Mouse X")*1.1f,-8,8);
+                glance.y=Mathf.Clamp(glance.y-Input.GetAxisRaw("Mouse Y")*1.1f,-5,5);
+            }
+            else glance=Vector2.zero;
+            TickMenu();
+            if(!atVillage && fan)fan.Rotate(V.up,116*Time.deltaTime);
+            if(scareFlash>0f)scareFlash=Mathf.MoveTowards(scareFlash,0f,Time.deltaTime*2.8f);
+            sound?.Tick(Time.deltaTime);
+            TickFootfalls();
+            if(panel==Panel.None&&!ending)
+            {
+                if(story&&story.IsPlaying&&Input.GetKeyDown(KeyCode.Space))
+                {
+                    if(playing){story.ClearCinematicSubtitle();lineEnd=0f;}
+                    else skipLine=true;
+                }
+                if(!playing&&!atVillage&&!inCar&&Input.GetKey(KeyCode.Space))
+                {
+                    spaceHold+=Time.deltaTime;
+                    if(spaceHold>=1.65f){skip=true;spaceHold=0f;}
+                }
+                else spaceHold=0f;
+            }
+            else spaceHold=0f;
+            if(ending&&Input.GetKeyDown(KeyCode.Return))
+                SceneManager.LoadScene(gameObject.scene.name);
+            if(ending&&Input.GetKeyDown(KeyCode.Escape))Application.Quit();
+        }
+        void OnDestroy()
+        {
+            ReleaseHands();diaryUI.Dispose();
+            if(printTexture)Destroy(printTexture);
+            if(printPaper)Destroy(printPaper);
+            DisposeSound();
+            sound?.Dispose();cast?.Dispose();
+            if(grade&&grade.gradeMaterial&&sky)Destroy(grade.gradeMaterial);
+            if(sky)Destroy(sky);
+        }
+        bool atVillage;
+        IEnumerator Shot(string name,float seconds,Action<float> move,string voice=null,float still=.5f)
+        {
+            if(skip&&!atVillage)yield break;
+            skipLine=false;
+            cam.ForceSnapNextFrame();
+            Line pendingLine=null;
+            ChapterTwoSpeaker pendingRole=default;
+            string pendingWho=null;
+            float voiceLead=0f;
+            if(voice!=null&&lines.TryGetValue(voice,out var l))
+            {
+                pendingLine=l;
+                pendingRole=(ChapterTwoSpeaker)Enum.Parse(typeof(ChapterTwoSpeaker),l.speaker);
+                pendingWho=pendingRole switch{
+                    ChapterTwoSpeaker.Coworker1=>"Dara", ChapterTwoSpeaker.Coworker2=>"Srey Mom",
+                    ChapterTwoSpeaker.TeamLeader=>"Team leader", ChapterTwoSpeaker.Protagonist=>"Opharn",
+                    ChapterTwoSpeaker.Ghost=>"Whisper", ChapterTwoSpeaker.Vendor=>"Fruit seller", ChapterTwoSpeaker.Neighbour=>"Neighbour", _=>"Aunt"};
+                voiceLead=review ? 0f : 0.18f;
+                float voiceSpan=Mathf.Max(story.GetVoiceDuration(l.id)+.38f,story.GetReadableDuration(l.english,l.id)+.18f);
+                seconds=Mathf.Max(seconds,voiceLead+voiceSpan);
+            }
+            if(review)seconds=Mathf.Max(.56f,seconds*.23f);
+            bool taken=false,spoke=false;
+            for(float t=0;t<1;t+=Time.deltaTime/seconds)
+            {
+                if((skip&&!atVillage)||(voice!=null&&skipLine))break;
+                if(pendingLine!=null&&!spoke&&t*seconds>=voiceLead)
+                {
+                    spoke=true;
+                    story.SetCinematicSubtitle(pendingRole,pendingWho,pendingLine.english,pendingLine.id);
+                }
+                move(t);
+                if(review&&!taken&&t>=still)
+                {
+                    taken=true;yield return new WaitForEndOfFrame();
+                    cam.CaptureFrameNow(name,true);
+                }
+                yield return null;
+            }
+            skipLine=false;
+            move(1);
+            if(voice!=null)story.ClearCinematicSubtitle();
+        }
+        void Fx(string clip,float vol=.44f)
+        {
+            var c=Resources.Load<AudioClip>("Audio/Cinematic/"+clip);
+            if(!c) c=Resources.Load<AudioClip>("ChapterOne/Audio/"+clip);
+            if(c)effects.PlayOneShot(c,vol);
+        }
+        void ScarePulse(string clipName,float vol=.62f,float flash=.22f)
+        {
+            var c=Resources.Load<AudioClip>("Audio/Cinematic/"+clipName);
+            if(!c) c=Resources.Load<AudioClip>("ChapterOne/Audio/"+clipName);
+            if(c&&scareSrc)scareSrc.PlayOneShot(c,vol);
+            scareFlash=Mathf.Max(scareFlash,flash);
+        }
+        GUIStyle label;
+        void Text(string value,float y,int size,Color color)
+        {
+            label??=new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
+            label.fontSize=Mathf.RoundToInt(size*Mathf.Clamp(Screen.height/850f,.76f,2));
+            var r=new Rect(0,Screen.height*y,Screen.width,label.fontSize*1.64f);
+            label.normal.textColor=Color.black;GUI.Label(r,value,label);
+            r.y-=1;label.normal.textColor=color;GUI.Label(r,value,label);
+        }
+        void OnGUI()
+        {
+            GUI.depth=50;
+            float w=Screen.width,h=Screen.height;
+            if(!playing)
+            {
+                GUI.DrawTexture(new Rect(0,0,w,h*.071f),Texture2D.blackTexture);
+                GUI.DrawTexture(new Rect(0,h*.929f,w,h*.071f),Texture2D.blackTexture);
+            }
+            if(scareFlash>0.01f)
+            {
+                GUI.color=new Color(.18f,.02f,.02f,scareFlash);
+                GUI.DrawTexture(new Rect(0,0,w,h),Texture2D.whiteTexture);
+                GUI.color=Color.white;
+            }
+            if(fade>0)
+            {
+                GUI.color=new Color(0,0,0,fade);GUI.DrawTexture(new Rect(0,0,w,h),Texture2D.blackTexture);GUI.color=Color.white;
+            }
+            Color gold=new Color(1,.85f,.56f);
+            if(!playing&&atVillage&&health<1&&!ending&&fade<.9f)DrawVitals();
+            if(ending)
+            {
+                GUI.color=new Color(1,1,1,Ease(elapsed/2));
+                Text("T H A T    N I G H T",.29f,44,new Color(.81f,.19f,.14f));
+                Text("C H A P T E R    3",.45f,19,gold);
+                Text("LONGVEK  –  THE PAST",.516f,34,Color.white);
+                if(elapsed>3)Text("ENTER   Replay chapter       /       ESC   Quit",.85f,15,Color.gray);
+                GUI.color=Color.white;
+            }
+            else if(panel!=Panel.None)DrawPanel();
+            else if(diaryUI.IsOpen)
+            {
+                diaryUI.DrawGUI();
+            }
+            else if(playing)
+            {
+                DrawInvestigation(gold);
+            }
+            else if(!atVillage || inCar)
+            {
+                if(coffeePrompt || (typing && !Input.GetMouseButton(0)))
+                {
+                    var icon=Input.GetMouseButton(0)?grabIcon:openIcon;
+                    if(icon)
+                    {
+                        float size=Mathf.Clamp(h*.047f,28,58);
+                        GUI.DrawTexture(new Rect((w-size)/2,(h-size)/2,size,size),icon);
+                    }
+                }
+                if(!string.IsNullOrEmpty(taskHint)) Text(taskHint,.937f,17,gold);
+                else if(elapsed<7) Text("CHAPTER  II      /      THE MISSING COUSIN",.937f,17,gold);
+                if(!inCar && !atVillage && (elapsed<7 || officeWalk || typing))
+                Text("HOLD SPACE   Skip opening",.019f,14,Color.white);
+            }
+        }
+    }
+}

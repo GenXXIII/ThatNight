@@ -1,0 +1,197 @@
+[
+  {
+    "id": "CH2_S07_Protag_01",
+    "duration_sec": 3.133,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "CH2_New_08",
+    "duration_sec": 1.395,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "CH2_New_09A",
+    "duration_sec": 1.517,
+    "speaker": "Ghost"
+  },
+  {
+    "id": "CH2_New_09B",
+    "duration_sec": 3.74,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "CH2_New_10A",
+    "duration_sec": 1.382,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "CH2_New_10B",
+    "duration_sec": 3.433,
+    "speaker": "Ghost"
+  },
+  {
+    "id": "CH2_New_11",
+    "duration_sec": 3.87,
+    "speaker": "Ghost"
+  },
+  {
+    "id": "Clue_Tent",
+    "duration_sec": 5.911,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "Clue_Case",
+    "duration_sec": 5.602,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "Clue_Roots",
+    "duration_sec": 3.934,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "Clue_Mirror",
+    "duration_sec": 3.973,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "Clue_Wait",
+    "duration_sec": 2.57,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Desk",
+    "duration_sec": 3.875,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Bench",
+    "duration_sec": 2.143,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Chair",
+    "duration_sec": 1.835,
+    "speaker": "Coworker1"
+  },
+  {
+    "id": "MC_Where",
+    "duration_sec": 2.747,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Bend",
+    "duration_sec": 2.645,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Home",
+    "duration_sec": 2.72,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Name",
+    "duration_sec": 1.845,
+    "speaker": "Coworker1"
+  },
+  {
+    "id": "MC_Family",
+    "duration_sec": 4.729,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Photo",
+    "duration_sec": 2.759,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_CallAnswer",
+    "duration_sec": 1.552,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_CallHome",
+    "duration_sec": 3.034,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_CallRice",
+    "duration_sec": 3.774,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_CallCold",
+    "duration_sec": 3.753,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_CallAlone",
+    "duration_sec": 2.649,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_CallKnock",
+    "duration_sec": 3.952,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_CallTwice",
+    "duration_sec": 3.332,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_CallThree",
+    "duration_sec": 6.801,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_CallStay",
+    "duration_sec": 3.023,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Mgr1",
+    "duration_sec": 5.554,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Mgr2",
+    "duration_sec": 4.285,
+    "speaker": "TeamLeader"
+  },
+  {
+    "id": "MC_Mgr3",
+    "duration_sec": 5.947,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Mgr4",
+    "duration_sec": 4.079,
+    "speaker": "TeamLeader"
+  },
+  {
+    "id": "MC_Porch1",
+    "duration_sec": 4.431,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_Porch2",
+    "duration_sec": 3.88,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Porch3",
+    "duration_sec": 6.297,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_Porch4",
+    "duration_sec": 3.759,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_Porch5",
+    "duration_sec": 4.182,
+    "speaker": "Protagonist"
+  }
+]

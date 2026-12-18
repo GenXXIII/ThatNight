@@ -9,7 +9,6 @@ namespace ThatNight.ChapterOne
     public sealed partial class KhmerHumanAnimator
     {
         float smoothedAudioPulse;
-        float listenerNodWeight;
 
         /// <summary>
         /// Automatic live-speech human hand, wrist, finger, and torso gesture overlay + active listener head nods:
@@ -55,27 +54,14 @@ namespace ThatNight.ChapterOne
                               || holdLeftHandWorldPos.HasValue || holdRightHandWorldPos.HasValue;
 
             float voiceAmp = (speakingNow && narr != null && narr.IsVoiceAudioPlaying)
-                ? Mathf.Clamp01(narr.CurrentVoiceAmplitude * 3.8f)
+                ? Mathf.Clamp01(narr.CurrentVoiceAmplitude * 0.65f + narr.Performance.Accent)
                 : (speakingNow ? (0.45f + 0.35f * Mathf.Abs(Mathf.Sin(t * 5.2f + phaseOffset))) : 0f);
             float voiceBright = (speakingNow && narr != null && narr.IsVoiceAudioPlaying)
                 ? narr.CurrentVoiceBrightness
                 : 0.45f;
 
             smoothedAudioPulse = Mathf.Lerp(smoothedAudioPulse, voiceAmp, 1f - Mathf.Exp(-14f * dt));
-            float talkW = GetSpeechGestureWeight();
-
-            // 1. Active Listener Empathetic Nods when someone else is speaking in the scene
-            bool someoneElseSpeaking = !speakingNow && narr != null && narr.IsDialogueActive
-                                    && emotion != KhmerEmotion.Entranced
-                                    && (lookTarget != null || lookWorldPos.HasValue);
-            listenerNodWeight = Mathf.Lerp(listenerNodWeight, someoneElseSpeaking ? 1f : 0f, 1f - Mathf.Exp(-4f * dt));
-            if (listenerNodWeight > 0.03f && head && neck)
-            {
-                float nodWave = Mathf.Sin(t * 2.35f + phaseOffset * 2.7f) * Mathf.Max(0f, Mathf.Sin(t * 0.62f + phaseOffset));
-                float nodDeg = nodWave * 3.2f * listenerNodWeight;
-                Quaternion headNod = Quaternion.AngleAxis(nodDeg, transform.right);
-                head.rotation = headNod * head.rotation;
-            }
+            float talkW = speechGestureWeight;
 
             if (talkW < 0.03f || handsOccupied)
                 return;
@@ -552,7 +538,7 @@ namespace ThatNight.ChapterOne
         {
             float breath = Mathf.Sin(t * 1.45f * personalCadence);
             float sway = Mathf.Sin(t * 0.55f + phaseOffset) * 0.011f;
-            float speak = GetSpeechGestureWeight();
+            float speak = speechGestureWeight;
             float nod = Mathf.Sin(t * 1.65f + phaseOffset) * Mathf.Lerp(2.4f, 1.2f, speak);
 
             BlendPelvis(new Vector3(sway, breath * 0.003f, 0f), 1.2f, sway * 90f, -sway * 40f, damp);

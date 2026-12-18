@@ -58,23 +58,23 @@ namespace ThatNight.ChapterOne.Cinematic
             bool horrorFlashback = false)
         {
             int activeIdx = -1;
-            // Keep each recorded performance audible until its next cue, including
-            // the last line before the shot clears the subtitle and audio source.
-            // Fast review captures intentionally keep their abbreviated timing.
-            if (Narrative != null && DurationScale >= 0.5f && cues != null)
+            DialogueTiming timing = null;
+            if (Narrative != null && DurationScale >= 0.5f && cues != null && cues.Length > 0)
             {
+                timing = new DialogueTiming(cues.Length, cues[0].StartU);
                 for (int i = 0; i < cues.Length; i++)
                 {
                     float endU = i + 1 < cues.Length ? cues[i + 1].StartU : 1f;
-                    float span = endU - cues[i].StartU;
-                    float voiceSeconds = Narrative.GetVoiceDuration(cues[i].VoiceId);
-                    float readableSeconds = Narrative.GetSubtitleReadingDuration(cues[i].Text, cues[i].VoiceId);
-                    if (span > 0f)
-                        duration = Mathf.Max(duration, Mathf.Max(voiceSeconds + 0.3f, readableSeconds) / (span * DurationScale));
+                    string id = cues[i].VoiceId ?? Narrative.GetVoiceIdForText(cues[i].Text);
+                    float voice = Narrative.GetVoiceDuration(id);
+                    float read = Narrative.GetSubtitleReadingDuration(cues[i].Text, id);
+                    timing.Schedule(i, endU, duration, Mathf.Max(voice + 0.32f, read) / DurationScale);
                 }
+                duration = timing.Duration;
             }
             yield return RunShot(shotId, duration, (u, dt) =>
             {
+                if (timing != null) u = timing.ShotTime(u);
                 if (cues != null && cues.Length > 0)
                 {
                     int best = -1;

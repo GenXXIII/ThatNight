@@ -61,8 +61,9 @@ namespace ThatNight.ChapterOne
         public bool IsDialogueActive => IsPlaying;
         public float CurrentSubtitleAlpha => lineAlpha;
         public bool IsVoiceAudioPlaying => voice != null && voice.isPlaying;
-        public float CurrentVoiceAmplitude { get; private set; }
-        public float CurrentVoiceBrightness { get; private set; }
+        internal readonly DialoguePerformance Performance = new();
+        public float CurrentVoiceAmplitude => Performance.Amplitude;
+        public float CurrentVoiceBrightness => Performance.Brightness;
 
         Coroutine activeSequence;
         float lineAlpha; // For fade in/out of subtitles
@@ -70,7 +71,6 @@ namespace ThatNight.ChapterOne
         readonly Dictionary<string, AudioClip> cachedVoiceClips = new();
         readonly Dictionary<string, string> khmerTextByVoiceId = new(StringComparer.OrdinalIgnoreCase);
         bool khmerManifestLoaded;
-        readonly float[] voiceSamples = new float[256];
         AudioSource voice;
         Transform motherSpeaker, groomSpeaker, ghostSpeaker;
         bool advanceLine;
@@ -81,28 +81,8 @@ namespace ThatNight.ChapterOne
 
         void Update()
         {
-            if (voice != null && voice.isPlaying)
-            {
-                voice.GetOutputData(voiceSamples, 0);
-                float sumSq = 0f;
-                int zeroCrossings = 0;
-                for (int i = 0; i < voiceSamples.Length; i++)
-                {
-                    float s = voiceSamples[i];
-                    sumSq += s * s;
-                    if (i > 0 && ((voiceSamples[i - 1] >= 0f && s < 0f) || (voiceSamples[i - 1] < 0f && s >= 0f)))
-                        zeroCrossings++;
-                }
-                CurrentVoiceAmplitude = Mathf.Clamp01(Mathf.Sqrt(sumSq / voiceSamples.Length) * 5.2f);
-                // Normalized zero-crossing rate [0..1]: low = open resonant Khmer vowel (jaw wide), high = sibilant/dental consonant (lip spread)
-                CurrentVoiceBrightness = Mathf.Clamp01(zeroCrossings / (voiceSamples.Length * 0.28f));
-            }
-            else
-            {
-                CurrentVoiceAmplitude = 0f;
-                CurrentVoiceBrightness = 0f;
-            }
-
+            if (IsPlaying) Performance.Tick(voice, Time.deltaTime);
+            else Performance.Silence();
             if (IsPlaying)
             {
                 // Clicking Space does NOT skip: only holding Space skips the sequence!
@@ -267,8 +247,7 @@ namespace ThatNight.ChapterOne
         public void ClearCinematicSubtitle()
         {
             if (voice && voice.isPlaying) voice.Stop();
-            CurrentVoiceAmplitude = 0f;
-            CurrentVoiceBrightness = 0f;
+            Performance.Silence();
             IsPlaying = false;
             CurrentLine = default;
             lineAlpha = 0f;
@@ -299,6 +278,7 @@ namespace ThatNight.ChapterOne
                 voice.rolloffMode = AudioRolloffMode.Linear;
             }
             voice.Stop();
+            Performance.Begin(resolvedClip, GetKhmerLineText(line.voiceId) ?? line.text);
             if (!resolvedClip) return;
 
             if (force2D)

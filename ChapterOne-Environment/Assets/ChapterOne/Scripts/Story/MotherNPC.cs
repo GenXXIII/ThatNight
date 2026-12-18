@@ -88,7 +88,7 @@ namespace ThatNight.ChapterOne
         bool bonesCached;
         bool poseInitialized;
         Vector3 curPelvisOff;
-        float walkCycle;
+        float walkCycle, gestureWeight;
 
         public bool IsWalking => poseState == MotherPoseState.Walking;
         public bool IsDancingRomvong { get; set; }
@@ -228,29 +228,30 @@ namespace ThatNight.ChapterOne
             }
 
             poseState = MotherPoseState.Walking;
+            float velocity = 0f;
+            speed = Mathf.Max(0.1f, speed);
 
             for (int i = 0; i < waypoints.Length; i++)
             {
                 Vector3 wp = waypoints[i];
-                float safety = 0f;
-                while (safety < 12f)
+                while (true)
                 {
                     float dt = Time.deltaTime;
-                    safety += dt;
 
                     Vector3 toWp = wp - transform.position;
                     toWp.y = 0f;
                     float dist = toWp.magnitude;
-                    if (dist <= 0.12f) break;
+                    if (dist <= 0.005f) { transform.position = wp; break; }
 
                     Vector3 dir = toWp / dist;
                     Quaternion targetRot = Quaternion.LookRotation(dir);
                     transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, 1f - Mathf.Exp(-7.5f * dt));
 
-                    float step = Mathf.Min(dist, speed * dt);
-                    Vector3 nextPos = transform.position + dir * step;
-                    nextPos.y = wp.y;
-                    transform.position = nextPos;
+                    float alignment = Mathf.Clamp01(Vector3.Dot(transform.forward, dir));
+                    float approach = i == waypoints.Length - 1 ? Mathf.Sqrt(4.2f * dist) : speed;
+                    velocity = Mathf.MoveTowards(velocity, Mathf.Min(speed, approach) * alignment, 2.6f * dt);
+                    float step = Mathf.Min(dist, velocity * dt);
+                    transform.position = Vector3.Lerp(transform.position, wp, step / dist);
                     walkCycle += (step / 1.30f) * Mathf.PI * 2f;
                     yield return null;
                 }
@@ -284,8 +285,7 @@ namespace ThatNight.ChapterOne
             if (!playerCam) { var cam = Camera.main; if (cam) playerCam = cam.transform; }
 
             // Warm head tracking toward daughter when stationary
-            if (poseState != MotherPoseState.Walking && head && playerCam)
-                lookPose.UpdatePose(transform, head, playerCam);
+            if (head) lookPose.UpdatePose(transform, head, poseState == MotherPoseState.Walking ? null : playerCam);
 
             // Living 22-bone facial animation: natural downward blinks, eye tracking, warm smile, & dialogue lip-sync!
             Vector3? lookPos = (poseState != MotherPoseState.Walking && playerCam) ? (Vector3?)playerCam.position : null;
@@ -398,12 +398,12 @@ namespace ThatNight.ChapterOne
                     // Warm, expressive living standing posture: automatically gestures affectionately with hands
                     // when Mother is speaking to Bride (e.g. dressing table heart-to-heart!), and listens tenderly when quiet!
                     var narr = ChapterOneNarrative.Instance;
-                    bool isTalking = Application.isPlaying && narr != null && narr.IsPlaying &&
-                                     narr.CurrentLine.speaker == DialogueSpeaker.Mother &&
-                                     !string.IsNullOrEmpty(narr.CurrentLine.text);
+                    bool isTalking = Application.isPlaying && narr && narr.IsCurrentSpeaker(DialogueSpeaker.Mother);
+                    float effort = isTalking ? Mathf.Clamp01(narr.CurrentVoiceAmplitude * 1.5f) : 0f;
+                    gestureWeight = Mathf.Lerp(gestureWeight, effort, 1f - Mathf.Exp(-5f * dt));
                     float gest = Application.isPlaying ? Mathf.Sin(Time.time * 2.35f) : 0f;
                     float gest2 = Application.isPlaying ? Mathf.Cos(Time.time * 1.65f) : 0f;
-                    float talkW = isTalking ? 1f : 0f;
+                    float talkW = gestureWeight;
 
                     BlendPelvis(new Vector3(gest2 * 0.012f * talkW, breath * 0.003f, 0f), talkW * 2.5f, gest2 * 3.5f * talkW, 0f, damp);
                     BlendBone(spine, spineRest, 1.5f + breath * 0.6f + talkW * 2.2f, gest2 * 2.8f * talkW, 0f, damp);
@@ -411,7 +411,7 @@ namespace ThatNight.ChapterOne
                     BlendBone(spine2, spine2Rest, 1.5f + breath * 0.5f, 0f, 0f, damp);
                     BlendBone(neck, neckRest, talkW * (1.8f + gest * 2.2f), gest2 * 3.5f * talkW, 0f, damp);
 
-                    if (isTalking)
+                    if (talkW > 0.14f)
                     {
                         // Gentle motherly open-palm expressive speaking gestures near waist/chest!
                         BlendArm(lUpperArm, -20f + gest * 7f,  12f, -6f, damp);

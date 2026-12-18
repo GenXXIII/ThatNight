@@ -283,7 +283,9 @@ namespace ThatNight.ChapterOne
             // Two instant passes so multi-bone chains + 2-bone analytical Arm/Leg IK & Face settle to 100% accuracy!
             for (int pass = 0; pass < 2; pass++)
             {
+                RestoreBasePose();
                 EvaluateActiveMode(t, 0.016f, 1f);
+                SaveBasePose();
                 ApplyFlexibleTorsoAndInertia(t, 0.016f, snapImmediate: true);
                 ApplyPropAndHandOverlays(t, 1f);
                 ApplyFootGroundingAndSlopeIK(0.016f, 1f, snapImmediate: true);
@@ -452,6 +454,28 @@ namespace ThatNight.ChapterOne
             return null;
         }
 
+        // Keep the filtered base pose separate from this frame's additive
+        // torso and speech rotations. Feeding them back makes posture depend on FPS.
+        Quaternion baseSpine1, baseSpine2, baseHead;
+        bool hasBasePose;
+
+        void RestoreBasePose()
+        {
+            if (!hasBasePose) return;
+            if (spine1) spine1.localRotation = baseSpine1;
+            if (spine2) spine2.localRotation = baseSpine2;
+            if (head) head.localRotation = baseHead;
+            hasBasePose = false;
+        }
+
+        void SaveBasePose()
+        {
+            if (spine1) baseSpine1 = spine1.localRotation;
+            if (spine2) baseSpine2 = spine2.localRotation;
+            if (head) baseHead = head.localRotation;
+            hasBasePose = true;
+        }
+
         void LateUpdate()
         {
             if (!initialized) CacheBones();
@@ -512,7 +536,10 @@ namespace ThatNight.ChapterOne
             float transitionEase = Mathf.Lerp(6.2f, 14.0f, Mathf.SmoothStep(0f, 1f, modeBlendTimer));
             float damp = 1f - Mathf.Exp(-transitionEase * dt);
 
+            RestoreBasePose();
+            UpdateConversation(dt);
             EvaluateActiveMode(t, dt, damp);
+            SaveBasePose();
             ApplyLiveSpeechHandAndListenerOverlay(t, dt, damp);
             ApplyFlexibleTorsoAndInertia(t, dt, snapImmediate: false);
             ApplyPropAndHandOverlays(t, damp);

@@ -483,16 +483,40 @@ namespace ThatNight.ChapterOne
             return narr != null && narr.IsCurrentSpeaker(dialogueRole, dialogueName);
         }
 
-        float GetSpeechGestureWeight()
+        ListenerResponse response;
+        float listenerPitch;
+        float tableTalk;
+        Vector3? tablePartner;
+        float tableOffset;
+
+        public void JoinTableConversation(Vector3 partner, float offset)
+        {
+            tablePartner = partner;
+            tableOffset = offset;
+        }
+
+        void UpdateConversation(float dt)
         {
             var narr = ChapterOneNarrative.Instance;
-            float target = IsCurrentlySpeaking()
-                ? (narr.IsVoiceAudioPlaying ? Mathf.Clamp01(narr.CurrentVoiceAmplitude * 3.5f) : 0.65f)
-                : 0f;
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            float response = target > speechGestureWeight ? 9f : 3.5f;
-            speechGestureWeight = Mathf.Lerp(speechGestureWeight, target, 1f - Mathf.Exp(-response * dt));
-            return speechGestureWeight;
+            bool speaking = IsCurrentlySpeaking();
+            float target = speaking ? Mathf.Clamp01(narr.CurrentVoiceAmplitude * 1.65f) : 0f;
+            tableTalk = 0f;
+            if (tablePartner.HasValue && mode == KhmerAnimMode.SeatedConverse && emotion == KhmerEmotion.Joyful)
+            {
+                // Partners use the same clock, half a cycle apart, with a short gap between replies.
+                float beat = Mathf.Repeat(Time.time + tableOffset, 8f);
+                lookWorldPos = tablePartner;
+                tableTalk = Mathf.SmoothStep(0f, 1f, beat / 0.36f) *
+                            Mathf.SmoothStep(0f, 1f, (3.55f - beat) / 0.42f);
+                target = tableTalk * 0.56f;
+            }
+            bool attentive = dialogueRole.HasValue && narr && narr.IsPlaying &&
+                narr.CurrentLine.speaker != dialogueRole.Value &&
+                (mode == KhmerAnimMode.SeatedConverse || mode == KhmerAnimMode.StandingConverse ||
+                 mode == KhmerAnimMode.HoldNokiaPhone);
+            listenerPitch = response.Pitch(narr ? narr.Performance : null, attentive, phaseOffset);
+            float rate = target > speechGestureWeight ? 7f : 3.8f;
+            speechGestureWeight = Mathf.Lerp(speechGestureWeight, target, 1f - Mathf.Exp(-rate * dt));
         }
 
         /// <summary>
@@ -501,7 +525,7 @@ namespace ThatNight.ChapterOne
         /// </summary>
         void ApplySeatedConverse(float t, float damp)
         {
-            float speaking = GetSpeechGestureWeight();
+            float speaking = speechGestureWeight;
             float breath = Mathf.Sin(t * 1.60f * personalCadence);
             float g1 = Mathf.Sin(t * 2.45f + phaseOffset);
             float g2 = Mathf.Cos(t * 1.65f + phaseOffset * 1.3f);
@@ -614,7 +638,7 @@ namespace ThatNight.ChapterOne
         /// </summary>
         void ApplyStandingConverse(float t, float damp)
         {
-            float speaking = GetSpeechGestureWeight();
+            float speaking = speechGestureWeight;
             float breath = Mathf.Sin(t * 1.65f * personalCadence);
             float g1 = Mathf.Sin(t * 2.35f + phaseOffset);
             float g2 = Mathf.Cos(t * 1.60f + phaseOffset);
