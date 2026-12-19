@@ -88,7 +88,7 @@ namespace ThatNight.ChapterTwo
 
         public void TriggerImpulse(float posMeters = 0.032f, float rollDeg = 1.8f)
         {
-            impulseAmp = Mathf.Max(impulseAmp, posMeters);
+            impulseAmp = Mathf.Max(impulseAmp*Mathf.Exp(-6.2f*Mathf.Max(0,Time.time-impulseStart)),posMeters);
             impulseRoll = rollDeg;
             impulseStart = Time.time;
         }
@@ -116,7 +116,10 @@ namespace ThatNight.ChapterTwo
                 impRoll = Mathf.Sin(impDt * 22f) * impulseRoll * env;
             }
 
-            Vector3 eye = baseEye + new Vector3(nx * swayAmp, ny * swayAmp * 0.7f, 0f) + vib + impOff;
+            Vector3 axis=lookTarget-baseEye;
+            Quaternion basis=axis.sqrMagnitude>.0001f?Quaternion.LookRotation(axis):Cam.transform.rotation;
+            Vector3 drift=new Vector3(nx*swayAmp,ny*swayAmp*.7f,0);
+            Vector3 eye=baseEye+basis*(drift+vib+impOff);
             Vector3 dir = lookTarget - eye;
             if (dir.sqrMagnitude < 1e-4f) dir = Cam.transform.forward;
             Quaternion rawRot = Quaternion.LookRotation(dir.normalized);
@@ -124,14 +127,16 @@ namespace ThatNight.ChapterTwo
             float frameDt = prevTime >= 0f ? Mathf.Clamp(time - prevTime, 0.001f, 0.05f) : 0.016f;
             prevTime = time;
             Quaternion rot;
-            if (snapNext || Quaternion.Angle(prevRot, rawRot) > 26f)
+            if (snapNext)
             {
                 snapNext = false;
                 rot = rawRot;
             }
             else
             {
-                rot = Quaternion.Slerp(prevRot, rawRot, 1f - Mathf.Exp(-14f * frameDt));
+                // Catch up smoothly through a whip-pan instead of snapping at an angular threshold.
+                float follow=Mathf.Lerp(14,32,Mathf.InverseLerp(3,35,Quaternion.Angle(prevRot,rawRot)));
+                rot = Quaternion.Slerp(prevRot,rawRot,1f-Mathf.Exp(-follow*frameDt));
             }
             prevRot = rot;
             Cam.transform.SetPositionAndRotation(eye, rot * Quaternion.Euler(0f, 0f, dutchDeg + nr * rollAmp + impRoll));

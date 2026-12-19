@@ -24,6 +24,7 @@ namespace ThatNight.ChapterTwo
         CharacterController body;
         Transform rig;
         Light flashlight;
+        float beamIntensity;
         float yaw;
         float pitch;
         float verticalVel;
@@ -32,7 +33,13 @@ namespace ThatNight.ChapterTwo
         internal bool OnWood { get; private set; }
         internal float Pace { get; private set; }
         internal float WalkBobPhase => bobCycle;
-        internal Vector2 LookDelta { get; private set; }
+        // Angular speed in degrees per second, independent of render frame rate.
+        internal Vector2 LookRate { get; private set; }
+        internal bool Sprinting { get; private set; }
+        internal float Landing => landDip;
+        internal float BreathPhase => breathClock;
+        internal float Strafe { get; private set; }
+        float gaitWeight;
         internal bool restrictToVillage;
         float cameraHeight;
         float curBobY;
@@ -54,13 +61,32 @@ namespace ThatNight.ChapterTwo
         }
         internal System.Action<float> LandedHard;
         float facing, elevation;
+        Vector3 reachBase,leanOffset;
         internal void LockAction(bool active)
         {
             if(active==Busy)return;
             Busy=active;
+            if(active)reachBase=transform.position-leanOffset;
             facing=yaw;elevation=pitch;
             smoothedMove=Vector3.zero;
-            Pace=0;
+            ResetMotion();
+        }
+
+        internal void LeanTo(Vector3 point,float amount,bool panel,float dt)
+        {
+            if(!Busy||!ControlEnabled)return;
+            Vector3 toward=point-reachBase;
+            float distance=toward.magnitude;
+            // Bend at the hips for a low clue across the bed or desk. Keep
+            // standing interactions shallow and sweep the full path for obstacles.
+            float bend=Mathf.InverseLerp(.30f,.93f,-toward.y);
+            float lean=Mathf.Clamp(distance-(panel?.54f:.68f),0,panel?.145f:.24f+.29f*bend);
+            if(lean>0&&Physics.SphereCast(reachBase,.11f,toward.normalized,out var hit,
+                lean,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                lean=Mathf.Max(0,hit.distance-.025f);
+            Vector3 goal=toward.normalized*(amount*lean);
+            leanOffset=Vector3.Lerp(leanOffset,goal,1-Mathf.Exp(-17*dt));
+            transform.position=reachBase+leanOffset;
         }
 
         void Awake()
@@ -83,20 +109,27 @@ namespace ThatNight.ChapterTwo
                 flashlight = go.AddComponent<Light>();
                 flashlight.type = LightType.Spot;
                 flashlight.color = new Color(1.0f, 0.95f, 0.84f);
-                flashlight.intensity = 1.72f;
-                flashlight.range = 48f;
-                flashlight.spotAngle = 69f;
+                flashlight.intensity = 1.78f;
+                flashlight.range = 38f;
+                flashlight.spotAngle = 66f;
                 flashlight.innerSpotAngle = 17f;
                 flashlight.shadows = LightShadows.Soft;
+                flashlight.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Low;
+                flashlight.shadowBias = 0.035f;
+                flashlight.shadowNormalBias = 0.40f;
                 flashlight.shadowStrength = 0.72f;
             }
+            beamIntensity=flashlight.intensity;
         }
 
-        internal void AlignBeam(Vector3 position)
+        internal void AlignBeam(Vector3 position, Vector3 localForward = default,float strength=1)
         {
             if(!flashlight||!flashlight.enabled)return;
+            flashlight.intensity=beamIntensity*strength;
             flashlight.transform.localPosition=position;
-            flashlight.transform.localRotation=Quaternion.LookRotation(Vector3.forward*6-position);
+            // The wrist already aims the lens. Do not steer the light a second time.
+            flashlight.transform.localRotation=Quaternion.LookRotation(
+                localForward.sqrMagnitude>.01f ? localForward : Vector3.forward*6-position);
         }
 
         public void SetFlashlight(bool on)
@@ -148,7 +181,8 @@ namespace ThatNight.ChapterTwo
             curSwayX = 0f;
             curRoll = 0f;
             landDip = 0f;
-            LookDelta = Vector2.zero;
+            leanOffset=Vector3.zero;
+            ResetMotion();
             ControlEnabled = true;
 
             SetFlashlight(flashlightStartsOn);
@@ -156,9 +190,17 @@ namespace ThatNight.ChapterTwo
             Cursor.visible = false;
         }
 
+        void ResetMotion()
+        {
+            LookRate=Vector2.zero;
+            Sprinting=false;
+            Strafe=Pace=gaitWeight=0;
+        }
+
         internal void SetReading(bool reading)
         {
             ControlEnabled = !reading;
+            ResetMotion();
             smoothedMove = Vector3.zero;
             Cursor.lockState = reading ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = reading;
@@ -168,6 +210,7 @@ namespace ThatNight.ChapterTwo
         {
             if(body)body.enabled=false;
             ControlEnabled = false;
+            ResetMotion();
             SetFlashlight(false);
         }
 
@@ -177,6 +220,11 @@ namespace ThatNight.ChapterTwo
 
             if(Busy)
             {
+                if(Input.GetKeyDown(KeyCode.Escape))
+                {
+                    Cursor.lockState=CursorLockMode.None;
+                    Cursor.visible=true;
+                }
                 if(Cursor.lockState==CursorLockMode.Locked)
                 {
                     yaw=Mathf.Clamp(yaw+Input.GetAxisRaw("Mouse X")*1.1f,facing-9,facing+9);
@@ -208,11 +256,13 @@ namespace ThatNight.ChapterTwo
                 float my = Input.GetAxisRaw("Mouse Y") * 2.25f;
                 yaw += mx;
                 pitch = Mathf.Clamp(pitch - my, -78f, 78f);
-                LookDelta = Vector2.Lerp(LookDelta, new Vector2(mx, my), 1f - Mathf.Exp(-16f * Time.deltaTime));
+                float interval=Mathf.Max(.001f,Time.deltaTime);
+                var rate=Vector2.ClampMagnitude(new Vector2(mx,my)/interval,540f);
+                LookRate=Vector2.Lerp(LookRate,rate,1f-Mathf.Exp(-22f*interval));
             }
             else
             {
-                LookDelta = Vector2.Lerp(LookDelta, Vector2.zero, 1f - Mathf.Exp(-12f * Time.deltaTime));
+                ResetMotion();
             }
 
             if(Cursor.lockState!=CursorLockMode.Locked)return;
@@ -233,6 +283,7 @@ namespace ThatNight.ChapterTwo
                 if(offset.sqrMagnitude<.0144f)
                 {
                     smoothedMove=Vector3.zero;
+                    ResetMotion();
                     return Mathf.Abs(destination.y-rig.position.y)<.45f;
                 }
                 yaw=Mathf.Atan2(offset.x,offset.z)*Mathf.Rad2Deg;
@@ -250,6 +301,34 @@ namespace ThatNight.ChapterTwo
             transform.rotation=Quaternion.Euler(pitch,yaw,0);
         }
 
+        // Smoothly walk the player horizontally toward an out-of-range interactable until within hand reach
+        internal bool StepTowardPoint(Vector3 targetWorld, float stopDist, float dt)
+        {
+            if (!rig || !body) return true;
+            Vector3 delta = targetWorld - rig.position;
+            delta.y = 0f;
+            float dist = delta.magnitude;
+            // Smoothly aim gaze toward the interactable as Opharn steps closer
+            Vector3 lookVec = targetWorld - transform.position;
+            if (lookVec.sqrMagnitude > 0.001f)
+            {
+                Vector3 e = Quaternion.LookRotation(lookVec).eulerAngles;
+                yaw = Mathf.LerpAngle(yaw, e.y, 1f - Mathf.Exp(-8f * dt));
+                pitch = Mathf.Lerp(pitch, Mathf.Clamp(Mathf.DeltaAngle(0f, e.x), -72f, 72f), 1f - Mathf.Exp(-8f * dt));
+                rig.rotation = Quaternion.Euler(0f, yaw, 0f);
+                transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+            }
+            if (dist <= stopDist)
+            {
+                smoothedMove = Vector3.zero;
+                ResetMotion();
+                return true;
+            }
+            // Brake before reaching a handle, including when the target is on a narrow landing.
+            Move(delta/dist*Mathf.Clamp((dist-stopDist)*3.8f,.22f,1f),dt,false);
+            return false;
+        }
+
         void Move(Vector3 desired,float dt,bool sprint)
         {
             // Weighty natural human acceleration and crisp grounded stop
@@ -263,12 +342,20 @@ namespace ThatNight.ChapterTwo
             var before=rig.position;
             var local=SiteLayout.HouseLocal(before);
             OnWood=local.y>.06f && local.z>-11.8f && local.z<6.4f && Mathf.Abs(local.x)<7.7f;
-            if(Stamina>=.999f)winded=false;
+            if(Stamina>=.35f)winded=false;
             sprint &= !Aiming && !useSceneGround && !winded && desired.sqrMagnitude>.01f;
-            Stamina=Mathf.Clamp01(Stamina+dt*(sprint?-.16f:.24f));
-            if(Stamina<=0)winded=true;
+            // Exact 5.0-second continuous Shift sprint from full stamina (0.20/sec drain)
+            float regenRate = desired.sqrMagnitude > .01f ? .115f : .155f;
+            Stamina=Mathf.Clamp01(Stamina+dt*(sprint?-.20f:regenRate));
+            if(Stamina<=0f)winded=true;
             float speed = useSceneGround ? 1.25f : OnWood ? (sprint?2.85f:1.75f) : (sprint?6.2f:2.65f);
-            if(Aiming)speed*=.68f;
+            // Natural speed tiers:
+            // - Empty hands: full speed (100%)
+            // - Holding flashlight only: lower cautious walk & run speed (82% walk / 78% run)
+            // - Holding gun (+ flashlight): slowest heavy tactical speed (68% walk / 60% run / 50% ADS)
+            if(Sidearm) speed *= Aiming ? .50f : (sprint ? .60f : .68f);
+            else if(FlashlightOn) speed *= sprint ? .78f : .82f;
+            else if(Aiming) speed *= .68f;
             // Free exploration: only keep the player from walking off the far southern road cliff or outer map borders
             if(!useSceneGround)
             {
@@ -302,8 +389,11 @@ namespace ThatNight.ChapterTwo
             Vector3 moved=rig.position-before;
             moved.y=0;
             Pace=moved.magnitude/Mathf.Max(dt,.001f);
-            breathClock += dt;
-            float mag=Mathf.Clamp01(Pace/1.85f);
+            Sprinting=sprint&&Pace>.65f;
+            Strafe=Mathf.Clamp(Vector3.Dot(moved,rig.right)/Mathf.Max(speed*dt,.001f),-1,1);
+            breathClock+=dt*Mathf.Lerp(1.45f,2.65f,1-Stamina);
+            gaitWeight=Mathf.Lerp(gaitWeight,Mathf.Clamp01(Pace/1.85f),1-Mathf.Exp(-12*dt));
+            float mag=gaitWeight;
             float sprintBoost=Mathf.InverseLerp(2.4f,5.8f,Pace);
             float stride=Mathf.Lerp(.78f,1.48f,Mathf.InverseLerp(1.6f,5.6f,Pace));
             if(OnWood && local.z < -8f)stride=.50f;
@@ -312,19 +402,20 @@ namespace ThatNight.ChapterTwo
                 bobCycle+=Mathf.Min(.95f,moved.magnitude/stride)*Mathf.PI;
             if(Mathf.FloorToInt(prior/Mathf.PI)!=Mathf.FloorToInt(bobCycle/Mathf.PI))Footfall++;
             float damp=1-Mathf.Exp(-12f*dt);
-            float bobAmpY=Mathf.Lerp(.020f,.038f,sprintBoost)*(Aiming?.35f:1f);
-            float bobAmpX=Mathf.Lerp(.015f,.024f,sprintBoost)*(Aiming?.35f:1f);
-            float idleBreath=Mathf.Sin(breathClock*1.55f)*(Aiming?.0014f:.0042f)*(1f-mag*0.7f);
+            float bobAmpY=Mathf.Lerp(.014f,.026f,sprintBoost)*(Aiming?.35f:1f);
+            float bobAmpX=Mathf.Lerp(.010f,.017f,sprintBoost)*(Aiming?.35f:1f);
+            float idleBreath=Mathf.Sin(breathClock)*(Aiming?.0014f:.0042f)*(1f-mag*0.7f);
             float targetBobY=-Mathf.Cos(bobCycle*2f)*bobAmpY*mag+idleBreath;
             float targetSwayX=Mathf.Sin(bobCycle)*bobAmpX*mag;
-            float strafeDot=Vector3.Dot(smoothedMove,rig.right);
-            float targetRoll=-curSwayX*18f-strafeDot*(Aiming?0.4f:1.35f);
+            float strafeDot=Strafe;
+            float targetRoll=-curSwayX*18f-strafeDot*(Aiming?.22f:.88f);
             curBobY=Mathf.Lerp(curBobY,targetBobY,damp);
             curSwayX=Mathf.Lerp(curSwayX,targetSwayX,damp);
             curRoll=Mathf.Lerp(curRoll,targetRoll,1f-Mathf.Exp(-9f*dt));
             landDip=Mathf.Lerp(landDip,0f,1f-Mathf.Exp(-11f*dt));
             cameraHeight=rig.position.y+Mathf.Clamp((cameraHeight-rig.position.y)*(1-damp),-.19f,.19f);
-            transform.position=rig.position+Vector3.up*(EyeHeight+curBobY+landDip+cameraHeight-rig.position.y)+rig.right*curSwayX;
+            leanOffset=Vector3.Lerp(leanOffset,Vector3.zero,damp);
+            transform.position=rig.position+Vector3.up*(EyeHeight+curBobY+landDip+cameraHeight-rig.position.y)+rig.right*curSwayX+leanOffset;
             transform.rotation = Quaternion.Euler(pitch + landDip * 18f, yaw, curRoll);
         }
 

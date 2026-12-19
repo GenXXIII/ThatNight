@@ -11,6 +11,8 @@ namespace ThatNight.ChapterTwo
     public sealed partial class RootsDirector
     {
         bool inCar;
+        Transform wheelInView;
+        float wheelRelease;
         static V RoadPoint(float x,float z)=>new V(x,SiteLayout.HillHeight(x,z)+.035f,z);
         static V Trailhead=>RoadPoint(47.96f,-147.68f);
 
@@ -20,6 +22,7 @@ namespace ThatNight.ChapterTwo
             cast.HideAllOfficeCast();cast.SetHeldProps(false,false,false);
             Show(cast.AuntMother.transform,false);
             Show(sedan,true);
+            ApplyZonePerformance(PerfZone.Highway);
             foreach(var source in sedan.GetComponentsInChildren<Light>(true))source.enabled=true;
 
             var strip=new GameObject("Cambodian countryside highway set").transform;
@@ -46,7 +49,9 @@ namespace ThatNight.ChapterTwo
                 go.transform.SetParent(parent?parent:strip,false);
                 go.transform.localPosition=pos;
                 go.transform.localScale=scale;
-                go.GetComponent<Renderer>().sharedMaterial=mat;
+                var mr=go.GetComponent<Renderer>();
+                mr.sharedMaterial=mat;
+                mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 return go.transform;
             }
 
@@ -185,15 +190,15 @@ namespace ThatNight.ChapterTwo
                     Part("Cross bund grass",new V(side*62f,.31f,z-12.8f),new V(106f,.06f,.68f),bundGrass);
                     Part("Mid divide bund",new V(side*60f,.14f,z),new V(.90f,.36f,26f),bundSoil);
 
-                    // Lush planted rice rows emerging from the shimmering flooded paddy water
-                    int rows=14;
+                    // Lush planted rice rows emerging from the shimmering flooded paddy water (batched for 60 FPS)
+                    int rows=8;
                     for(int r=0;r<rows;r++)
                     {
-                        float rz=z-11.2f+r*1.72f;
+                        float rz=z-10.8f+r*3.08f;
                         float h=.28f+.14f*Mathf.Sin(r*2.9f+i*1.7f);
-                        Part("Rice plot near",new V(side*36f,h*.5f,rz),new V(45.5f,h,.92f),cropMat);
+                        Part("Rice plot near",new V(side*36f,h*.5f,rz),new V(45.5f,h,1.65f),cropMat);
                         if(r%2==0)
-                            Part("Rice plot far",new V(side*92f,h*.45f,rz+4f),new V(60f,h*.9f,1.45f),(i%2==0)?riceGold:riceLush);
+                            Part("Rice plot far",new V(side*92f,h*.45f,rz+4f),new V(60f,h*.9f,2.6f),(i%2==0)?riceGold:riceLush);
                     }
 
                     // Iconic Cambodian Sugar Palms rising gracefully along the earthen paddy bunds!
@@ -264,6 +269,9 @@ namespace ThatNight.ChapterTwo
                 }
             }
 
+            OptimizeHierarchy(strip,keepLargeShadows:false);
+            CombineStaticGroup(strip);
+
             var charm=sedan.Find("Charm");
             var steering=sedan.Find("Steering");
             var wheels=System.Array.FindAll(sedan.GetComponentsInChildren<Transform>(),t=>t.name=="Wheel");
@@ -281,8 +289,8 @@ namespace ThatNight.ChapterTwo
             void PlaceCar(float z,float time,float day)
             {
                 SetDay(day);
-                float steer=Mathf.Sin(time*.85f)*4.2f;
-                float ripple=Mathf.Sin(z*.78f)*.007f;
+                float steer=Mathf.Sin(time*.85f)*2.1f+Mathf.Sin(time*1.67f)*.5f;
+                float ripple=Mathf.Sin(z*.78f)*.004f;
                 sedan.position=origin+new V(1.55f,.022f+ripple,z);
                 sedan.rotation=Quaternion.Euler(Mathf.Cos(z*.65f)*.18f,steer*.07f,0f);
                 foreach(var wheel in wheels)wheel.localEulerAngles=V.right*(z*Mathf.Rad2Deg/.33f);
@@ -296,35 +304,39 @@ namespace ThatNight.ChapterTwo
             try
             {
                 cam.SetGrade(.06f,.03f,1.12f);
-                RenderSettings.fogDensity=.0042f;
+                RenderSettings.fogDensity=.009f;
                 sound.PlayCarHighwayAmbience(.38f);
                 sound.PlayMysteryScore(.15f);
                 PlaceCar(8f,0f,.54f);
                 man.SnapPoseImmediate();
 
-                // Shot 1: First driving camera positioned behind the rear-left EDGE of the car,
-                // showcasing the sleek sedan corner + glowing taillights cruising through golden Cambodian rice fields & palm trees!
+                // Shot 1: Exterior car rear-left edge shot (fixed third-person camera — no mouse glance!)
+                allowGlance=false;
                 yield return Shot("26F_HighwayExterior",5.6f,t=>{
                     float u=Ease(t);
                     PlaceCar(8f+76f*t,t*5.6f,Mathf.Lerp(.54f,.30f,t));
                     fade=1f-Ease(t*3.2f);
                     V eye=sedan.TransformPoint(
-                        Mathf.Lerp(-2.05f,-2.52f,u)+Mathf.Sin(t*Mathf.PI)*-.18f,
+                        Mathf.Lerp(-1.74f,-2.18f,u)+Mathf.Sin(t*Mathf.PI)*-.18f,
                         Mathf.Lerp(1.36f,1.58f,u),
-                        Mathf.Lerp(-4.45f,-3.85f,u));
-                    V target=sedan.TransformPoint(Mathf.Lerp(.18f,.42f,u),.92f,Mathf.Lerp(7.5f,12.0f,u));
+                        Mathf.Lerp(-5.4f,-4.85f,u));
+                    V target=sedan.TransformPoint(Mathf.Lerp(.25f,.55f,u),1f,Mathf.Lerp(4f,6.5f,u));
                     Look(eye,target,26f,0f,.0022f);
                 },null,.45f);
 
-                // Shot 2: Driver first-person cabin POV watching the stilt houses, palms & rice paddies glide past into twilight
+                // Shot 2: Driver first-person cabin POV (player POV — subtle glance allowed!)
+                allowGlance=true;
                 Show(man.transform,false);
+                wheelInView=steering;wheelRelease=0;
                 yield return Shot("26G_DriverCabin",5.2f,t=>{
                     PlaceCar(84f+72f*t,5.6f+5.2f*t,Mathf.Lerp(.30f,.14f,t));
-                    var eye=sedan.TransformPoint(-.374f,1.283f,-.22f);
-                    Look(eye,eye+sedan.forward*12f+V.down*.85f,22f,0f,.0032f);
+                    var eye=sedan.TransformPoint(-.374f,1.234f,-.258f);
+                    Look(eye,eye+sedan.forward*12f+V.down*1.83f,19.8f,0f,.0032f);
                 });
 
-                // Shot 3: Sweeping dusk pull-up overlooking the vast Cambodian rice fields & highway ahead
+                wheelInView=null;
+                // Shot 3: Sweeping dusk pull-up overhead (fixed third-person camera — no mouse glance!)
+                allowGlance=false;
                 Show(man.transform,true);
                 yield return Shot("26H_Overhead",5.2f,t=>{
                     float u=Ease(t);
@@ -336,6 +348,9 @@ namespace ThatNight.ChapterTwo
             }
             finally
             {
+                story.ClearCinematicSubtitle();
+                skip=false;
+                wheelInView=null;
                 man.leftHandIkTarget=null;
                 man.rightHandIkTarget=null;
                 man.lookWorldPos=null;
@@ -355,6 +370,7 @@ namespace ThatNight.ChapterTwo
             cast.HideAllOfficeCast();cast.SetHeldProps(false,false,false);
             Show(cast.AuntMother.transform,false);Show(man.transform,false);
             Show(office,false);Show(road,false);Show(yard,true);
+            ApplyZonePerformance(PerfZone.VillageRoad);
             SetDay(0);cam.SetGrade(.21f,-.12f,1.33f);
             RenderSettings.fogDensity=.009f;
             foreach(var cell in yard.GetComponentsInChildren<ForestDetailCell>(true))
@@ -373,14 +389,17 @@ namespace ThatNight.ChapterTwo
                 foreach(var wheel in wheels)wheel.localEulerAngles=V.right*(distance*Mathf.Rad2Deg/.33f);
                 steering.localEulerAngles=new V(-17,0,-18*Mathf.Sin(progress*2*Mathf.PI));
                 charm.localEulerAngles=V.right*(-13*load+Mathf.Sin(t*18)*4);
-                var eye=sedan.TransformPoint(-.374f,1.283f,-.231f+.061f*load);
-                Look(eye,eye+sedan.forward*8+V.down*(.74f+.13f*load),20,0,.0045f*(1-t));
+                var eye=sedan.TransformPoint(-.374f,1.234f,-.258f+.036f*load);
+                Look(eye,eye+sedan.forward*8+V.down*(1.22f+.12f*load),19.8f,0,.0045f*(1-t));
                 fade=1-Ease(t*3);
             }
             if(!jumped)
             {
+                allowGlance=true;
+                wheelInView=steering;wheelRelease=0;
                 sound.PlayCarDirtStop(.67f);
                 yield return Shot("27_Windscreen",4.25f,Braking);
+                if(skip){jumped=true;skip=false;}
             }
             Braking(1);
             sound.PlayWeddingEerieWind(.23f);
@@ -391,7 +410,8 @@ namespace ThatNight.ChapterTwo
                 inCar=true;
                 Cursor.lockState=CursorLockMode.Locked;
                 Cursor.visible=false;
-                float yaw=0,pitch=5.28f,time=0;
+                V angles=view.transform.eulerAngles;
+                float yaw=Mathf.DeltaAngle(0,angles.y),pitch=Mathf.DeltaAngle(0,angles.x),time=0;
                 bool moveCleared=false;
                 taskHint="Mouse   Look around       Left-Click or WASD   Step out";
                 while(true)
@@ -432,12 +452,17 @@ namespace ThatNight.ChapterTwo
                 }
                 inCar=false;taskHint=null;
                 sound.PlayCarDoorExit(.68f);
-                yield return Shot("29_Door",.58f,t=>{
+                V exitStart=view.transform.position;
+                yield return Shot("29_Door",.9f,t=>{
+                    wheelRelease=Ramp(t,0,.68f);
+                    view.transform.position=exitStart+sedan.TransformVector(-.17f*Ease(t),.028f*Mathf.Sin(t*Mathf.PI),.053f*Ease(t));
                     view.transform.rotation=Quaternion.Euler(pitch+6*t,Mathf.Lerp(yaw,-64,Ease(t)),0);
                     fade=Ease(t);
                 });
                 if(!review)yield return new WaitForSeconds(.22f);
             }
+            wheelInView=null;
+            skip=false;
             foreach(var source in sedan.GetComponentsInChildren<Light>())source.enabled=false;
             Practical(Trailhead+new V(-2,3,-5),new Color(.48f,.63f,1),1.18f,15);
             Physics.SyncTransforms();

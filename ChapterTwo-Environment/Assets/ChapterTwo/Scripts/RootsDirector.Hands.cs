@@ -7,251 +7,873 @@ namespace ThatNight.ChapterTwo
 {
     public sealed partial class RootsDirector
     {
-        Transform torchGrip,torchLens,pistolGrip,reach,typeLeft,typeRight;
-        readonly Dictionary<Transform,Transform> arms=new();
-        Material steel,rubber,sleeve,lensGlow;
-        Mesh curled,open,tapHand,armMesh;
-        Material handTone;
-        float reachAmount,typeRaise;
-        Vector2 handLag;
+        enum EquipPose { Empty, TorchOnly, GunOnly, GunAndTorch }
+        enum FingerPose { Relaxed, TypingHover, TypingTap, TorchFist, PistolGrip, SupportWrap, CoffeePinch, OpenPalm, Pinch, Hook, Wheel }
 
-        // Bake Opharn's own hand in wrist space. The left grip mirrors the same pose.
-        Mesh HandMesh(SkinnedMeshRenderer skin,float curl)
+        // Real high-poly 3D rigged FPS arms cloned from MaleBase.prefab (real skin, real sleeves, 30 articulated finger bones!)
+        GameObject fpsRig;
+        SkinnedMeshRenderer fpsSmr;
+        Mesh fpsArmsMesh;
+        Material fpsSkinMat;
+        Transform lClav,lUpper,lFore,lHand;
+        Transform rClav,rUpper,rFore,rHand;
+        Quaternion lUpperRest,lForeRest,lHandRest;
+        Quaternion rUpperRest,rForeRest,rHandRest;
+        // [finger 0=Index..3=Pinky][joint 0..2] + thumb[0..2]
+        readonly Transform[,] lFingers=new Transform[4,3];
+        readonly Quaternion[,] lFingerRests=new Quaternion[4,3];
+        readonly Transform[] lThumb=new Transform[3];
+        readonly Quaternion[] lThumbRests=new Quaternion[3];
+        readonly Transform[,] rFingers=new Transform[4,3];
+        readonly Quaternion[,] rFingerRests=new Quaternion[4,3];
+        readonly Transform[] rThumb=new Transform[3];
+        readonly Quaternion[] rThumbRests=new Quaternion[3];
+
+        Transform torchLens,reach;
+        Transform gunModel,torchModel;
+        Transform incensePackModel,threeIncenseModel;
+        Transform[] incenseSmokePuffs;
+        readonly List<Mesh> gearMeshes=new();
+        Material steel,gunDark,barrelMetal,rubber,lensGlow,sightDot;
+        Material incenseWrapMat,incenseGoldMat,incenseStemMat,incenseBodyMat,incenseEmberMat,incenseSmokeMat;
+        float reachAmount,typeRaise,sprintCarry;
+        Vector2 handLag,handLagVel;
+
+        // Multi-phase hand-switching state machine
+        EquipPose fromEquip,toEquip;
+        float switchT=1f,switchDur=0.68f;
+        float stepWeight,obstruction;
+
+        // Current smooth IK targets set by LateUpdate / DeskHands / Gesture
+        bool leftArmActive,rightArmActive;
+        V leftHandTargetW,rightHandTargetW;
+        Quaternion leftHandRotW,rightHandRotW;
+        V leftElbowHintW,rightElbowHintW;
+        V leftShoulderCam,rightShoulderCam;
+        FingerPose leftFingerPose=FingerPose.Relaxed,rightFingerPose=FingerPose.Relaxed;
+        float leftTapPulse,rightTapPulse;
+
+        static Transform FindChildRecursive(Transform root,string exactName)
         {
-            man.PoseGrip(curl);
-            var baked=new Mesh();
-            skin.BakeMesh(baked);
-            var vertices=baked.vertices;
-            var wrist=man.RightHandBone;
-            var matrix=wrist.worldToLocalMatrix*skin.transform.localToWorldMatrix;
-            var triangles=new List<int>();
-            for(int i=0;i<vertices.Length;i++)
+            if(!root)return null;
+            if(root.name==exactName)return root;
+            for(int i=0;i<root.childCount;i++)
             {
-                var v=matrix.MultiplyPoint3x4(vertices[i]);
-                vertices[i]=new V(-v.y,v.z,-v.x);
+                var found=FindChildRecursive(root.GetChild(i),exactName);
+                if(found)return found;
             }
-            var indices=baked.GetTriangles(0);
-            var weights=skin.sharedMesh.boneWeights;
-            var bones=skin.bones;
-            bool Inside(int i)
+            return null;
+        }
+
+        // Exact Bip01 hand orientation helper:
+        // In MaleBase Bip01 L/R Hand: local -X = wrist->knuckles, local -Y = dorsal back of hand, +Z = Cross(+X,+Y)
+        static Quaternion BipHandRotation(V fingersDir,V backOfHandDir)
+        {
+            V x=-fingersDir.normalized;
+            V y=-backOfHandDir.normalized;
+            y=(y-x*V.Dot(y,x)).normalized;
+            if(y.sqrMagnitude<1e-4f)y=V.up;
+            V z=V.Cross(x,y).normalized;
+            return Quaternion.LookRotation(z,y);
+        }
+
+        // Mask MaleBase SkinnedMeshRenderer so ONLY the real continuous left & right arms (UpperArm->Forearm->Hand->Fingers)
+        // are rendered — removing torso/head/legs while preserving 100% of the real sculpted 3D skin, knuckles & shirt sleeves!
+        static Mesh ExtractArmsOnlyMesh(SkinnedMeshRenderer smr,Transform lUp,Transform rUp)
+        {
+            var src=smr.sharedMesh;
+            var bones=smr.bones;
+            var keepBone=new bool[bones.Length];
+            for(int i=0;i<bones.Length;i++)
             {
-                Transform bone=bones[weights[i].boneIndex0];
-                return bone.IsChildOf(wrist)||bone==wrist.parent&&vertices[i].z>-.055f;
+                var b=bones[i];
+                if(!b)continue;
+                if((lUp && (b==lUp||b.IsChildOf(lUp))) || (rUp && (b==rUp||b.IsChildOf(rUp))))
+                    keepBone[i]=true;
             }
-            for(int i=0;i<indices.Length;i+=3)
+
+            var weights=src.boneWeights;
+            var keepVert=new bool[src.vertexCount];
+            for(int i=0;i<weights.Length;i++)
             {
-                if(!Inside(indices[i])||!Inside(indices[i+1])||!Inside(indices[i+2]))continue;
-                triangles.Add(indices[i]);triangles.Add(indices[i+1]);triangles.Add(indices[i+2]);
+                var w=weights[i];
+                float armWeight=0f;
+                if(w.boneIndex0>=0 && w.boneIndex0<keepBone.Length && keepBone[w.boneIndex0]) armWeight+=w.weight0;
+                if(w.boneIndex1>=0 && w.boneIndex1<keepBone.Length && keepBone[w.boneIndex1]) armWeight+=w.weight1;
+                if(w.boneIndex2>=0 && w.boneIndex2<keepBone.Length && keepBone[w.boneIndex2]) armWeight+=w.weight2;
+                if(w.boneIndex3>=0 && w.boneIndex3<keepBone.Length && keepBone[w.boneIndex3]) armWeight+=w.weight3;
+                keepVert[i]=armWeight>=0.45f;
             }
-            baked.vertices=vertices;baked.subMeshCount=1;baked.SetTriangles(triangles,0);
-            baked.RecalculateNormals();baked.RecalculateTangents();
-            baked.bounds=new Bounds(V.forward*.03f,V.one*.54f);
-            return baked;
+
+            var dst=Object.Instantiate(src);
+            dst.name="Opharn_FPS_Arms_Real";
+            for(int sub=0;sub<src.subMeshCount;sub++)
+            {
+                var srcTris=src.GetTriangles(sub);
+                var dstTris=new List<int>(srcTris.Length/3);
+                for(int i=0;i<srcTris.Length;i+=3)
+                {
+                    int a=srcTris[i],b=srcTris[i+1],c=srcTris[i+2];
+                    if(keepVert[a] && keepVert[b] && keepVert[c])
+                    {
+                        dstTris.Add(a);dstTris.Add(b);dstTris.Add(c);
+                    }
+                }
+                dst.SetTriangles(dstTris,sub);
+            }
+            dst.bounds=new Bounds(V.zero,V.one*3.2f);
+            return dst;
+        }
+
+        void CacheFingerBones(Transform root,string prefix,Transform[,] fingers,Quaternion[,] fRests,Transform[] thumb,Quaternion[] tRests)
+        {
+            string[] tNames={prefix+"0",prefix+"01",prefix+"02"};
+            for(int j=0;j<3;j++)
+            {
+                thumb[j]=FindChildRecursive(root,tNames[j]);
+                if(thumb[j])tRests[j]=thumb[j].localRotation;
+            }
+            for(int f=0;f<4;f++)
+            {
+                int idx=f+1; // Finger1=Index, Finger2=Middle, Finger3=Ring, Finger4=Pinky
+                string[] fNames={prefix+idx,prefix+idx+"1",prefix+idx+"2"};
+                for(int j=0;j<3;j++)
+                {
+                    fingers[f,j]=FindChildRecursive(root,fNames[j]);
+                    if(fingers[f,j])fRests[f,j]=fingers[f,j].localRotation;
+                }
+            }
         }
 
         void BuildHands()
         {
-            steel=new Material(Shader.Find("Standard")){color=new Color(.16f,.17f,.18f)};
-            steel.SetFloat("_Metallic",.52f);
-            rubber=new Material(steel){color=new Color(.062f,.068f,.074f)};
-            sleeve=new Material(Shader.Find("Standard")){color=new Color(.38f,.218f,.15f)};
-            sleeve.SetFloat("_Glossiness",.19f);
-            armMesh=Forearm();
-            sleeve.SetFloat("_Metallic",0);
-            var skin=System.Array.Find(man.GetComponentsInChildren<SkinnedMeshRenderer>(true),s=>s.bones.Length>=40);
-            Place(man,V.zero,0,Ch2AnimMode.IdleOffice);
-            handTone=new Material(skin.sharedMaterial);
-            handTone.SetFloat("_Glossiness",.16f);
-            handTone.DisableKeyword("_EMISSION");
-            open=HandMesh(skin,3);
-            tapHand=HandMesh(skin,22);
-            curled=HandMesh(skin,53);
-            Transform Hand(string name,Mesh mesh)
+            // Weapon & tactical gear materials
+            steel=new Material(Shader.Find("Standard")){color=new Color(.12f,.13f,.145f)};
+            steel.SetFloat("_Metallic",.40f);
+            steel.SetFloat("_Glossiness",.38f);
+            gunDark=new Material(Shader.Find("Standard")){color=new Color(.055f,.058f,.064f)};
+            gunDark.SetFloat("_Metallic",.36f);
+            gunDark.SetFloat("_Glossiness",.42f);
+            barrelMetal=new Material(Shader.Find("Standard")){color=new Color(.42f,.43f,.45f)};
+            barrelMetal.SetFloat("_Metallic",.68f);
+            barrelMetal.SetFloat("_Glossiness",.52f);
+            rubber=new Material(Shader.Find("Standard")){color=new Color(.042f,.045f,.050f)};
+            rubber.SetFloat("_Metallic",.08f);
+            rubber.SetFloat("_Glossiness",.22f);
+            sightDot=new Material(Shader.Find("Standard")){color=new Color(.92f,.99f,.94f)};
+            sightDot.EnableKeyword("_EMISSION");
+            sightDot.SetColor("_EmissionColor",new Color(.75f,.98f,.82f)*1.1f);
+
+            // Spawn Opharn's REAL rigged 80-bone high-poly MaleBase model as our First-Person Arms Rig!
+            var malePrefab=Resources.Load<GameObject>("ChapterTwo/Prefabs/MaleBase");
+            fpsRig=Instantiate(malePrefab,view.transform,false);
+            fpsRig.name="FPS_RealRiggedArms";
+            fpsRig.transform.localPosition=new V(0f,-1.56f,0f);
+            fpsRig.transform.localRotation=Quaternion.identity;
+            fpsRig.transform.localScale=V.one*1.04f;
+
+            // Remove any unneeded animator/colliders on the FPS arm clone
+            foreach(var anim in fpsRig.GetComponentsInChildren<Animator>(true)) Destroy(anim);
+            foreach(var col in fpsRig.GetComponentsInChildren<Collider>(true)) Destroy(col);
+
+            lClav=FindChildRecursive(fpsRig.transform,"Bip01 L Clavicle");
+            lUpper=FindChildRecursive(fpsRig.transform,"Bip01 L UpperArm");
+            lFore=FindChildRecursive(fpsRig.transform,"Bip01 L Forearm");
+            lHand=FindChildRecursive(fpsRig.transform,"Bip01 L Hand");
+            rClav=FindChildRecursive(fpsRig.transform,"Bip01 R Clavicle");
+            rUpper=FindChildRecursive(fpsRig.transform,"Bip01 R UpperArm");
+            rFore=FindChildRecursive(fpsRig.transform,"Bip01 R Forearm");
+            rHand=FindChildRecursive(fpsRig.transform,"Bip01 R Hand");
+
+            if(lUpper)lUpperRest=lUpper.localRotation;
+            if(lFore)lForeRest=lFore.localRotation;
+            if(lHand)lHandRest=lHand.localRotation;
+            if(rUpper)rUpperRest=rUpper.localRotation;
+            if(rFore)rForeRest=rFore.localRotation;
+            if(rHand)rHandRest=rHand.localRotation;
+
+            CacheFingerBones(fpsRig.transform,"Bip01 L Finger",lFingers,lFingerRests,lThumb,lThumbRests);
+            CacheFingerBones(fpsRig.transform,"Bip01 R Finger",rFingers,rFingerRests,rThumb,rThumbRests);
+
+            // Mask the SkinnedMeshRenderer to arms + hands ONLY & copy Opharn's exact real styled texture/material!
+            fpsSmr=System.Array.Find(fpsRig.GetComponentsInChildren<SkinnedMeshRenderer>(true),s=>s.bones.Length>=40);
+            var manSmr=man?System.Array.Find(man.GetComponentsInChildren<SkinnedMeshRenderer>(true),s=>s.bones.Length>=40):null;
+            foreach(var r in fpsRig.GetComponentsInChildren<Renderer>(true))
             {
-                var grip=Node(view.transform,name,V.zero);
-                grip.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-                grip.gameObject.AddComponent<MeshRenderer>().sharedMaterial=handTone;
-                var arm=Node(view.transform,name+" / forearm",V.zero);
-                arm.gameObject.AddComponent<MeshFilter>().sharedMesh=armMesh;
-                arm.gameObject.AddComponent<MeshRenderer>().sharedMaterial=sleeve;
-                arms.Add(grip,arm);
-                Show(grip,false);Show(arm,false);
-                return grip;
+                if(r!=fpsSmr){r.enabled=false;continue;}
+                fpsArmsMesh=ExtractArmsOnlyMesh(fpsSmr,lUpper,rUpper);
+                fpsSmr.sharedMesh=fpsArmsMesh;
+                fpsSmr.updateWhenOffscreen=true;
+                fpsSmr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                var baseMat=manSmr?manSmr.sharedMaterial:fpsSmr.sharedMaterial;
+                fpsSkinMat=new Material(baseMat);
+                fpsSkinMat.SetFloat("_Glossiness",.14f);
+                fpsSkinMat.DisableKeyword("_EMISSION");
+                fpsSmr.sharedMaterial=fpsSkinMat;
             }
-            typeLeft=Hand("Left typing",open);typeLeft.localScale=new V(-1,1,1);
-            typeRight=Hand("Right typing",open);
-            reach=Hand("Reach",open);
-            pistolGrip=Hand("Service pistol",curled);
-            var gun=Node(pistolGrip,"Glock",new V(-.042f,-.038f,.08f));
-            Box(gun,new V(0,.025f,0),new V(.034f,.119f,.048f),rubber,13);
-            Box(gun,new V(0,-.032f,-.013f),new V(.037f,.009f,.053f),steel,13);
-            Box(gun,new V(0,.079f,.053f),new V(.035f,.029f,.182f),rubber);
-            Box(gun,new V(0,.104f,.059f),new V(.033f,.028f,.193f),steel);
-            Box(gun,new V(0,.12f,.144f),new V(.004f,.006f,.009f),rubber);
+
+            reach=Node(rHand?rHand:view.transform,"Reach anchor",V.zero);
+
+            // =====================================================================
+            // SLEEK REALISTIC 9MM TACTICAL PISTOL (matches reference bodycam silhouette:
+            // rounded brushed-steel crown slide, dark matte-black frame, crisp U-notch sights,
+            // seated directly inside Opharn's REAL rigged right hand bone!)
+            // =====================================================================
+            gunModel=Node(rHand,"ServicePistol",new V(-.072f,.025f,-.025f));
+            // Align pistol forward along local -X (wrist->knuckles) and UP along local +Z (thumb side of R Hand)!
+            gunModel.localRotation=Quaternion.LookRotation(new V(-1f,0f,0f),new V(0f,0f,1f));
+
+            // Ergonomic textured polymer grip seated snugly into the palm + beavertail tang
+            Box(gunModel,new V(0,.004f,-.006f),new V(.026f,.094f,.044f),rubber,18);
+            Box(gunModel,new V(0,.044f,-.019f),new V(.024f,.020f,.030f),rubber,-12);
+            Box(gunModel,new V(0,-.040f,-.020f),new V(.029f,.008f,.048f),gunDark,18);
+            // Dark lower frame + under-rail
+            Box(gunModel,new V(0,.054f,.064f),new V(.026f,.016f,.184f),rubber);
+            Box(gunModel,new V(0,.045f,.124f),new V(.021f,.005f,.056f),rubber);
+            // Sleek rounded-crown brushed-steel & matte-black slide (looks realistic straight down the sights!)
+            Box(gunModel,new V(0,.071f,.068f),new V(.025f,.017f,.188f),gunDark);
+            Box(gunModel,new V(0,.082f,.068f),new V(.020f,.0075f,.186f),barrelMetal);   // Brushed metallic upper crown
+            var slideCrown=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            slideCrown.name="SlideCrown";
+            slideCrown.GetComponent<Collider>().enabled=false;
+            slideCrown.transform.SetParent(gunModel,false);
+            slideCrown.transform.localPosition=new V(0f,.079f,.068f);
+            slideCrown.transform.localRotation=Quaternion.Euler(90f,0f,0f);
+            slideCrown.transform.localScale=new V(.0235f,.093f,.014f);
+            slideCrown.GetComponent<Renderer>().sharedMaterial=barrelMetal;
+            // Rear slide backplate with horizontal serrations (visible straight behind sights like reference!)
+            Box(gunModel,new V(0,.073f,-.025f),new V(.022f,.020f,.004f),gunDark);
+            for(int r=0;r<3;r++)
+                Box(gunModel,new V(0,.067f+r*.0055f,-.027f),new V(.017f,.0022f,.002f),barrelMetal);
             foreach(int sign in new[]{-1,1})
             {
-                Box(gun,new V(.009f*sign,.121f,-.029f),new V(.011f,.007f,.01f),rubber);
-                for(int i=0;i<8;i++)Box(gun,new V(.0166f*sign,.104f,-.03f+.004f*i),new V(.001f,.025f,.002f),rubber,9);
+                for(int i=0;i<6;i++)
+                    Box(gunModel,new V(.0127f*sign,.072f,-.012f+.0046f*i),new V(.001f,.014f,.0020f),rubber,10);
+                for(int i=0;i<4;i++)
+                    Box(gunModel,new V(.0127f*sign,.072f,.124f+.0046f*i),new V(.001f,.013f,.0020f),rubber,10);
             }
-            Box(gun,new V(0,.044f,.067f),new V(.014f,.04f,.006f),steel);
-            Box(gun,new V(0,.025f,.05f),new V(.014f,.006f,.04f),steel);
-            torchGrip=Hand("Torch hand",curled);
-            torchGrip.localScale=new V(-1,1,1);
-            var torch=Node(torchGrip,"Flashlight",new V(-.044f,-.02f,.081f));
-            torch.localEulerAngles=new V(0,90,0);
-            void Ring(float z,float radius,float length,Material mat)
+            // Round crowned barrel muzzle + recessed bore
+            var muzzle=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            muzzle.name="BarrelMuzzle";
+            muzzle.GetComponent<Collider>().enabled=false;
+            muzzle.transform.SetParent(gunModel,false);
+            muzzle.transform.localPosition=new V(0f,.074f,.164f);
+            muzzle.transform.localRotation=Quaternion.Euler(90f,0f,0f);
+            muzzle.transform.localScale=new V(.0135f,.007f,.0135f);
+            muzzle.GetComponent<Renderer>().sharedMaterial=barrelMetal;
+            var bore=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            bore.name="BarrelBore";
+            bore.GetComponent<Collider>().enabled=false;
+            bore.transform.SetParent(gunModel,false);
+            bore.transform.localPosition=new V(0f,.074f,.169f);
+            bore.transform.localRotation=Quaternion.Euler(90f,0f,0f);
+            bore.transform.localScale=new V(.0088f,.0025f,.0088f);
+            bore.GetComponent<Renderer>().sharedMaterial=rubber;
+            // Slide stop + mag release + low-profile 3-dot tritium sights
+            Box(gunModel,new V(-.0135f,.060f,.034f),new V(.0028f,.0045f,.022f),gunDark);
+            Box(gunModel,new V(-.0135f,.032f,.014f),new V(.0028f,.0065f,.0075f),gunDark);
+            Box(gunModel,new V(0,.089f,.150f),new V(.0034f,.0048f,.0075f),gunDark);
+            Box(gunModel,new V(0,.090f,.146f),new V(.0024f,.0024f,.002f),sightDot);
+            foreach(int sign in new[]{-1,1})
+            {
+                Box(gunModel,new V(.0062f*sign,.089f,-.018f),new V(.0060f,.0048f,.0075f),gunDark);
+                Box(gunModel,new V(.0062f*sign,.090f,-.022f),new V(.0023f,.0023f,.002f),sightDot);
+            }
+            // Trigger guard & trigger
+            Box(gunModel,new V(0,.032f,.072f),new V(.009f,.028f,.0048f),rubber,8);
+            Box(gunModel,new V(0,.019f,.050f),new V(.009f,.0045f,.044f),rubber);
+            Box(gunModel,new V(0,.036f,.050f),new V(.0042f,.020f,.005f),gunDark,-22);
+            foreach(var r in gunModel.GetComponentsInChildren<Renderer>(true))
+                r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            // =====================================================================
+            // ANODIZED ALUMINUM TACTICAL FLASHLIGHT (sized cleanly for real human fist)
+            // =====================================================================
+            torchModel=Node(rHand,"TacticalFlashlight",V.zero);
+            void Ring(float y,float diameter,float length,Material mat)
             {
                 var ring=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 ring.GetComponent<Collider>().enabled=false;
-                ring.transform.SetParent(torch,false);
-                ring.transform.localPosition=V.forward*z;
-                ring.transform.localRotation=Quaternion.Euler(90,0,0);
-                ring.transform.localScale=new V(radius,length*.5f,radius);
-                ring.GetComponent<Renderer>().sharedMaterial=mat;
+                ring.transform.SetParent(torchModel,false);
+                ring.transform.localPosition=V.up*y;
+                ring.transform.localRotation=Quaternion.identity;
+                ring.transform.localScale=new V(diameter,length*.5f,diameter);
+                var r=ring.GetComponent<Renderer>();
+                r.sharedMaterial=mat;
+                r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            Ring(0,.047f,.22f,rubber);
-            Ring(.117f,.074f,.076f,steel);
-            for(int j=0;j<4;j++)Ring(.095f+.016f*j,.078f,.006f,rubber);
+            Ring(-.078f,.029f,.020f,steel);   // Tailcap
+            Ring(-.089f,.016f,.006f,rubber);  // Tail switch
+            Ring(-.008f,.028f,.128f,rubber);  // Knurled barrel grip
+            Ring(.046f,.034f,.014f,steel);    // Anti-roll collar
+            Ring(.070f,.040f,.034f,steel);    // Tactical bezel head
+            for(int j=0;j<3;j++)Ring(.060f+.0095f*j,.042f,.0032f,rubber);
             lensGlow=new Material(Shader.Find("Standard")){color=new Color(1f,.96f,.86f)};
             lensGlow.EnableKeyword("_EMISSION");
             lensGlow.SetColor("_EmissionColor",new Color(1f,.93f,.78f)*2.4f);
             var lensRing=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             lensRing.GetComponent<Collider>().enabled=false;
-            lensRing.transform.SetParent(torch,false);
-            lensRing.transform.localPosition=V.forward*.156f;
-            lensRing.transform.localRotation=Quaternion.Euler(90,0,0);
-            lensRing.transform.localScale=new V(.064f,.003f,.064f);
-            lensRing.GetComponent<Renderer>().sharedMaterial=lensGlow;
+            lensRing.transform.SetParent(torchModel,false);
+            lensRing.transform.localPosition=V.up*.088f;
+            lensRing.transform.localRotation=Quaternion.identity;
+            lensRing.transform.localScale=new V(.033f,.0025f,.033f);
+            var lr=lensRing.GetComponent<Renderer>();
+            lr.sharedMaterial=lensGlow;
+            lr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             torchLens=lensRing.transform;
+
+            // Subtle Resident Evil 7 style wristwatch on Opharn's real left forearm wrist!
+            if(lFore)
+            {
+                var watch=Node(lFore,"Wristwatch",new V(-.225f,0f,0f));
+                watch.localRotation=Quaternion.Euler(0f,0f,90f);
+                var strap=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                strap.GetComponent<Collider>().enabled=false;
+                strap.transform.SetParent(watch,false);
+                strap.transform.localScale=new V(.064f,.011f,.052f);
+                strap.GetComponent<Renderer>().sharedMaterial=rubber;
+                var dial=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                dial.GetComponent<Collider>().enabled=false;
+                dial.transform.SetParent(watch,false);
+                dial.transform.localPosition=new V(0f,0f,-.026f);
+                dial.transform.localRotation=Quaternion.Euler(90f,0f,0f);
+                dial.transform.localScale=new V(.032f,.005f,.032f);
+                dial.GetComponent<Renderer>().sharedMaterial=steel;
+                foreach(var wr in watch.GetComponentsInChildren<Renderer>(true))
+                    wr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            BatchRigidParts(gunModel);
+            BatchRigidParts(torchModel);
+            BuildIncenseProps();
+            Show(gunModel,false);
+            Show(torchModel,false);
+            fpsRig.SetActive(false);
             view.nearClipPlane=.035f;
         }
 
-        static Mesh Forearm()
+        // Authentic Cambodian Khmer incense pack (ធូប ១ ដុំ) + bundle of 3 lit prayer incense sticks (ធូប ៣ សរសៃ)
+        void BuildIncenseProps()
         {
-            const int segments=20;
-            float[] radius={.027f,.033f,.031f,.035f,.045f,.052f,.051f,.048f};
-            var v=new V[segments*radius.Length];var faces=new List<int>();
-            for(int j=0;j<radius.Length;j++)
-            for(int i=0;i<segments;i++)
+            incenseWrapMat=new Material(Shader.Find("Standard")){color=new Color(.68f,.11f,.12f)};
+            incenseWrapMat.SetFloat("_Glossiness",.16f);
+            incenseGoldMat=new Material(Shader.Find("Standard")){color=new Color(.86f,.68f,.24f)};
+            incenseGoldMat.SetFloat("_Glossiness",.42f);
+            incenseGoldMat.SetFloat("_Metallic",.52f);
+            incenseStemMat=new Material(Shader.Find("Standard")){color=new Color(.78f,.14f,.18f)};
+            incenseStemMat.SetFloat("_Glossiness",.18f);
+            incenseBodyMat=new Material(Shader.Find("Standard")){color=new Color(.56f,.44f,.30f)};
+            incenseBodyMat.SetFloat("_Glossiness",.08f);
+            incenseEmberMat=new Material(Shader.Find("Standard")){color=new Color(1f,.32f,.08f)};
+            incenseEmberMat.EnableKeyword("_EMISSION");
+            incenseEmberMat.SetColor("_EmissionColor",new Color(1f,.30f,.06f)*4.2f);
+            incenseSmokeMat=new Material(Shader.Find("Standard")){color=new Color(.82f,.84f,.88f,.28f)};
+            incenseSmokeMat.SetFloat("_Mode",3f);
+            incenseSmokeMat.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            incenseSmokeMat.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            incenseSmokeMat.SetInt("_ZWrite",0);
+            incenseSmokeMat.DisableKeyword("_ALPHATEST_ON");
+            incenseSmokeMat.EnableKeyword("_ALPHABLEND_ON");
+            incenseSmokeMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            incenseSmokeMat.renderQueue=3000;
+
+            // 1. Pack of Khmer Incense Sticks (traditional crimson paper sleeve with gold ceremonial band + bundle of sticks inside)
+            incensePackModel=Node(transform,"KhmerIncensePack",V.zero);
+            Box(incensePackModel,new V(0f,0f,0f),new V(.044f,.175f,.024f),incenseWrapMat);
+            Box(incensePackModel,new V(0f,.015f,0f),new V(.046f,.038f,.026f),incenseGoldMat);
+            Box(incensePackModel,new V(0f,-.078f,0f),new V(.045f,.012f,.025f),incenseGoldMat);
+            // Bundle of incense stick shafts & red bamboo stems peeking out top/bottom of the open pack
+            for(int ix=-2;ix<=2;ix++)
+            for(int iz=-1;iz<=1;iz++)
             {
-                float a=2*Mathf.PI*i/segments;
-                int k=j*segments+i,next=j*segments+(i+1)%segments;
-                float r=radius[j]*(1+.034f*Mathf.Sin(3*a+j*.32f));
-                v[k]=new V(Mathf.Cos(a)*r,Mathf.Sin(a)*r*.87f,j/(radius.Length-1f));
-                if(j>0)faces.AddRange(new[]{k-segments,next-segments,k,k,next-segments,next});
+                if(Mathf.Abs(ix)==2 && iz!=0)continue;
+                Box(incensePackModel,new V(ix*.0072f,.116f,iz*.0065f),new V(.0046f,.068f,.0046f),incenseBodyMat);
+                Box(incensePackModel,new V(ix*.0072f,-.102f,iz*.0065f),new V(.0038f,.038f,.0038f),incenseStemMat);
             }
-            var mesh=new Mesh{name="Bare forearm"};
-            mesh.vertices=v;mesh.triangles=faces.ToArray();mesh.RecalculateNormals();return mesh;
+            foreach(var r in incensePackModel.GetComponentsInChildren<Renderer>(true))
+                r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            BatchRigidParts(incensePackModel);
+            Show(incensePackModel,false);
+
+            // 2. Three Lit Khmer Incense Sticks (ធូប ៣ សរសៃ) held during prayer & planted into the Spirit House ash bowl
+            threeIncenseModel=Node(transform,"ThreeLitIncenseSticks",V.zero);
+            incenseSmokePuffs=new Transform[6];
+            for(int s=-1;s<=1;s++)
+            {
+                var st=Node(threeIncenseModel,"Stick_"+(s+1),new V(s*.009f,0f,Mathf.Abs(s)*.002f));
+                st.localEulerAngles=new V(0f,0f,-s*3.5f);
+                // Red-dyed bamboo lower stem (y = 0 to 0.095)
+                Box(st,new V(0f,.047f,0f),new V(.0040f,.095f,.0040f),incenseStemMat);
+                // Tan sandalwood incense shaft (y = 0.095 to 0.225)
+                Box(st,new V(0f,.160f,0f),new V(.0052f,.132f,.0052f),incenseBodyMat);
+                // Glowing lit orange-red ember tip
+                Box(st,new V(0f,.230f,0f),new V(.0076f,.011f,.0076f),incenseEmberMat);
+            }
+            foreach(var r in threeIncenseModel.GetComponentsInChildren<Renderer>(true))
+                r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            BatchRigidParts(threeIncenseModel);
+            // Tiny warm ember light & gentle smoke wisps rising from the 3 lit tips
+            var emberLight=Node(threeIncenseModel,"IncenseEmberGlow",new V(0f,.24f,0f)).gameObject.AddComponent<Light>();
+            emberLight.color=new Color(1f,.44f,.14f);
+            emberLight.intensity=.42f;
+            emberLight.range=.95f;
+            emberLight.shadows=LightShadows.None;
+            for(int p=0;p<incenseSmokePuffs.Length;p++)
+            {
+                var puff=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                puff.name="IncenseSmoke_"+p;
+                puff.GetComponent<Collider>().enabled=false;
+                puff.transform.SetParent(threeIncenseModel,false);
+                puff.transform.localScale=V.one*.014f;
+                var mr=puff.GetComponent<Renderer>();
+                mr.sharedMaterial=incenseSmokeMat;
+                mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                incenseSmokePuffs[p]=puff.transform;
+            }
+            Show(threeIncenseModel,false);
         }
 
-        void Arms()
+        // The slide details, sights and torch rings never move relative to their
+        // parent. Combine by material once, retaining the lens as a beam socket.
+        void BatchRigidParts(Transform root)
         {
-            bool both=player.Sidearm&&player.FlashlightOn;
-            foreach(var pair in arms)
+            var groups=new Dictionary<Material,List<CombineInstance>>();
+            foreach(var filter in root.GetComponentsInChildren<MeshFilter>(true))
             {
-                var hand=pair.Key;
-                var arm=pair.Value;
-                Show(arm,hand.gameObject.activeSelf);
-                if(!arm.gameObject.activeSelf)continue;
-                bool left=hand==torchGrip||hand==typeLeft;
-                V wrist=hand.TransformPoint(new V(-.012f,-.018f,.012f));
-                V elbow;
-                if(hand==typeLeft||hand==typeRight)
+                if(!filter.sharedMesh||!filter.sharedMesh.isReadable)continue;
+                var renderer=filter.GetComponent<MeshRenderer>();
+                Material mat=renderer.sharedMaterial;
+                if(!groups.TryGetValue(mat,out var parts))
+                    groups.Add(mat,parts=new List<CombineInstance>());
+                var tr=filter.transform;
+                parts.Add(new CombineInstance
                 {
-                    elbow=DeskPoint(left?-.24f:.24f,.82f,-.08f);
-                }
-                else if(stirring)
-                {
-                    elbow=view.transform.TransformPoint(.27f,-.34f,-.02f);
-                }
-                else if(hand==torchGrip && both)
-                {
-                    // Harries crossed-wrist brace: left forearm sweeps naturally from left shoulder under the right wrist
-                    elbow=view.transform.TransformPoint(-.32f,-.35f,-.04f);
-                }
-                else if(hand==pistolGrip)
-                {
-                    elbow=view.transform.TransformPoint(.28f,-.34f,-.02f);
-                }
-                else
-                {
-                    elbow=view.transform.TransformPoint(left?-.28f:.28f,-.36f,.02f);
-                }
-                V axis=elbow-wrist;
-                if(axis.sqrMagnitude<.0001f)axis=-view.transform.forward;
-                arm.SetPositionAndRotation(wrist,Quaternion.LookRotation(axis,view.transform.up));
-                arm.localScale=new V(1,1,axis.magnitude*1.38f);
+                    mesh=filter.sharedMesh,
+                    transform=Matrix4x4.TRS(tr.localPosition,tr.localRotation,tr.localScale)
+                });
+                renderer.enabled=false;
+                if(tr!=torchLens)Destroy(tr.gameObject);
+            }
+            foreach(var group in groups)
+            {
+                var mesh=new Mesh{name=root.name+" parts"};
+                mesh.CombineMeshes(group.Value.ToArray());
+                gearMeshes.Add(mesh);
+                var batch=Node(root,"Details",V.zero).gameObject;
+                batch.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var renderer=batch.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial=group.Key;
+                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             }
         }
+
+        void PlayGearSwitchClick(float pitch=1.0f,float vol=0.26f)
+        {
+            if(review||!effects||!doorStop)return;
+            effects.pitch=pitch;
+            effects.PlayOneShot(doorStop,vol);
+            effects.pitch=1f;
+        }
+
+        // The source fingers are already curled in their rest pose. Values below are
+        // additional knuckle angles, ordered index through little finger.
+        void PoseRealFingers(bool isLeft,FingerPose pose,float tapPulse)
+        {
+            var fingers=isLeft?lFingers:rFingers;
+            var rests=isLeft?lFingerRests:rFingerRests;
+            var thumb=isLeft?lThumb:rThumb;
+            var thumbRest=isLeft?lThumbRests:rThumbRests;
+            Vector4 curls=pose switch
+            {
+                FingerPose.TypingHover=>new Vector4(13,11,12,8),
+                FingerPose.TypingTap=>new Vector4(11+tapPulse*18,11+Mathf.Max(-tapPulse,0)*34,12,9),
+                FingerPose.Wheel=>new Vector4(46,52,50,44),
+                FingerPose.TorchFist=>new Vector4(47,52,51,43),
+                FingerPose.PistolGrip=>new Vector4(-5,51,51,44),
+                FingerPose.SupportWrap=>new Vector4(33,39,41,35),
+                FingerPose.CoffeePinch=>new Vector4(32,37,43,42),
+                FingerPose.Pinch=>new Vector4(15,24,31,30),
+                FingerPose.Hook=>new Vector4(21,23,24,19),
+                FingerPose.OpenPalm=>new Vector4(-9,-12,-15,-22),
+                _=>new Vector4(6,9,11,9)
+            };
+            float thumbCurl=pose switch
+            {
+                FingerPose.Wheel=>19,FingerPose.CoffeePinch=>28, FingerPose.Pinch=>21,
+                FingerPose.OpenPalm=>-6, _=>11
+            };
+            float blend=1-Mathf.Exp(-(pose==FingerPose.TypingTap?55:32)*Time.deltaTime);
+            for(int f=0;f<4;f++)
+            for(int j=0;j<3;j++)
+            {
+                Transform bone=fingers[f,j];
+                if(!bone)continue;
+                float curl=curls[f]*(j==0?1f:j==1?1.22f:.72f);
+                if(pose==FingerPose.PistolGrip&&f==0)curl=j==0?-10f:j==1?-6f:2f;
+                if(pose==FingerPose.PistolGrip&&f>0)curl+=f==3?9:5;
+                if(pose==FingerPose.Hook&&j==1)curl+=23;
+                float spread=j==0&&pose==FingerPose.OpenPalm?(1.5f-f)*(isLeft?-3:3):0;
+                // The imported grip fingers have up to 23 degrees of roll in the bind pose.
+                // Flatten the curl plane so the middle finger settles below the guard.
+                float roll=pose==FingerPose.PistolGrip&&j==0&&f>0?(f==3?-21:-15):0;
+                Quaternion target=rests[f,j]*Quaternion.AngleAxis(roll,V.right)*Quaternion.Euler(0,spread,-curl);
+                bone.localRotation=Quaternion.Slerp(bone.localRotation,target,blend);
+            }
+            for(int j=0;j<3;j++)
+            {
+                if(!thumb[j])continue;
+                float bend=thumbCurl*(j==0?1f:j==1?.8f:.54f);
+                Quaternion target=thumbRest[j]*Quaternion.Euler(0,0,-bend);
+                if(pose==FingerPose.PistolGrip||pose==FingerPose.TorchFist)
+                {
+                    // Route the thumb around the backstrap or over the tail switch.
+                    // These directions are local to the prop or the mirrored hand.
+                    float side=isLeft?-1:1;
+                    V axis=pose==FingerPose.PistolGrip
+                        ?gunModel.TransformDirection(j==0?new V(-26,-6,6):j==1?new V(-18,-9,24):new V(0,-6,21))
+                        :(isLeft?lHand:rHand).TransformDirection(j==0?new V(-21,10,19*side):
+                            j==1?new V(-24,16,11*side):new V(-19,12,-2*side));
+                    V local=thumb[j].parent.InverseTransformDirection(axis);
+                    target=Quaternion.FromToRotation(thumbRest[j]*V.left,local)*thumbRest[j];
+                }
+                thumb[j].localRotation=Quaternion.Slerp(thumb[j].localRotation,target,blend);
+            }
+        }
+
+
+        // Exact 2-bone analytic IK on MaleBase's real UpperArm -> Forearm -> Hand chain!
+        static void SolveRealArmIK(Transform upper,Transform fore,Transform hand,
+            V shoulderWorld,V targetHandWorld,Quaternion targetHandRotWorld,V elbowHintWorld)
+        {
+            if(!upper||!fore||!hand)return;
+            // Pin shoulder smoothly in camera space so the arm enters frame cleanly like AAA FPS / bodycam rigs
+            upper.position=shoulderWorld;
+
+            float l1=V.Distance(upper.position,fore.position);
+            float l2=V.Distance(fore.position,hand.position);
+            if(l1<0.02f||l2<0.02f)return;
+
+            V toTarget=targetHandWorld-shoulderWorld;
+            float minReach=Mathf.Max(Mathf.Abs(l1-l2)+0.06f,(l1+l2)*0.30f);
+            float maxReach=(l1+l2)*0.97f;
+            float dist=Mathf.Clamp(toTarget.magnitude,minReach,maxReach);
+            V dir=toTarget.sqrMagnitude>1e-5f?toTarget.normalized:V.forward;
+
+            float cosA=Mathf.Clamp((l1*l1+dist*dist-l2*l2)/(2f*l1*dist),-1f,1f);
+            float sinA=Mathf.Sqrt(Mathf.Max(0f,1f-cosA*cosA));
+            V hintVec=elbowHintWorld-shoulderWorld;
+            V bendDir=hintVec-V.Dot(hintVec,dir)*dir;
+            bendDir=bendDir.sqrMagnitude<1e-4f?V.down:bendDir.normalized;
+            V desiredElbow=shoulderWorld+dir*(l1*cosA)+bendDir*(l1*sinA);
+
+            // Rotate upper arm so forearm joint reaches desiredElbow
+            V curUpperDir=(fore.position-upper.position).normalized;
+            V tgtUpperDir=(desiredElbow-upper.position).normalized;
+            upper.rotation=Quaternion.FromToRotation(curUpperDir,tgtUpperDir)*upper.rotation;
+
+            // Rotate forearm so wrist joint reaches exact targetHandWorld
+            V curForeDir=(hand.position-fore.position).normalized;
+            V tgtForeDir=(shoulderWorld+dir*dist-fore.position).normalized;
+            fore.rotation=Quaternion.FromToRotation(curForeDir,tgtForeDir)*fore.rotation;
+
+            // Share pronation with the forearm, preserving the solved wrist position.
+            V neutral=V.ProjectOnPlane(hand.up,tgtForeDir);
+            V wanted=V.ProjectOnPlane(targetHandRotWorld*V.up,tgtForeDir);
+            if(neutral.sqrMagnitude>.01f && wanted.sqrMagnitude>.01f)
+            {
+                float twist=V.SignedAngle(neutral,wanted,tgtForeDir);
+                fore.rotation=Quaternion.AngleAxis(Mathf.Clamp(twist*.78f,-85,85),tgtForeDir)*fore.rotation;
+            }
+            hand.rotation=targetHandRotWorld;
+        }
+
+        void UpdateRealRiggedArms()
+        {
+            if(!fpsRig)return;
+            bool anyArm=leftArmActive||rightArmActive;
+            if(fpsRig.activeSelf!=anyArm) fpsRig.SetActive(anyArm);
+            if(!anyArm)return;
+
+            // Reset upper/forearm to clean rest before analytic IK so twist never accumulates across frames
+            if(lUpper)lUpper.localRotation=lUpperRest;
+            if(lFore)lFore.localRotation=lForeRest;
+            if(lHand)lHand.localRotation=lHandRest;
+            if(rUpper)rUpper.localRotation=rUpperRest;
+            if(rFore)rFore.localRotation=rForeRest;
+            if(rHand)rHand.localRotation=rHandRest;
+
+            if(leftArmActive)
+            {
+                V lShW=view.transform.TransformPoint(leftShoulderCam);
+                SolveRealArmIK(lUpper,lFore,lHand,lShW,leftHandTargetW,leftHandRotW,leftElbowHintW);
+                PoseRealFingers(true,leftFingerPose,leftTapPulse);
+            }
+            else if(lUpper)
+            {
+                // Tuck unused left arm cleanly below/behind camera out of view
+                lUpper.position=view.transform.TransformPoint(-.35f,-1.45f,-.45f);
+            }
+
+            if(rightArmActive)
+            {
+                V rShW=view.transform.TransformPoint(rightShoulderCam);
+                SolveRealArmIK(rUpper,rFore,rHand,rShW,rightHandTargetW,rightHandRotW,rightElbowHintW);
+                PoseRealFingers(false,rightFingerPose,rightTapPulse);
+            }
+            else if(rUpper)
+            {
+                rUpper.position=view.transform.TransformPoint(.35f,-1.45f,-.45f);
+            }
+        }
+
+        static bool HasGun(EquipPose state)=>state==EquipPose.GunOnly||state==EquipPose.GunAndTorch;
+        static bool HasLight(EquipPose state)=>state==EquipPose.TorchOnly||state==EquipPose.GunAndTorch;
+
+        // Reverse the current motion in place on a second press. A different request
+        // waits for an endpoint so a visible prop never changes hands mid-arc.
+        void AdvanceGear(EquipPose desired,float dt)
+        {
+            if(review){fromEquip=toEquip=desired;switchT=1;return;}
+            if(switchT<1&&desired==fromEquip)
+            {
+                (fromEquip,toEquip)=(toEquip,fromEquip);
+                switchT=1-switchT;
+            }
+            if(switchT>=1&&desired!=toEquip)
+            {
+                fromEquip=toEquip;
+                toEquip=desired;
+                switchT=0;
+                switchDur=HasLight(fromEquip)&&HasLight(toEquip)?.82f:
+                          HasGun(fromEquip)&&HasGun(toEquip)?.58f:
+                          fromEquip!=EquipPose.Empty&&toEquip!=EquipPose.Empty?.66f:.4f;
+                PlayGearSwitchClick(HasGun(toEquip)?1.12f:.94f,.20f);
+            }
+            switchT=Mathf.Min(1,switchT+dt/switchDur);
+            if(switchT>=1)fromEquip=toEquip;
+        }
+
+        static float Ramp(float t,float start,float end)=>Ease((t-start)/(end-start));
 
         void LateUpdate()
         {
-            if(!reach)return;
+            if(!fpsRig)return;
+            leftArmActive=rightArmActive=false;
+            leftShoulderCam=new V(-.20f,-.23f,-.045f);
+            rightShoulderCam=new V(.20f,-.23f,-.045f);
+            leftTapPulse=rightTapPulse=0;
             DeskHands();
-            bool equipped=playing&&!visiting&&!diaryUI.IsOpen&&panel==Panel.None&&!interviewing;
-            bool touching=dragging!=Focus.None||handling!=Focus.None||reachAmount>.001f;
-            bool both=player.Sidearm&&player.FlashlightOn;
-            bool sight=equipped&&!touching&&(reviewAim||player.Aiming);
-            aim=Mathf.MoveTowards(aim,sight?1:0,Time.deltaTime*5.2f);
-            float u=Ease(aim);
-            float sprintFov=playing&&player.Pace>4.2f&&!sight?4.5f:0f;
-            if(playing&&!showingLead)view.fieldOfView=Mathf.Lerp(view.fieldOfView,Mathf.Lerp(63+sprintFov,44,u),1f-Mathf.Exp(-10f*Time.deltaTime));
-            Show(pistolGrip,equipped&&!touching&&player.Sidearm&&!showingLead);
-            Show(torchGrip,equipped&&!touching&&player.FlashlightOn&&!showingLead);
+            WheelHands();
+            float dt=Mathf.Min(Time.deltaTime,.1f);
+            bool available=playing&&!visiting&&!diaryUI.IsOpen&&panel==Panel.None&&!interviewing
+                           &&!showingLead&&!prayingAtShrine&&!receivingIncense&&!leftArmActive&&!rightArmActive;
+            var desired=(player.Sidearm,player.FlashlightOn) switch
+            {
+                (true,true)=>EquipPose.GunAndTorch,
+                (true,false)=>EquipPose.GunOnly,
+                (false,true)=>EquipPose.TorchOnly,
+                _=>EquipPose.Empty
+            };
+            AdvanceGear(available?desired:EquipPose.Empty,dt);
+            UpdateReach(dt,available);
+            bool hasGear=available&&(fromEquip!=EquipPose.Empty||toEquip!=EquipPose.Empty);
+            float near=0;
+            if(hasGear&&Physics.SphereCast(view.transform.position,.105f,view.transform.forward,
+                out var hit,.77f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                near=Mathf.InverseLerp(.68f,.24f,hit.distance);
+            obstruction=Mathf.MoveTowards(obstruction,near,dt*(near>obstruction?12:5));
+            bool sight=available&&player.Sidearm&&(switchT>=.8f||HasGun(fromEquip))&&HasGun(toEquip)
+                       &&!usingHand&&(reviewAim||player.Aiming);
+            aim=Mathf.MoveTowards(aim,sight?1:0,dt*(sight?4.6f:5.7f));
+            float u=Ease(aim)*(1-obstruction);
+            bool running=playing&&player.Sprinting&&!sight&&!usingHand;
+            sprintCarry=Mathf.MoveTowards(sprintCarry,running?1:0,dt*(running?3.9f:5.2f));
+            float run=Ease(sprintCarry);
+            if(playing&&!showingLead&&panel==Panel.None&&!diaryUI.IsOpen)
+                view.fieldOfView=Mathf.Lerp(view.fieldOfView,Mathf.Lerp(63+run*3.4f,46,u),1-Mathf.Exp(-14*dt));
 
-            // Organic mouse-turn inertia lag + figure-8 walking sway + breathing
-            float dt=Mathf.Min(Time.deltaTime,.05f);
-            Vector2 targetLag=Vector2.ClampMagnitude(-player.LookDelta*0.0045f*(1f-u*0.65f),0.026f);
-            handLag=Vector2.Lerp(handLag,targetLag,1f-Mathf.Exp(-10f*dt));
-            float stride=Mathf.Clamp01(player.Pace*.38f);
+            // Both hands follow a shared weight shift. Keep the sight picture quiet at full aim.
+            Vector2 inertia=Vector2.ClampMagnitude(-player.LookRate*.000072f,.025f);
+            if(dt>0)handLag=Vector2.SmoothDamp(handLag,inertia,ref handLagVel,.074f,1.4f,dt);
+            stepWeight=Mathf.Lerp(stepWeight,Mathf.Clamp01(player.Pace*.48f),1-Mathf.Exp(-12*dt));
             float bob=player.WalkBobPhase;
-            float swayAmt=(1f-u*0.72f);
-            V sway=new V(.011f*Mathf.Sin(bob),.010f*Mathf.Cos(bob*2f),.006f*Mathf.Cos(bob))*stride*swayAmt;
-            V breath=new V(.0016f*Mathf.Sin(Time.time*1.35f),.0028f*Mathf.Sin(Time.time*2.1f),0f)*(1f-u*0.6f);
-            V lag=new V(handLag.x,handLag.y,0f);
+            float breath=player.BreathPhase;
+            V gait=new V(.010f*Mathf.Sin(bob-.45f),-.009f*Mathf.Cos(2*bob-.72f),.005f*Mathf.Sin(2*bob));
+            V motion=gait*stepWeight*(1+run*.55f)+new V(handLag.x-.014f*player.Strafe,
+                handLag.y+player.Landing*.42f,.004f*Mathf.Cos(breath));
+            motion=motion*(1-u*.95f)+new V(.0016f*Mathf.Cos(breath),.0026f*Mathf.Sin(breath-.46f),0)*(1-u*.8f);
+            bool gun=false,light=false;
+            float leftShare=0;
+            if(hasGear) CarryEquipment(motion,run,u,out gun,out light,out leftShare);
+            Gesture();
+            UpdateRealRiggedArms();
+            if(necklaceHeld&&rightArmActive)FollowClasp();
+            if(gunModel.gameObject.activeSelf!=gun)Show(gunModel,gun);
+            if(torchModel.gameObject.activeSelf!=light)Show(torchModel,light);
+            if(light)PlaceTorch(leftShare);
+            else if(player.FlashlightOn)player.AlignBeam(new V(-.02f,-.14f,.24f),V.zero,hasGear?0:cinematicBeam);
 
-            // Right hand: Service pistol held firmly forward
-            V grip=V.Lerp(new V(.112f,-.145f,.455f),new V(.042f,-.084f,.515f),u)+sway+breath+lag;
-            pistolGrip.localPosition=grip;
-            pistolGrip.localRotation=Quaternion.Euler(
-                Mathf.Lerp(5.5f,0f,u)+handLag.y*120f,
-                Mathf.Lerp(-4.5f,0f,u)-handLag.x*160f,
-                Mathf.Lerp(-3.5f,0f,u)+handLag.x*90f);
-
-            // Left hand: Harries technique when paired with pistol (crossed underneath right wrist, reverse/icepick flashlight grip)
-            if(both)
+            if(fpsSkinMat&&fpsRig.activeSelf)
             {
-                V harriesOffset=V.Lerp(new V(-.068f,-.058f,-.032f),new V(-.054f,-.051f,-.026f),u);
-                torchGrip.localPosition=grip+harriesOffset;
-                torchGrip.localRotation=Quaternion.Euler(
-                    Mathf.Lerp(-7f,-3.5f,u)+handLag.y*100f,
-                    Mathf.Lerp(82f,86f,u)-handLag.x*140f,
-                    Mathf.Lerp(-26f,-21f,u));
+                float shade=atVillage&&!visiting?(player.FlashlightOn?.82f:.58f):1f;
+                fpsSkinMat.color=new Color(shade,shade,shade,1f);
             }
-            else
-            {
-                torchGrip.localPosition=new V(-.215f,-.148f,.405f)+sway+breath+lag;
-                torchGrip.localRotation=Quaternion.Euler(-14f+handLag.y*110f,81f-handLag.x*140f,-8f);
-            }
-
-            if(torchLens && player.FlashlightOn)
-            {
-                V lensCam=view.transform.InverseTransformPoint(torchLens.position);
-                player.AlignBeam(lensCam);
-            }
-            else
-            {
-                player.AlignBeam(both?new V(.05f,-.14f,.54f):new V(-.16f,-.13f,.55f));
-            }
-            float shade=atVillage&&!visiting?(player.FlashlightOn?.54f:.36f):.88f;
-            handTone.color=new Color(shade,shade*.95f,shade*.92f);
-            sleeve.color=new Color(.52f,.305f,.203f)*shade;
-            Gesture();Arms();
         }
+
+        // Reverse grip. The beam exits on the little-finger side of either fist.
+        static readonly Quaternion TorchLeft=Quaternion.Euler(0,0,70)*Quaternion.Euler(0,0,180);
+        static readonly Quaternion TorchRight=Quaternion.Euler(0,0,-67)*Quaternion.Euler(0,180,180);
+        static Quaternion TorchWrist(bool left)=>left?TorchLeft:TorchRight;
+
+        void CarryEquipment(V motion,float run,float u,out bool gun,out bool light,out float leftShare)
+        {
+            var eye=view.transform;
+            bool transfer=fromEquip!=toEquip&&HasLight(fromEquip)&&HasLight(toEquip);
+            bool swapSupport=fromEquip!=toEquip&&HasGun(fromEquip)&&HasGun(toEquip);
+            bool drawing=toEquip!=EquipPose.Empty;
+            EquipPose held=drawing?toEquip:fromEquip;
+            float rise=fromEquip==toEquip?1:Ease(drawing?switchT:1-switchT);
+            float support=rise;
+            gun=HasGun(held);
+            light=HasLight(held);
+            leftShare=gun&&light?1:0;
+            float pass=0,meet=0;
+            if(transfer)
+            {
+                // Present the torch, close the receiving fingers, free the right hand,
+                // then draw the pistol. The same path runs backwards when holstering.
+                pass=HasGun(toEquip)?switchT:1-switchT;
+                meet=Ramp(pass,0,.31f);
+                leftShare=Ramp(pass,.25f,.39f);
+                gun=pass>=.62f;
+                rise=gun?Ramp(pass,.62f,1):1-Ramp(pass,.38f,.62f);
+                support=meet;
+            }
+            else if(swapSupport)
+            {
+                // Only the support arm leaves the frame when toggling the paired light.
+                float phase=HasLight(toEquip)?switchT:1-switchT;
+                rise=1;
+                support=Ease(Mathf.Abs(2*phase-1));
+                light=phase>=.5f;
+                leftShare=light?1:0;
+            }
+
+            else if(HasGun(fromEquip)&&toEquip==EquipPose.TorchOnly||
+                    HasGun(toEquip)&&fromEquip==EquipPose.TorchOnly)
+            {
+                // Both keys changed together. Stow the old prop before drawing the other.
+                float phase=HasGun(toEquip)?switchT:1-switchT;
+                rise=support=Ease(Mathf.Abs(2*phase-1));
+                gun=phase>=.5f;
+                light=!gun;
+            }
+
+            float lower=Mathf.Max(run,obstruction);
+            V tuck=new V(-.025f*run,-.034f*run-.065f*obstruction,-.025f*run-.145f*obstruction);
+            float yaw=handLag.x*150-4*player.Strafe;
+            float pitch=-handLag.y*135;
+            Quaternion swing=Quaternion.Euler(pitch,yaw,-player.Strafe*4+handLag.x*115);
+            // Keep pistol barrel dead-straight and level during normal walk/idle; only cant when sprinting or obstructed
+            Quaternion barrel=Quaternion.Slerp(swing*Quaternion.Euler(12f*lower,-18f*lower,8f*lower),Quaternion.identity,u);
+            Quaternion gunRot=barrel*Quaternion.Inverse(gunModel.localRotation);
+            // Line the actual rear sight up with the optical axis, accounting for the scaled skeleton.
+            V sightOffset=gunModel.localPosition+gunModel.localRotation*new V(0,.090f,-.022f);
+            V aimed=new V(0,0,.443f)-gunRot*V.Scale(sightOffset,rHand.lossyScale);
+            V pistol=V.Lerp(new V(.070f,-.131f,.348f),aimed,u)+motion+tuck;
+            V rightHip=new V(.28f,-.48f,.125f),leftHip=new V(-.26f,-.48f,.13f);
+            Quaternion lowR=BipHandRotation(new V(-.2f,-.8f,.6f),V.right);
+            Quaternion lowL=BipHandRotation(new V(.2f,-.8f,.6f),V.left);
+            Quaternion lampRot=Quaternion.Slerp(swing,Quaternion.identity,u*.92f)*
+                Quaternion.Euler(7f*run,-5f*run,0);
+            V solo=new V(.218f,-.123f,.336f)+motion+tuck;
+            // Brace the left wrist underneath the right. Keeping this offset in the
+            // pistol frame lets both elbows follow the same aim and stride changes.
+            V paired=pistol+barrel*new V(.012f,-.047f,.014f);
+            V passR=new V(.059f,-.204f,.267f)+motion*.35f;
+            V passL=new V(-.056f,-.205f,.337f)+motion*.35f;
+            V r=gun?pistol:V.Lerp(solo,passR,meet);
+            Quaternion rr=gun?gunRot:lampRot*TorchWrist(false);
+            V l=pistol+barrel*new V(-.073f,-.018f,.022f);
+            Quaternion lr=barrel*BipHandRotation(new V(.46f,.06f,.89f),new V(-1,.32f,0));
+            bool leftLight=transfer||(gun&&light);
+            if(leftLight)
+            {
+                l=transfer?V.Lerp(passL,paired,Ramp(pass,.39f,.84f)):paired;
+                lr=lampRot*TorchWrist(true);
+            }
+            if(usingHand)
+            {
+                // Lower the item in the working hand before the bare fingers come up.
+                if(reachLeft)support*=1-stow;
+                else rise*=1-stow;
+                if(reachLeft)r+=new V(.025f,-.046f,-.052f)*stow;
+                else l+=new V(-.226f,.006f,-.044f)*Ease(stow);
+            }
+            rightArmActive=rise>.001f;
+            leftArmActive=(gun||transfer)&&support>.001f;
+            rightHandTargetW=eye.TransformPoint(V.Lerp(rightHip,r,rise));
+            leftHandTargetW=eye.TransformPoint(V.Lerp(leftHip,l,support));
+            rightHandRotW=eye.rotation*Quaternion.Slerp(lowR,rr,rise);
+            leftHandRotW=eye.rotation*Quaternion.Slerp(lowL,lr,support);
+            if(usingHand&&light)
+            {
+                // Turn the wrist with the beam so nearby evidence stays illuminated.
+                V wrist=leftLight?leftHandTargetW:rightHandTargetW;
+                Quaternion grip=leftLight?leftHandRotW:rightHandRotW;
+                V socket=wrist+grip*new V(-.079f,.030f,0)*1.04f;
+                V toward=contactPoint-socket;
+                if(toward.sqrMagnitude>.01f)
+                {
+                    Quaternion follow=Quaternion.LookRotation(toward,eye.up)*TorchWrist(leftLight);
+                    if(leftLight)leftHandRotW=Quaternion.RotateTowards(leftHandRotW,follow,32*Ease(handTravel));
+                    else rightHandRotW=Quaternion.RotateTowards(rightHandRotW,follow,32*Ease(handTravel));
+                }
+            }
+            float brace=leftLight?Ease(Mathf.Min(rise,support))*(transfer?Ramp(pass,.63f,1):1):0;
+            leftShoulderCam=V.Lerp(leftShoulderCam,new V(-.165f,-.202f,.003f),brace);
+            rightElbowHintW=eye.TransformPoint(V.Lerp(new V(.31f,-.43f,.03f),new V(.41f,-.32f,.05f),brace));
+            leftElbowHintW=eye.TransformPoint(V.Lerp(new V(-.30f,-.43f,.03f),new V(-.36f,-.265f,.085f),brace));
+            rightFingerPose=gun?FingerPose.PistolGrip:transfer&&pass>.37f?FingerPose.Relaxed:FingerPose.TorchFist;
+            leftFingerPose=leftLight?(transfer&&pass<.22f?FingerPose.Relaxed:FingerPose.TorchFist):FingerPose.SupportWrap;
+            gun&=rightArmActive;
+            light&=leftShare>.5f?leftArmActive:rightArmActive;
+        }
+
+        void PlaceTorch(float leftShare)
+        {
+            // The lens follows wrist rotation, including during a handoff. Blend both
+            // palm sockets while they overlap so the beam cannot jump at reparenting.
+            V right=rHand.TransformPoint(-.079f,.030f,0);
+            V left=lHand.TransformPoint(-.079f,.030f,0);
+            Quaternion rq=rHand.rotation*Quaternion.Inverse(TorchWrist(false));
+            Quaternion lq=lHand.rotation*Quaternion.Inverse(TorchWrist(true));
+            Quaternion axis=Quaternion.Slerp(rq,lq,leftShare);
+            V center=V.Lerp(right,left,leftShare);
+            V forward=axis*V.forward;
+            torchModel.SetPositionAndRotation(center+forward*.035f,Quaternion.LookRotation(axis*V.down,forward));
+            if(player.FlashlightOn)
+            {
+                V lens=view.transform.InverseTransformPoint(torchLens.position);
+                V beam=view.transform.InverseTransformDirection(torchModel.up);
+                // Only fade while drawing. At close range the wrist naturally aims
+                // across the body and the light still needs to illuminate the clue.
+                bool drawing=switchT<1&&!HasLight(fromEquip);
+                float clear=drawing?Ramp(lens.z,.23f,.38f)*Ramp(beam.z,.72f,.95f):1;
+                player.AlignBeam(lens,beam,clear);
+            }
+        }
+
 
         void ReleaseHands()
         {
-            foreach(var resource in new Object[]{open,curled,tapHand,armMesh,handTone,steel,rubber,sleeve,lensGlow})if(resource)Destroy(resource);
+            foreach(var mesh in gearMeshes)if(mesh)Destroy(mesh);
+            if(incensePackModel)Destroy(incensePackModel.gameObject);
+            if(threeIncenseModel)Destroy(threeIncenseModel.gameObject);
+            if(fpsRig)Destroy(fpsRig);
+            foreach(var resource in new Object[]{fpsArmsMesh,fpsSkinMat,steel,gunDark,barrelMetal,rubber,lensGlow,sightDot,
+                incenseWrapMat,incenseGoldMat,incenseStemMat,incenseBodyMat,incenseEmberMat,incenseSmokeMat,
+                mapPaperTex,mapConeTex,mapGlowTex})if(resource)Destroy(resource);
         }
     }
 }

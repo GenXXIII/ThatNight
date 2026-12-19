@@ -62,73 +62,58 @@ Shader "ThatNight/CameraGrade" {
      c = tex2D(_MainTex, i.uv).rgb;
     }
 
-    float2 depthUV = i.uv;
-    #if UNITY_UV_STARTS_AT_TOP
-    if (_MainTex_TexelSize.y < 0) depthUV.y = 1.0 - depthUV.y;
-    #endif
-    float rawDepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, depthUV);
-    float eyeDist = LinearEyeDepth(rawDepth);
-    float depth01 = Linear01Depth(rawDepth);
+    // Skip depth buffer sampling entirely when both DoF Bokeh and Mist are disabled (zero depth pass overhead!)
+    if (_BokehStrength > 0.01 || _MistStrength > 0.005) {
+     float2 depthUV = i.uv;
+     #if UNITY_UV_STARTS_AT_TOP
+     if (_MainTex_TexelSize.y < 0) depthUV.y = 1.0 - depthUV.y;
+     #endif
+     float rawDepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, depthUV);
+     float eyeDist = LinearEyeDepth(rawDepth);
+     float depth01 = Linear01Depth(rawDepth);
 
-    // Cinema Depth-of-Field / Rack Focus (8-tap Golden-Angle Bokeh Disk — zero cost when _BokehStrength == 0)
-    if (_BokehStrength > 0.01) {
-     float coc = saturate((abs(eyeDist - _FocusDist) - _FocusRange * 0.35) / max(0.35, _FocusRange));
-     coc *= _BokehStrength;
-     if (coc > 0.02) {
-      float rad = coc * 4.2;
-      float2 px = _MainTex_TexelSize.xy * rad;
-      float3 acc = c;
-      acc += tex2D(_MainTex, i.uv + float2( 1.00,  0.00) * px).rgb;
-      acc += tex2D(_MainTex, i.uv + float2(-1.00,  0.00) * px).rgb;
-      acc += tex2D(_MainTex, i.uv + float2( 0.00,  1.00) * px).rgb;
-      acc += tex2D(_MainTex, i.uv + float2( 0.00, -1.00) * px).rgb;
-      acc += tex2D(_MainTex, i.uv + float2( 0.71,  0.71) * px).rgb;
-      acc += tex2D(_MainTex, i.uv + float2(-0.71,  0.71) * px).rgb;
-      acc += tex2D(_MainTex, i.uv + float2( 0.71, -0.71) * px).rgb;
-      acc += tex2D(_MainTex, i.uv + float2(-0.71, -0.71) * px).rgb;
-      c = lerp(c, acc / 9.0, saturate(coc * 1.15));
+     // Cinema Depth-of-Field / Rack Focus (8-tap Golden-Angle Bokeh Disk — zero cost when _BokehStrength == 0)
+     if (_BokehStrength > 0.01) {
+      float coc = saturate((abs(eyeDist - _FocusDist) - _FocusRange * 0.35) / max(0.35, _FocusRange));
+      coc *= _BokehStrength;
+      if (coc > 0.02) {
+       float rad = coc * 4.2;
+       float2 px = _MainTex_TexelSize.xy * rad;
+       float3 acc = c;
+       acc += tex2D(_MainTex, i.uv + float2( 1.00,  0.00) * px).rgb;
+       acc += tex2D(_MainTex, i.uv + float2(-1.00,  0.00) * px).rgb;
+       acc += tex2D(_MainTex, i.uv + float2( 0.00,  1.00) * px).rgb;
+       acc += tex2D(_MainTex, i.uv + float2( 0.00, -1.00) * px).rgb;
+       acc += tex2D(_MainTex, i.uv + float2( 0.71,  0.71) * px).rgb;
+       acc += tex2D(_MainTex, i.uv + float2(-0.71,  0.71) * px).rgb;
+       acc += tex2D(_MainTex, i.uv + float2( 0.71, -0.71) * px).rgb;
+       acc += tex2D(_MainTex, i.uv + float2(-0.71, -0.71) * px).rgb;
+       c = lerp(c, acc / 9.0, saturate(coc * 1.15));
+      }
+     }
+
+     if (_MistStrength > 0.005) {
+      float mistDepth = smoothstep(7.5, 52.0, eyeDist) * (1.0 - 0.18 * step(0.999, depth01));
+      float heightBias = lerp(1.18, 0.72, smoothstep(0.18, 0.85, depthUV.y));
+      float2 dMoon = (depthUV - _MoonScreenPos.xy) * float2(_ScreenParams.x / max(1.0, _ScreenParams.y), 1.0);
+      float moonHalo = exp(-dot(dMoon, dMoon) * 4.2) * saturate(_MoonScreenPos.z);
+      float drift = sin(i.uv.x * 7.5 + _Time.y * 0.14) * cos(i.uv.y * 5.0 - _Time.y * 0.09);
+      float wispMod = 0.90 + 0.10 * drift;
+      float3 veilCol = lerp(_MistColor.rgb, _MoonGlowColor.rgb, moonHalo * 0.68);
+      float veilAmt = saturate(mistDepth * heightBias * wispMod * _MistStrength * 0.62);
+      c = lerp(c, veilCol, veilAmt);
+      c += _MoonGlowColor.rgb * (moonHalo * smoothstep(14.0, 75.0, eyeDist) * _MistStrength * 0.22);
      }
     }
 
-    // Depth-based moonlit atmospheric volumetric scattering veil (Alan Wake 2 forest mist look!):
-    // Keeps foreground (0-8m) dark & high-contrast while mid-to-far trees glow softly against teal mist.
-    if (_MistStrength > 0.005) {
-     // Smooth atmospheric depth curve: zero right near camera, lush misty separation from 10m -> 95m
-     float mistDepth = smoothstep(7.5, 52.0, eyeDist) * (1.0 - 0.18 * step(0.999, depth01));
-
-     // Subtle low-lying ground mist bias (denser in lower/mid frame where mist hugs the forest floor!)
-     float heightBias = lerp(1.18, 0.72, smoothstep(0.18, 0.85, depthUV.y));
-
-     // Moonlit volumetric backlit halo peeking through the distant trees
-     float2 dMoon = (depthUV - _MoonScreenPos.xy) * float2(_ScreenParams.x / max(1.0, _ScreenParams.y), 1.0);
-     float moonHalo = exp(-dot(dMoon, dMoon) * 4.2) * saturate(_MoonScreenPos.z);
-
-     // Animated subtle wispy fog variation across screen so mist feels alive, never flat grey!
-     float drift = sin(i.uv.x * 7.5 + _Time.y * 0.14) * cos(i.uv.y * 5.0 - _Time.y * 0.09);
-     float wispMod = 0.90 + 0.10 * drift;
-
-     float3 veilCol = lerp(_MistColor.rgb, _MoonGlowColor.rgb, moonHalo * 0.68);
-     float veilAmt = saturate(mistDepth * heightBias * wispMod * _MistStrength * 0.62);
-     c = lerp(c, veilCol, veilAmt);
-
-     // Ethereal backlit moon scatter bloom through canopy gaps
-     c += _MoonGlowColor.rgb * (moonHalo * smoothstep(14.0, 75.0, eyeDist) * _MistStrength * 0.22);
-    }
-
-    // Lightweight 8-tap soft cinematic bloom for glowing tungsten bulbs, lanterns, and moonlit mist
-    // (threshold 0.90 eliminates orange rim halos on skin/silk/speakers while keeping lights luminous).
-    float2 texel = _MainTex_TexelSize.xy * 3.0;
+    // Lightweight 4-tap diagonal bloom (halves fullscreen texture bandwidth while preserving warm tungsten glow)
+    float2 texel = _MainTex_TexelSize.xy * 3.2;
     float3 bloom = 0;
-    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel.x, -texel.y)).rgb - 0.90);
-    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel.x, -texel.y)).rgb - 0.90);
-    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel.x,  texel.y)).rgb - 0.90);
-    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel.x,  texel.y)).rgb - 0.90);
-    float2 texel2 = texel * 1.9;
-    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel2.x, 0)).rgb - 0.92) * 0.55;
-    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel2.x, 0)).rgb - 0.92) * 0.55;
-    bloom += max(0, tex2D(_MainTex, i.uv + float2(0,  texel2.y)).rgb - 0.92) * 0.55;
-    bloom += max(0, tex2D(_MainTex, i.uv + float2(0, -texel2.y)).rgb - 0.92) * 0.55;
-    c += bloom * lerp(0.052, 0.082, _Horror);
+    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel.x, -texel.y)).rgb - 0.88);
+    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel.x, -texel.y)).rgb - 0.88);
+    bloom += max(0, tex2D(_MainTex, i.uv + float2(-texel.x,  texel.y)).rgb - 0.88);
+    bloom += max(0, tex2D(_MainTex, i.uv + float2( texel.x,  texel.y)).rgb - 0.88);
+    c += bloom * lerp(0.085, 0.125, _Horror);
 
     // Subtle exposure lift + cinematic exposure/warmth/flash before filmic tonemapping.
     float expMult = (_CinematicExposure > 0.05 ? _CinematicExposure : 1.0);

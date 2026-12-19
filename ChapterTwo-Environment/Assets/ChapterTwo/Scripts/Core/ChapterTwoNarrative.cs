@@ -310,16 +310,6 @@ namespace ThatNight.ChapterTwo
                 GUI.color = Color.white;
             }
 
-            // Subtle Chapter-1 style Space skip cue whenever any character is speaking
-            {
-                var skipStyle = new GUIStyle(outlineStyle) { fontSize = 11, alignment = TextAnchor.MiddleCenter };
-                Rect sr = new Rect(0f, sh - 24f, sw, 18f);
-                skipStyle.normal.textColor = new Color(0f, 0f, 0f, 0.85f * lineAlpha);
-                GUI.Label(new Rect(sr.x + 1f, sr.y + 1f, sr.width, sr.height), "SPACE  Skip", skipStyle);
-                skipStyle.normal.textColor = new Color(0.92f, 0.86f, 0.72f, 0.78f * lineAlpha);
-                GUI.Label(sr, "SPACE  Skip", skipStyle);
-            }
-
             GUI.matrix = prev;
         }
     }

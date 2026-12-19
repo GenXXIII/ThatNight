@@ -16,9 +16,11 @@ namespace ThatNight.ChapterTwo
         {
             SetEvidence();
             SetupTrail();
+            ApplyZonePerformance(PerfZone.VillageRoad);
             cam.Restore();cam.SetGrade(.21f,-.12f,1.33f);
             view.nearClipPlane=.035f;
-            player.Sidearm=true;
+            // Start with flashlight only (full walk/run speed); press G for realistic hand-switch + Harries gun stance
+            player.Sidearm=false;
             player.restrictToVillage=false;
             view.fieldOfView=63;
             player.EnableAt(Trailhead,Quaternion.Euler(-5,0,0));
@@ -32,7 +34,7 @@ namespace ThatNight.ChapterTwo
             if(review)yield return ReviewClues();
             while(!discovered)
             {
-                if(showingLead){yield return null;continue;}
+                if(showingLead || prayingAtShrine){yield return null;continue;}
                 if(inspecting)
                 {
                     yield return Discovery();
@@ -50,7 +52,7 @@ namespace ThatNight.ChapterTwo
                         if(!readDiary && diaryUI.HasReadText)
                         {
                             readDiary=true;
-                            yield return Knock();
+                            yield return ForestEcho();
                         }
                     }
                     yield return null;
@@ -80,7 +82,7 @@ namespace ThatNight.ChapterTwo
                     room=true;sound.SetDreadDrone(.21f);
                     Fx("BedsheetRustle",.32f);
                 }
-                if(!player.Busy&&!story.IsPlaying&&panel==Panel.None&&!inForest)CheckLead(p);
+                if(!player.Busy&&!story.IsPlaying&&panel==Panel.None&&inForest)CheckLead(p);
                 if(!showingLead)Interact();
                 if(!player.Busy && panel==Panel.None && (p.y<1.5f || Input.GetKeyDown(KeyCode.R)))
                     player.EnableAt(inForest?RoadPoint(p.x,p.z):checkpoint,Quaternion.Euler(0,yaw,0));
@@ -91,17 +93,16 @@ namespace ThatNight.ChapterTwo
             story.ClearCinematicSubtitle();
         }
 
-        IEnumerator Knock()
+        // Echoes Chapter 1's haunting forest cry from behind the house (replaces unrelated 3-knock tap sign)
+        IEnumerator ForestEcho()
         {
             player.LockAction(true);
             sound.SilenceAll();
-            var tap=Resources.Load<AudioClip>("ChapterTwo/Audio/Foley/Knuckle");
-            for(int i=0;i<3;i++)
-            {
-                effects.PlayOneShot(tap,.9f);
-                yield return new WaitForSeconds(i==1?.64f:.38f);
-            }
-            sound.PlayWeddingEerieWind(.22f);
+            Fx("NightInsectsForest",.30f);
+            ScarePulse("Scream",.22f,.08f);
+            yield return new WaitForSeconds(1.15f);
+            sound.PlayWeddingEerieWind(.26f);
+            sound.SetDreadDrone(.24f);
             player.LockAction(false);
             Say("Clue_Roots");
         }
@@ -173,12 +174,20 @@ namespace ThatNight.ChapterTwo
                 focus=FindFocus();
                 if(focus!=item)Debug.LogError($"Review could not inspect {item}, found {focus} from {view.transform.position}");
                 yield return Record("43_"+item);
-                if(item==Focus.Entrance||item==Focus.Bedroom)
+                bool isPanel=item==Focus.Entrance||item==Focus.Bedroom;
+                var target=isPanel?(item==Focus.Entrance?entranceOpening:bedroomOpening).WorldCenter():Aim(item);
+                float distance=isPanel?PanelReach:ApproachDistance(item);
+                for(int step=0;step<120;step++)
+                    if(player.StepTowardPoint(target,distance,1f/60))break;
+                player.ReviewLook(target);
+                if(isPanel)
                 {
-                    dragging=item;StartDoor();
-                    Push(item,.22f);yield return new WaitForSeconds(.18f);
+                    var op=item==Focus.Entrance?entranceOpening:bedroomOpening;
+                    BeginOpeningDrag(op);
+                    for(int frame=0;frame<90&&handTravel<.96f;frame++)yield return null;
+                    Push(item,.04f);
                     yield return Record("43_Grip"+item);
-                    Push(item,.45f);ReleaseDoor();
+                    Push(item,.63f);activeOpening=null;ReleaseDoor();player.LockAction(false);
                 }
                 else
                 {
@@ -187,7 +196,7 @@ namespace ThatNight.ChapterTwo
                     while(handling!=Focus.None)
                     {
                         TickHandling();
-                        if(!captured&&reachAmount>.72f){captured=true;yield return Record("43_Use"+item);}
+                        if(!captured&&handTravel>.90f){captured=true;yield return Record("43_Use"+item);}
                         yield return null;
                     }
                     if(diaryUI.IsLetter && diaryUI.IsOpen)

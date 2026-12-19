@@ -18,17 +18,26 @@ namespace ThatNight.ChapterOne.Editor
         const string OverlayExpandedKey = "ThatNight.Environment.SceneOverlayExpanded";
         static int panningView;
 
+        static bool IsSupportedScene()
+        {
+            string p = SceneManager.GetActiveScene().path ?? string.Empty;
+            return p.Contains("ChapterOne") || p.Contains("ChapterTwo") || p.Contains("UnderTheRoots");
+        }
+
         static SceneNavigation()
         {
             SceneView.duringSceneGui += Draw;
             EditorApplication.delayCall += () =>
             {
-                if (Application.isBatchMode || !SceneManager.GetActiveScene().path.Contains("ChapterOne")) return;
+                if (Application.isBatchMode || !IsSupportedScene()) return;
                 if (!SessionState.GetBool(Key + "Initialized", false))
                 {
                     SessionState.SetBool(Key + "Initialized", true);
-                    LitPreviewFast();
-                    FrameHouse();
+                    if (SceneManager.GetActiveScene().path.Contains("ChapterOne"))
+                    {
+                        LitPreviewFast();
+                        FrameHouse();
+                    }
                 }
             };
         }
@@ -41,7 +50,7 @@ namespace ThatNight.ChapterOne.Editor
         }
         static bool Expanded
         {
-            get => EditorPrefs.GetBool(OverlayExpandedKey, false);
+            get => EditorPrefs.GetBool(OverlayExpandedKey, true);
             set => EditorPrefs.SetBool(OverlayExpandedKey, value);
         }
 
@@ -154,6 +163,7 @@ namespace ThatNight.ChapterOne.Editor
             }
         }
 
+        public static void FrameOffice() => Frame(new Vector3(3500f, 1.8f, 0.5f), Quaternion.Euler(14f, 16f, 0f), 9.5f);
         public static void FrameHouse() => Frame(SiteLayout.HousePosition + Vector3.up * 3.4f, Quaternion.Euler(17f, -15f, 0f), 13.5f);
         public static void FrameRoad() => Frame(new Vector3(50f, 5.2f, -102f), Quaternion.Euler(17f, 178f, 0f), 20f);
         public static void FrameGiantTree()
@@ -173,9 +183,10 @@ namespace ThatNight.ChapterOne.Editor
 
         static void Draw(SceneView view)
         {
-            if (!SceneManager.GetActiveScene().path.Contains("ChapterOne")) return;
+            if (!IsSupportedScene()) return;
+            bool isCh2 = SceneManager.GetActiveScene().path.Contains("ChapterTwo") || SceneManager.GetActiveScene().path.Contains("UnderTheRoots");
 
-            Rect panel = !ShowOverlay ? Rect.zero : (Expanded ? new Rect(62f, 8f, 430f, 24f) : new Rect(62f, 8f, 64f, 22f));
+            Rect panel = !ShowOverlay ? Rect.zero : (Expanded ? new Rect(62f, 8f, isCh2 ? 520f : 445f, 24f) : new Rect(62f, 8f, 64f, 22f));
             var e = Event.current;
             int panControl = GUIUtility.GetControlID("ChapterOneScenePan".GetHashCode(), FocusType.Passive);
 
@@ -218,10 +229,11 @@ namespace ThatNight.ChapterOne.Editor
             if (Expanded)
             {
                 if (GUILayout.Button("Lit", EditorStyles.miniButtonLeft)) LitPreviewFast();
-                if (GUILayout.Button("Unlit", EditorStyles.miniButtonMid)) Enable();
+                if (GUILayout.Button("Easy Edit", EditorStyles.miniButtonMid)) Enable();
                 if (GUILayout.Button("Full", EditorStyles.miniButtonRight)) Artwork();
                 GUILayout.Space(4f);
-                if (GUILayout.Button("House", EditorStyles.miniButtonLeft)) FrameHouse();
+                if (isCh2 && GUILayout.Button("Office", EditorStyles.miniButtonLeft)) FrameOffice();
+                if (GUILayout.Button("House", isCh2 ? EditorStyles.miniButtonMid : EditorStyles.miniButtonLeft)) FrameHouse();
                 if (GUILayout.Button("Road", EditorStyles.miniButtonMid)) FrameRoad();
                 if (GUILayout.Button("Big Tree", EditorStyles.miniButtonRight)) FrameGiantTree();
             }

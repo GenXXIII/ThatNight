@@ -20,6 +20,8 @@ namespace ThatNight.ChapterOne
         Quaternion lThighRest, rThighRest, lCalfRest, rCalfRest, lFootRest, rFootRest;
         bool bonesCached;
         bool poseInitialized;
+        [Tooltip("Enable for A-pose Biped rigs (e.g. Chapter 2 VeiledWoman) so arms rotate from their actual cached rest pose without clipping the chest.")]
+        public bool useCachedRestArms;
 
         Vector3 curPelvisOff;
         float curBlendRate = 6.5f;
@@ -358,6 +360,21 @@ namespace ThatNight.ChapterOne
         void BlendArm(Transform arm, float pitchDeg, float yawDeg, float rollDeg, float damp)
         {
             if (!arm || !arm.parent) return;
+            if (useCachedRestArms)
+            {
+                bool isLeft = arm == lUpperArm;
+                Quaternion restLocal = isLeft ? lArmRest : rArmRest;
+                // First drop A-pose arms (~42 deg out) smoothly down to a natural relaxed hanging angle (~8 deg clear of hips),
+                // then apply pitch/yaw/roll in world space so negative pitch swings hanging arms cleanly FORWARD!
+                float naturalDropRoll = isLeft ? 38f : -38f;
+                Quaternion worldDelta = Quaternion.AngleAxis(yawDeg, transform.up)
+                                      * Quaternion.AngleAxis(pitchDeg, transform.right)
+                                      * Quaternion.AngleAxis(rollDeg + naturalDropRoll, transform.forward);
+                Quaternion localDelta = Quaternion.Inverse(arm.parent.rotation) * worldDelta * arm.parent.rotation;
+                Quaternion targetLocal = localDelta * restLocal;
+                arm.localRotation = damp >= 0.999f ? targetLocal : Quaternion.Slerp(arm.localRotation, targetLocal, damp);
+                return;
+            }
             Vector3 euler = arm == lUpperArm ? new Vector3(5.35f, 277.5f, 354.74f) : new Vector3(354.65f, 82.5f, 354.74f);
             BlendBone(arm, Quaternion.Euler(euler), pitchDeg, yawDeg, rollDeg, damp);
         }

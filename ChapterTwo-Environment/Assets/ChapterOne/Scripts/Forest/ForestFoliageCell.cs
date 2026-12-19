@@ -6,6 +6,8 @@ namespace ThatNight.ChapterOne
     [ExecuteAlways]
     public sealed class ForestFoliageCell : MonoBehaviour
     {
+        public static float GlobalMaxDistance = 180f;
+
         public Mesh mesh;
         public Material material;
         public Vector3[] positions;
@@ -32,12 +34,20 @@ namespace ThatNight.ChapterOne
         {
             if (!mesh || !material || positions == null || rotationScale == null || positions.Length != rotationScale.Length) return;
 
-            float activeDist = Application.isPlaying ? distance : Mathf.Min(distance, 55f);
-            Vector3 camPos = camera.transform.position;
-            float dx = camPos.x - cachedCellPos.x;
-            float dz = camPos.z - cachedCellPos.z;
-            float cullR = activeDist + 80f;
-            if (dx * dx + dz * dz > cullR * cullR) return;
+            float activeDist = Application.isPlaying ? Mathf.Min(distance, GlobalMaxDistance) : Mathf.Min(distance, 55f);
+            if (activeDist <= 1f) return;
+
+            Transform camT = camera.transform;
+            Vector3 camPos = camT.position;
+            float dx = cachedCellPos.x - camPos.x;
+            float dz = cachedCellPos.z - camPos.z;
+            float cullR = activeDist + 48f;
+            float cellDistSq = dx * dx + dz * dz;
+            if (cellDistSq > cullR * cullR) return;
+
+            // Fast behind-camera cell rejection when outside immediate cell radius
+            Vector3 camFwd = camT.forward;
+            if (cellDistSq > 48f * 48f && (dx * camFwd.x + dz * camFwd.z) < -44f) return;
 
             int len = positions.Length;
             if (matrices == null || matrices.Length != len)
@@ -47,7 +57,11 @@ namespace ThatNight.ChapterOne
                     matrices[i] = Matrix4x4.TRS(positions[i], Quaternion.Euler(0, rotationScale[i].x, 0), Vector3.one * rotationScale[i].y);
             }
 
+            if (supportsInstancing && !material.enableInstancing)
+                material.enableInstancing = true;
+
             float distSq = activeDist * activeDist;
+            float fx = camFwd.x, fy = camFwd.y, fz = camFwd.z;
             int layer = gameObject.layer;
             int count = 0;
             for (int i = 0; i < len; i++)
@@ -56,7 +70,11 @@ namespace ThatNight.ChapterOne
                 float px = p.x - camPos.x;
                 float py = p.y - camPos.y;
                 float pz = p.z - camPos.z;
-                if (px * px + py * py + pz * pz > distSq) continue;
+                float d2 = px * px + py * py + pz * pz;
+                if (d2 > distSq) continue;
+
+                // Frustum cone reject: skip foliage clearly behind the player (>6m away behind camera)
+                if (d2 > 36f && (px * fx + py * fy + pz * fz) < -3.5f) continue;
 
                 batch[count++] = matrices[i];
                 if (count == 1023)
@@ -71,10 +89,10 @@ namespace ThatNight.ChapterOne
         void Draw(Camera camera, int count, int layer)
         {
             if (supportsInstancing)
-                Graphics.DrawMeshInstanced(mesh, 0, material, batch, count, null, ShadowCastingMode.Off, true, layer, camera, LightProbeUsage.Off);
+                Graphics.DrawMeshInstanced(mesh, 0, material, batch, count, null, ShadowCastingMode.Off, false, layer, camera, LightProbeUsage.Off);
             else
                 for (int i = 0; i < count; i++)
-                    Graphics.DrawMesh(mesh, batch[i], material, layer, camera, 0, null, ShadowCastingMode.Off, true, null, LightProbeUsage.Off);
+                    Graphics.DrawMesh(mesh, batch[i], material, layer, camera, 0, null, ShadowCastingMode.Off, false, null, LightProbeUsage.Off);
         }
     }
 }

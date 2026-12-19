@@ -14,25 +14,25 @@ Place takes under `Assets/ChapterTwo/Resources/ChapterTwo/Audio/Voices/HumanOver
 | MC_Home.wav | Opharn | ផ្ទះមីងខ្ញុំហ្នឹង។ កូនក្រមុំឈ្មោះបុប្ផាមែនទេ? | That’s my aunt’s house. Was the bride called Bopha? | Fear of the answer |
 | MC_Name.wav | Dara | បាទ។ អូផាន់ ឯងស្គាល់គាត់ដែរ? | Yes. Opharn, do you know her? | Surprise, soften on his name |
 | MC_Family.wav | Opharn | បុប្ផា… យើងធំដឹងក្ដីជាមួយគ្នា។ អ្នកណាឃើញប្អូនខ្ញុំចុងក្រោយ? | Bopha… We grew up together. Who saw her last? | Swallow before the question |
-| MC_Photo.wav | Srey Mom | ជាងថតរូប។ គាត់ថាពួកគេនៅក្បែរជណ្ដើរ។ | The photographer. He saw them by the stairs. | Gentle, avoid eye contact |
-| MC_CallAnswer.wav | Aunt | អាឡូ? អូផាន់មែនទេ? | Hello? Opharn, is that you? | Answer quickly |
-| MC_CallHome.wav | Opharn | មីង ខ្ញុំអូផាន់។ គេនិយាយពីរោងការផ្ទះយើងមែនទេ? | Auntie, it’s Opharn. Is it our wedding they’re talking about? | Trying to keep steady |
-| MC_CallRice.wav | Aunt | អូផាន់… មីងដួសបាយទុកឱ្យពួកគេទាំងពីរ។ | Opharn… I put rice out for both of them. | Hold back tears |
-| MC_CallCold.wav | Aunt | បាយត្រជាក់អស់ហើយ។ បុប្ផានិងប្ដីគេបាត់ខ្លួនហើយ ក្មួយ។ | It’s gone cold. Bopha and her husband are missing. | Break on her name |
-| MC_CallAlone.wav | Opharn | មីង… ឥឡូវនេះមីងនៅឯណា? | Auntie… where are you right now? | Lean in, urgent |
-| MC_CallKnock.wav | Aunt | មីងនៅផ្ទះអ្នកជិតខាង ក្បែររោងការ។ មីងខ្លាចចូលផ្ទះយើងណាស់។ | Next door, by the wedding tent. I can’t bring myself to go back inside. | Low and afraid |
-| MC_CallTwice.wav | Opharn | កុំទាន់បារម្ភពេកមីង។ តើប៉ូលិសបានមកពិនិត្យហើយឬនៅ? | Try not to panic, Auntie. Have the local police checked the house yet? | Steady her with your voice |
-| MC_CallThree.wav | Aunt | មកហើយ។ គេរកអ្វីក៏មិនឃើញ។ អូផាន់… បើកូនមីងត្រឡប់មកវិញ តើអ្នកណាបើកទ្វារឲ្យវា? | They found nothing. Opharn… if my girl comes home, who’ll open the door for her? | Let the thought sink in |
-| MC_CallStay.wav | Opharn | មីងនៅទីនោះចាំខ្ញុំ។ ខ្ញុំនឹងទៅរកមីងមុនគេ។ | Wait there for me. I’ll come straight to you. | Quiet promise |
+| MC_Photo.wav | Srey Mom | អ្នកភូមិឃើញកូនក្រមុំរត់ចុះពីផ្ទះចូលព្រៃ ហើយកូនកំលោះរត់តាមពីក្រោយ។ | Villagers saw the bride run straight down from the house into the forest, and the groom chased after her. | Gentle, avoid eye contact |
+| MC_CallAnswer.wav | Aunt | អាឡូ? អូផាន់មែនទេក្មួយ? | Hello? Opharn, is that you? | Answer quickly |
+| MC_CallHome.wav | Opharn | មីង ខ្ញុំអូផាន់! ព្រឹកមិញខ្ញុំទើបតែទូរស័ព្ទនិយាយជាមួយបុប្ផាមុនពិធីការ... មានរឿងអីកើតឡើងមីង? | Auntie, it’s Opharn! I just spoke to Bopha on the phone this morning before the wedding… what happened? | Trying to keep steady |
+| MC_CallRice.wav | Aunt | អូផាន់អើយ... ពិធីការពេលថ្ងៃសប្បាយណាស់ តែពេលយប់រាំវង់ ភ្លើងរានហាលស្រាប់តែរលត់ ហើយទ្វារផ្ទះបើកឯង! | Oh Opharn… the ceremony went so well, but during the evening Romvong dance, the porch light flickered and the house doors swung open on their own! | Hold back tears |
+| MC_CallCold.wav | Aunt | បុប្ផាដើរចេញពីបន្ទប់មង្គលដូចគេសណ្តំ ហើយរត់ចូលព្រៃងងឹត... វណ្ណារត់តាមនាង ហើយបាត់ទាំងពីរនាក់! | Bopha stepped out of the bridal room as if in a trance and bolted into the dark forest… Vanna ran after her, and they both vanished! | Break on her name |
+| MC_CallAlone.wav | Opharn | មីង… អ្នកភូមិបានចូលរកក្នុងព្រៃទេ? ឥឡូវមីងនៅឯណា? | Auntie… did everyone search the forest? Where are you staying right now? | Lean in, urgent |
+| MC_CallKnock.wav | Aunt | គេកាន់ពិលរកពេញមួយយប់ ឃើញតែស្នៀតសក់ផ្កាម្លិះ និងខ្សែសូត្រដាច់ក្នុងភក់... មីងខ្លាចផ្ទះរោងការពេក ទើបមកនៅផ្ទះចាស់ខាងភូមិ។ | They searched with flashlights all night—we only found her jasmine hairpin and torn silk in the mud… I’m too terrified to stay at the wedding house, so I’m at our old village house. | Low and afraid |
+| MC_CallTwice.wav | Opharn | មីងកុំភ័យពេក។ ប៉ូលិសបានមកពិនិត្យផ្ទះរោងការហើយឬនៅ? | Try to stay calm, Auntie. Have the local police inspected the wedding house yet? | Steady her with your voice |
+| MC_CallThree.wav | Aunt | មកបិទខ្សែហាមចូលហើយ តែរកពួកគេមិនឃើញទេ។ អូផាន់... មកជួយរកបុប្ផា និងវណ្ណាផងក្មួយ! | They taped off the yard, but they found nothing. Opharn… please come help find Bopha and Vanna! | Plead tearfully |
+| MC_CallStay.wav | Opharn | មីងចាំខ្ញុំនៅផ្ទះនោះ។ ព្រឹកមិញខ្ញុំសន្យាថានឹងមករកបុប្ផា... ខ្ញុំបើកឡានទៅរកមីងឥឡូវនេះហើយ។ | Wait for me at the house, Auntie. I promised Bopha this morning I’d come… I’m driving straight to you right now. | Quiet promise |
 | MC_Mgr1.wav | Opharn | លោកប្រធាន ខ្ញុំសុំប្ដូរសំណុំរឿង។ ករណីរោងការនៅស្វាយជ្រំ ខ្ញុំសុំទទួលស៊ើបអង្កេតដោយផ្ទាល់។ | Sir, I need to switch cases. Let me take over the Svay Chrum wedding investigation. | Formal but breathless |
 | MC_Mgr2.wav | Team leader | ចុះសំណុំរឿងបច្ចុប្បន្នរបស់ឯង? ហេតុអ្វីបានជាឯងចង់ទទួលករណីនោះ? | What about your current case? Why do you want that one? | Concern under authority |
 | MC_Mgr3.wav | Opharn | ខ្ញុំបិទសំណុំរឿងរួចហើយ។ កូនក្រមុំជាប្អូនជីដូនមួយខ្ញុំ… ដូចប្អូនបង្កើតអ៊ីចឹង។ | I’ve filed it. The bride is my cousin… She’s like a little sister to me. | Voice catches on sister |
 | MC_Mgr4.wav | Team leader | ទៅចុះ។ ទៅរកមីងឯងសិន។ អូផាន់… ប្រយ័ត្នខ្លួនផង។ | Go. Speak to your aunt first. Opharn… be careful. | Pause before warning |
-| MC_Porch1.wav | Aunt | អូផាន់! មីងឮសូរឡាន… មីងស្មានថាបុប្ផាមកវិញ។ | Opharn! When I heard the car… I thought it was Bopha. | Relief turns to grief |
-| MC_Porch2.wav | Opharn | មីង ខ្ញុំនៅទីនេះហើយ។ មុនបាត់ខ្លួន បុប្ផាបាននិយាយអ្វីខ្លះ? | I’m here, Auntie. What did she say before she disappeared? | Reassuring, give her time |
-| MC_Porch3.wav | Aunt | កាលនៅតូច ពេលនាងខ្លាច នាងគោះជញ្ជាំងបីដង ហៅឯង។ យប់មិញ… មីងឮសូរនោះទៀត។ | As a child, she’d knock three times on the wall when she needed you. Last night… I heard it again. | Whisper the last sentence |
-| MC_Porch4.wav | Aunt | នាងចងសំបុត្រនឹងសសររោងការ។ នាងថា ទុកឲ្យបងអូផាន់។ | She tied a letter to a post in the wedding tent. “For Brother Opharn,” she said. | Collect yourself, quote Bopha softly |
-| MC_Porch5.wav | Opharn | ខ្ញុំនឹងទៅមើល។ មីងទុកភ្លើងឲ្យនាងផង… ដូចរាល់ដង។ | I’ll look for it. Leave the light on for her… like you always do. | Tender, avoid a false promise |
+| MC_Porch1.wav | Aunt | អូផាន់! ពេលឮសូរឡានលើផ្លូវដីក្រហម... មីងស្មានថាបុប្ផា និងវណ្ណាត្រឡប់មកវិញហើយ។ | Opharn! When I heard the car on the red dirt road… I prayed Bopha and Vanna had come home. | Relief turns to grief |
+| MC_Porch2.wav | Opharn | មីង ខ្ញុំមកដល់ហើយ។ មុនបុប្ផារត់ចូលព្រៃ តើនាងមាននិយាយអ្វីប្លែកទេ? | I’m here, Auntie. Before Bopha ran into the forest, did she tell you anything strange? | Reassuring, give her time |
+| MC_Porch3.wav | Aunt | តាំងពីម៉ោង៤ទៀបភ្លឺ ក្រោយឯងទូរស័ព្ទមក នាងភ័យខ្លាចពីសុបិនអាក្រក់ ឃើញស្រីម្នាក់យំក្រោមដើមឈើធំក្នុងព្រៃក្រោយផ្ទះ។ | Ever since four in the morning after you called her, she was shaken by a nightmare—a crying woman beneath the giant tree in the forest behind our house. | Trembling, remembering dawn |
+| MC_Porch4.wav | Aunt | មុនពិធីរាំវង់ នាងបានចងសំបុត្រទុកលើសសររោងការថា «ទុកឲ្យបងអូផាន់»។ ហើយកំណត់ហេតុនាងនៅក្នុងបន្ទប់មង្គលលើផ្ទះ។ | Before the evening dance, she tied a letter to the wedding tent post—‘For Brother Opharn,’ she said. And her diary is still upstairs in the bridal bedroom. | Collect yourself, quote Bopha softly |
+| MC_Porch5.wav | Opharn | ខ្ញុំនឹងទៅផ្ទះរោងការឥឡូវនេះ រកតម្រុយដែលបុប្ផាទុកឲ្យ ហើយនាំពួកគេមកវិញ។ មីងសម្រាកនៅទីនេះចុះ។ | I’ll go straight to the wedding house, follow what Bopha left for me, and bring them back. Stay safe here, Auntie. | Steady, protective promise |
 | CH2_S07_Protag_01.wav | Opharn | ខ្ញុំនឹកផ្ទះនេះណាស់... ហេតុអ្វីយប់នេះស្ងាត់គួរឲ្យព្រឺម៉្លេះ? | I miss this house... Why is it so eerily quiet tonight? | A memory interrupted by dread |
 | CH2_New_08.wav | Opharn | នោះជាខ្សែកមែនទេ?... | Is that a necklace?... | Barely audible wonder |
 | CH2_New_09A.wav | Ghost | កុំប៉ះវា!... | Don't touch it!... | Sharp warning in one breath |
@@ -42,6 +42,6 @@ Place takes under `Assets/ChapterTwo/Resources/ChapterTwo/Audio/Voices/HumanOver
 | CH2_New_11.wav | Ghost | អ្នកមិនគួរមកទីនេះទេ... | You should never have come here... | Cold and almost kind |
 | Clue_Tent.wav | Opharn | ស្រោមសំបុត្រនេះសរសេរឈ្មោះខ្ញុំ… «បង មើលក្នុងប្រអប់លើតុទទួលភ្ញៀវក្នុងផ្ទះ»។ | My name… “Brother, look inside the box on the gift table in the house.” | Read in disbelief |
 | Clue_Case.wav | Opharn | ប្រអប់ខ្សែកទទេ… ក្រោមគម្របមានសរសេរថា «កំណត់ហេតុនៅក្បាលគ្រែអូន»។ | An empty necklace case. Under the lid… “My diary is by my pillow.” | Frustration, then recognition |
-| Clue_Roots.wav | Opharn | ឫសភ្លោះ… បុប្ផា បងចាំកន្លែងហ្នឹងបានហើយ។ | The twin roots… Bopha, I remember where that is. | Sudden certainty |
+| Clue_Roots.wav | Opharn | ឫសភ្លោះក្រោយផ្ទះ… ដើមឈើធំក្នុងសុបិនបុប្ផា! បងត្រូវទៅទីនោះឥឡូវនេះ។ | The twin roots behind the house… the giant tree from Bopha’s nightmare! I have to go there now. | Sudden realization |
 | Clue_Mirror.wav | Opharn | កញ្ចក់នៅតែមានស្នាមម្រាមដៃ។ ដូចជាមានអ្នកទើបតែជូតវា។ | Finger marks on the glass. Someone just wiped it. | Uneasy, under breath |
 | Clue_Wait.wav | Opharn | បុប្ផា… ចាំបងផង។ | Bopha… wait for me. | Pleading |

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using static ThatNight.ChapterTwo.VillageMotorbike;
 using UnityEngine;
 using V=UnityEngine.Vector3;
@@ -13,170 +14,425 @@ namespace ThatNight.ChapterTwo
         {
             var light=Target("Practical",position).gameObject.AddComponent<Light>();
             light.range=radius;light.color=color;light.intensity=intensity;
+            light.shadows=LightShadows.None;
             return light;
         }
 
         static readonly V VillageCentre=new(2100,0,0);
-        static V AuntSpot=>VillageCentre+new V(0.2f,.015f,5.6f);
+        // Aunt waits near the front yard path inside the open wooden gate in front of her stilt house
+        static V AuntSpot=>VillageCentre+new V(0.35f,.015f,3.4f);
         Transform village;
+        readonly List<Material> villageMats=new();
         bool metAunt,visiting;
 
         /// <summary>
-        /// Builds Aunt's isolated Cambodian wooden stilt house standing alone in a dark forest clearing,
-        /// surrounded on all sides by dense jungle trees, tropical undergrowth, and a narrow dirt forest path.
+        /// Builds Aunt's redesigned authentic rural Cambodian wooden stilt house (ផ្ទះឈើខ្មែរ),
+        /// compound yard, red laterite dirt road (ផ្លូវដីក្រហម), split-bamboo fence & wooden gate,
+        /// traditional Khmer spirit house (រានព្រះភូមិ), clay water jars (ពាងទឹក), under-stilt daybed,
+        /// Cambodian sugar palms (ដើមត្នោត), banana clusters (ដើមចេក), and lightweight static-batched trees for 60 FPS.
         /// </summary>
         void PrepareNeighbour()
         {
-            village=Target("Svay Chrum / Aunt's isolated forest house",VillageCentre);
-            Transform Solid(string name,V centre,V size,Material mat)
-            {
-                var t=Node(village,name,centre);
-                Box(t,V.zero,size,mat);
-                t.gameObject.AddComponent<BoxCollider>().size=size;
-                return t;
-            }
-            var soilMat=road.Find("Lawn").GetComponent<Renderer>().sharedMaterial;
-            var house=road.Find("Family house");
-            var wood=screen.parent.Find("Writing surface").GetComponent<Renderer>().sharedMaterial;
-            var forestMat=new Material(soilMat){color=new Color(0.18f,0.24f,0.16f)};
+            village=Target("Svay Chrum / Aunt's Cambodian stilt homestead",VillageCentre);
+            var staticRoot=Node(village,"StaticCambodianHomestead",V.zero);
 
-            // Broad forest floor clearing + subtle worn dirt footpath from car to Aunt's lone porch
-            Solid("Forest clearing ground",new V(0,-.105f,4f),new V(150,.2f,150),forestMat);
-            for(int i=0;i<10;i++)
+            Material MakeMat(Color c,float gloss=0.14f,float metal=0f,float emit=0f,string tex=null,float rx=1f,float ry=1f)
             {
-                float pz=-11f+i*2.1f;
-                float px=Mathf.Sin(i*0.55f)*0.55f;
-                Box(village,new V(px,.008f,pz),new V(2.4f+0.25f*Mathf.Sin(i),.016f,2.35f),soilMat);
+                var m=new Material(Shader.Find("Standard")){color=c,enableInstancing=true};
+                m.SetFloat("_Glossiness",gloss);
+                m.SetFloat("_Metallic",metal);
+                if(tex!=null)
+                {
+                    var t=Resources.Load<Texture2D>("ChapterTwo/Textures/"+tex);
+                    if(t){m.mainTexture=t;m.mainTextureScale=new Vector2(rx,ry);}
+                }
+                if(emit>0f){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",c*emit);}
+                villageMats.Add(m);
+                return m;
             }
 
-            // ONE isolated Cambodian stilt house standing completely alone in the forest clearing
-            var home=Instantiate(house,village);
-            home.name="Auntie's lone forest house";
-            home.localPosition=new V(0.8f,0f,14.8f);
-            home.localRotation=Quaternion.Euler(0f,-4f,0f);
-            home.localScale=V.one*0.80f;
-            var wall=home.gameObject.AddComponent<BoxCollider>();
-            wall.size=new V(14f,6f,11.5f);wall.center=V.up*3f;
+            Transform Part(string name,V pos,V scale,Material mat,PrimitiveType prim=PrimitiveType.Cube,Transform parent=null,V euler=default)
+            {
+                var go=GameObject.CreatePrimitive(prim);
+                go.name=name;
+                var col=go.GetComponent<Collider>();
+                if(col)Destroy(col);
+                go.transform.SetParent(parent?parent:staticRoot,false);
+                go.transform.localPosition=pos;
+                go.transform.localEulerAngles=euler;
+                go.transform.localScale=scale;
+                var mr=go.GetComponent<Renderer>();
+                mr.sharedMaterial=mat;
+                mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                return go.transform;
+            }
 
-            // Warm interior lamp glow spilling softly through Aunt's wooden shutters
-            var houseGlow=Practical(home.position+new V(0.4f,3.1f,-3.6f),new Color(1f,.62f,.28f),1.7f,9.5f);
-            houseGlow.transform.SetParent(village,true);
+            // Authentic Cambodian rural material palette
+            var redRoadMat=MakeMat(new Color(.52f,.28f,.17f),.08f,0f,0f,"Road_RedLateriteDirt",1.6f,14f);
+            var redTrackMat=MakeMat(new Color(.38f,.20f,.12f),.06f,0f,0f,"Road_RedLateriteDirt",1.2f,14f);
+            var yardSoilMat=MakeMat(new Color(.44f,.26f,.16f),.06f,0f,0f,"Road_RedLateriteDirt",3.5f,3.5f);
+            var grassMat=MakeMat(new Color(.16f,.25f,.12f),.05f);
+            var ditchWater=MakeMat(new Color(.12f,.18f,.17f),.75f);
+            var darkTeak=MakeMat(new Color(.24f,.15f,.09f),.16f);
+            var warmTeak=MakeMat(new Color(.36f,.22f,.13f),.18f);
+            var weatheredWood=MakeMat(new Color(.30f,.21f,.14f),.12f);
+            var bambooMat=MakeMat(new Color(.52f,.43f,.26f),.18f);
+            var clayTileMat=MakeMat(new Color(.48f,.21f,.13f),.18f);
+            var tinRoofMat=MakeMat(new Color(.34f,.36f,.38f),.32f,.42f);
+            var concreteMat=MakeMat(new Color(.56f,.54f,.49f),.10f);
+            var limeMat=MakeMat(new Color(.78f,.74f,.66f),.12f);
+            var jarMat=MakeMat(new Color(.34f,.24f,.18f),.28f);
+            var reedMat=MakeMat(new Color(.42f,.50f,.28f),.12f);
+            var kramaRed=MakeMat(new Color(.62f,.14f,.14f),.10f);
+            var palmBark=MakeMat(new Color(.25f,.19f,.14f),.08f);
+            var palmLeaf=MakeMat(new Color(.14f,.30f,.11f),.16f);
+            var bananaLeaf=MakeMat(new Color(.19f,.38f,.13f),.22f);
+            var wireMat=MakeMat(new Color(.08f,.08f,.09f),.2f);
+            var warmLampGlow=MakeMat(new Color(1f,.74f,.36f),.4f,0f,2.2f);
+            var windowGlow=MakeMat(new Color(1f,.66f,.28f),.25f,0f,1.45f);
+            var shrineGold=MakeMat(new Color(.82f,.62f,.24f),.48f,.45f);
 
-            // Rustic wooden lantern post beside the dirt path entrance to her lone porch
-            Box(village,new V(-2.3f,1.25f,4.4f),new V(.11f,2.5f,.11f),wood);
-            Box(village,new V(-1.95f,2.38f,4.4f),new V(.72f,.08f,.08f),wood);
+            // 1. Rural Cambodian Ground Plane + East-West Red Laterite Village Road (ផ្លូវដីក្រហម)
+            //    Aunt's stilt house sits ALONGSIDE the road so the car drives in from the side past her gate!
+            Part("Countryside meadow",new V(0f,-.12f,4f),new V(150f,.20f,150f),grassMat);
+            // Red laterite country lane running parallel along the front of Aunt's compound (X = -46 to +38 at Z = -5.2)
+            Part("Red laterite roadbed",new V(-4f,.015f,-5.2f),new V(84f,.06f,6.0f),redRoadMat);
+            Part("Road verge north",new V(-4f,-.02f,-1.8f),new V(84f,.05f,1.6f),yardSoilMat);
+            Part("Road verge south",new V(-4f,-.02f,-8.8f),new V(84f,.05f,1.8f),yardSoilMat);
+            // Twin worn vehicle wheel ruts running along the east-west red dirt road
+            Part("Wheel rut N",new V(-4f,.048f,-4.35f),new V(82f,.012f,.62f),redTrackMat);
+            Part("Wheel rut S",new V(-4f,.048f,-6.05f),new V(82f,.012f,.62f),redTrackMat);
+            // Shallow rural roadside rain ditch & packed red earth homestead yard pad
+            Part("Roadside ditch",new V(-2f,-.04f,-1.75f),new V(72f,.06f,1.35f),ditchWater);
+            Part("Homestead yard red soil",new V(0.8f,.015f,10.2f),new V(24f,.06f,21f),yardSoilMat);
+            // Wooden plank driveway / culvert bridge crossing the roadside ditch directly into Aunt's open gate
+            for(int p=0;p<6;p++)
+                Part("Bridge plank",new V(0.15f,.065f,-2.35f+p*.24f),new V(3.6f,.055f,.20f),weatheredWood);
 
-            // Dense 360-degree Cambodian jungle forest enclosing the isolated house clearing
+            // 2. Authentic Cambodian Wooden Stilt House (ផ្ទះឈើខ្មែរ)
+            var houseRoot=Node(staticRoot,"Aunt's Khmer Stilt House",new V(1.1f,0f,12.2f));
+            houseRoot.localEulerAngles=new V(0f,-6f,0f);
+
+            // Packed earthen plinth under stilts
+            Part("Under-house earth plinth",new V(0f,.05f,.3f),new V(10.6f,.10f,8.6f),redTrackMat,PrimitiveType.Cube,houseRoot);
+
+            // 12 sturdy hardwood stilts (សសរផ្ទះ) with concrete footing pads (ជើងតាង)
+            float[] stiltX={-4.4f,-1.45f,1.45f,4.4f};
+            float[] stiltZ={-3.5f,-0.2f,3.4f};
+            for(int ix=0;ix<stiltX.Length;ix++)
+            for(int iz=0;iz<stiltZ.Length;iz++)
+            {
+                float sx=stiltX[ix],sz=stiltZ[iz];
+                Part("Stilt footing",new V(sx,.22f,sz),new V(.38f,.44f,.38f),concreteMat,PrimitiveType.Cube,houseRoot);
+                Part("Hardwood stilt",new V(sx,1.25f,sz),new V(.22f,2.30f,.22f),darkTeak,PrimitiveType.Cube,houseRoot);
+                if(iz>0)
+                    Part("Floor joist Z",new V(sx,2.22f,(stiltZ[iz]+stiltZ[iz-1])*.5f),new V(.16f,.20f,stiltZ[iz]-stiltZ[iz-1]),darkTeak,PrimitiveType.Cube,houseRoot);
+            }
+            foreach(float sz in stiltZ)
+                Part("Cross beam X",new V(0f,2.34f,sz),new V(9.3f,.18f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
+
+            // Raised timber floor deck (main house + front covered veranda)
+            Part("Raised timber deck",new V(0f,2.46f,-.05f),new V(9.4f,.12f,7.5f),warmTeak,PrimitiveType.Cube,houseRoot);
+
+            // Upper wooden house walls (back living quarters: Z = -1.35 to +3.55, veranda: Z = -3.65 to -1.35)
+            Part("Back wall",new V(0f,4.05f,3.45f),new V(9.0f,3.10f,.18f),warmTeak,PrimitiveType.Cube,houseRoot);
+            Part("Left wall",new V(-4.42f,4.05f,1.05f),new V(.18f,3.10f,4.95f),warmTeak,PrimitiveType.Cube,houseRoot);
+            Part("Right wall",new V(4.42f,4.05f,1.05f),new V(.18f,3.10f,4.95f),warmTeak,PrimitiveType.Cube,houseRoot);
+            // Front wall flanking central double wooden doors
+            Part("Front wall L",new V(-2.65f,4.05f,-1.35f),new V(3.65f,3.10f,.18f),warmTeak,PrimitiveType.Cube,houseRoot);
+            Part("Front wall R",new V(2.65f,4.05f,-1.35f),new V(3.65f,3.10f,.18f),warmTeak,PrimitiveType.Cube,houseRoot);
+            Part("Front door lintel",new V(0f,5.15f,-1.35f),new V(1.85f,.92f,.18f),warmTeak,PrimitiveType.Cube,houseRoot);
+            // Decorative horizontal teak trim battens across upper facade
+            foreach(float ty in new[]{2.62f,3.62f,4.68f,5.52f})
+                Part("Facade trim",new V(0f,ty,-1.46f),new V(9.1f,.07f,.06f),darkTeak,PrimitiveType.Cube,houseRoot);
+            // Wooden double doors (slightly ajar with warm interior amber oil-lamp glow!)
+            Part("Interior lamp glow doorway",new V(0f,3.58f,-1.28f),new V(1.38f,2.16f,.06f),windowGlow,PrimitiveType.Cube,houseRoot);
+            Part("Front door L",new V(-.46f,3.58f,-1.44f),new V(.68f,2.18f,.07f),darkTeak,PrimitiveType.Cube,houseRoot,new V(0f,22f,0f));
+            Part("Front door R",new V(.48f,3.58f,-1.40f),new V(.68f,2.18f,.07f),darkTeak,PrimitiveType.Cube,houseRoot,new V(0f,-8f,0f));
+
+            // Classic Khmer louvered wooden windows on front facade (warm amber glow peeking through shutters)
+            foreach(float wx in new[]{-2.75f,2.75f})
+            {
+                Part("Window sill",new V(wx,3.38f,-1.48f),new V(1.38f,.09f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
+                Part("Window glow",new V(wx,4.02f,-1.42f),new V(1.12f,1.16f,.05f),windowGlow,PrimitiveType.Cube,houseRoot);
+                Part("Shutter L",new V(wx-.68f,4.02f,-1.52f),new V(.48f,1.20f,.06f),darkTeak,PrimitiveType.Cube,houseRoot,new V(0f,38f,0f));
+                Part("Shutter R",new V(wx+.68f,4.02f,-1.52f),new V(.48f,1.20f,.06f),darkTeak,PrimitiveType.Cube,houseRoot,new V(0f,-32f,0f));
+            }
+
+            // Front covered wooden veranda (រានហាល) posts + balustrade railings (leaving center stair opening)
+            foreach(float px in new[]{-4.4f,-1.25f,1.25f,4.4f})
+                Part("Veranda column",new V(px,4.02f,-3.55f),new V(.18f,3.05f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
+            Part("Veranda eave beam",new V(0f,5.48f,-3.55f),new V(9.3f,.18f,.20f),darkTeak,PrimitiveType.Cube,houseRoot);
+            foreach(int side in new[]{-1,1})
+            {
+                Part("Rail top",new V(side*2.82f,3.44f,-3.55f),new V(3.15f,.09f,.11f),darkTeak,PrimitiveType.Cube,houseRoot);
+                Part("Rail mid",new V(side*2.82f,2.98f,-3.55f),new V(3.15f,.07f,.08f),warmTeak,PrimitiveType.Cube,houseRoot);
+                for(int b=0;b<5;b++)
+                    Part("Baluster",new V(side*(1.58f+b*.62f),2.96f,-3.55f),new V(.07f,.92f,.07f),warmTeak,PrimitiveType.Cube,houseRoot);
+                Part("Side rail",new V(side*4.42f,3.44f,-2.45f),new V(.10f,.09f,2.25f),darkTeak,PrimitiveType.Cube,houseRoot);
+            }
+
+            // Front wooden staircase (ជណ្ដើរឈើ) descending cleanly from veranda to yard concrete landing
+            Part("Stair concrete pad",new V(0f,.08f,-6.2f),new V(2.55f,.16f,1.45f),concreteMat,PrimitiveType.Cube,houseRoot);
+            for(int s=0;s<8;s++)
+            {
+                float t=s/7f;
+                Part("Stair tread",new V(0f,.26f+t*2.08f,-5.82f+t*2.18f),new V(1.92f,.08f,.34f),warmTeak,PrimitiveType.Cube,houseRoot);
+            }
+            foreach(int side in new[]{-1,1})
+            {
+                // Negative X pitch (-43 deg) slopes cleanly upward from yard (-5.8) to veranda (-3.6) parallel to treads!
+                Part("Stair stringer",new V(side*.98f,1.24f,-4.72f),new V(.11f,.20f,3.35f),darkTeak,PrimitiveType.Cube,houseRoot,new V(-43f,0f,0f));
+                Part("Stair handrail",new V(side*.98f,2.10f,-4.72f),new V(.08f,.08f,3.35f),darkTeak,PrimitiveType.Cube,houseRoot,new V(-43f,0f,0f));
+                Part("Stair bottom post",new V(side*.98f,.68f,-5.92f),new V(.13f,1.35f,.13f),darkTeak,PrimitiveType.Cube,houseRoot);
+            }
+
+            // Steeply pitched traditional Cambodian Clay-Tile Gabled Roof (ដំបូលក្បឿងខ្មែរ) + Khmer gable peaks
+            Part("Roof slope L",new V(-2.72f,7.02f,1.05f),new V(6.45f,.18f,6.4f),clayTileMat,PrimitiveType.Cube,houseRoot,new V(0f,0f,31f));
+            Part("Roof slope R",new V(2.72f,7.02f,1.05f),new V(6.45f,.18f,6.4f),clayTileMat,PrimitiveType.Cube,houseRoot,new V(0f,0f,-31f));
+            Part("Roof ridge cap",new V(0f,8.66f,1.05f),new V(.30f,.28f,6.6f),clayTileMat,PrimitiveType.Cube,houseRoot);
+            // Front & back wooden triangular gable infill (ហោជាង) + traditional crossed Khmer roof finials
+            foreach(float gz in new[]{-1.38f,3.48f})
+            {
+                Part("Gable lower",new V(0f,6.05f,gz),new V(7.5f,1.05f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
+                Part("Gable mid",new V(0f,6.92f,gz),new V(4.8f,.95f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
+                Part("Gable peak",new V(0f,7.72f,gz),new V(2.2f,.85f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
+                // Ornate crossed wooden Khmer roof finials (ក្បាលដំបូល)
+                Part("Khmer finial L",new V(-.18f,8.95f,gz+(gz<0?-.65f:.65f)),new V(.10f,1.15f,.10f),shrineGold,PrimitiveType.Cube,houseRoot,new V(0f,0f,-24f));
+                Part("Khmer finial R",new V(.18f,8.95f,gz+(gz<0?-.65f:.65f)),new V(.10f,1.15f,.10f),shrineGold,PrimitiveType.Cube,houseRoot,new V(0f,0f,24f));
+            }
+            // Lower corrugated-tin front veranda awning (សំយាប) sheltering the porch & stairs
+            Part("Veranda tin awning",new V(0f,5.68f,-3.05f),new V(10.2f,.10f,3.95f),tinRoofMat,PrimitiveType.Cube,houseRoot,new V(14f,0f,0f));
+            // Hanging porch tungsten bulb beneath the veranda eave
+            Part("Porch lamp cord",new V(0f,5.12f,-3.35f),new V(.025f,.62f,.025f),wireMat,PrimitiveType.Cube,houseRoot);
+            Part("Porch lamp shade",new V(0f,4.82f,-3.35f),new V(.34f,.09f,.34f),tinRoofMat,PrimitiveType.Cylinder,houseRoot);
+            Part("Porch lamp bulb",new V(0f,4.72f,-3.35f),new V(.13f,.16f,.13f),warmLampGlow,PrimitiveType.Sphere,houseRoot);
+
+            // Under-stilt Cambodian living props (ក្រោមផ្ទះ): wooden slat daybed (គ្រែឈើ), mat, water jars (ពាងទឹក)
+            Part("Under-stilt daybed top",new V(-2.65f,.58f,-.65f),new V(2.15f,.10f,1.45f),warmTeak,PrimitiveType.Cube,houseRoot);
+            Part("Woven reed mat",new V(-2.65f,.64f,-.65f),new V(1.98f,.025f,1.32f),reedMat,PrimitiveType.Cube,houseRoot);
+            Part("Krama pillow",new V(-3.35f,.72f,-.65f),new V(.36f,.14f,.65f),kramaRed,PrimitiveType.Cube,houseRoot);
+            foreach(int lx in new[]{-1,1})foreach(int lz in new[]{-1,1})
+                Part("Daybed leg",new V(-2.65f+lx*.92f,.29f,-.65f+lz*.58f),new V(.10f,.58f,.10f),darkTeak,PrimitiveType.Cube,houseRoot);
+            // Large Cambodian earthen/cement water jars (ពាងទឹក) beside front-right stairs
+            foreach(V jp in new[]{new V(2.55f,.48f,-3.25f),new V(3.48f,.44f,-3.05f)})
+            {
+                Part("Water jar body",jp,new V(.78f,.46f,.78f),jarMat,PrimitiveType.Sphere,houseRoot);
+                Part("Water jar base",jp+V.down*.32f,new V(.56f,.22f,.56f),jarMat,PrimitiveType.Cylinder,houseRoot);
+                Part("Water jar rim",jp+V.up*.38f,new V(.52f,.08f,.52f),jarMat,PrimitiveType.Cylinder,houseRoot);
+                Part("Water jar lid",jp+V.up*.46f,new V(.58f,.04f,.58f),weatheredWood,PrimitiveType.Cylinder,houseRoot);
+            }
+
+            // (Spirit house removed near Aunt's home so the iconic Khmer Spirit House belongs exclusively to the Save Place.)
+
+            // 4. Split-Bamboo & Timber Compound Fence (របងឫស្សី) + Open Wooden Gate (ទ្វាររបង)
+            for(int side=-1;side<=1;side+=2)
+            {
+                float startX=side>0?2.25f:-2.05f;
+                for(int i=0;i<9;i++)
+                {
+                    float fx=startX+side*i*1.45f;
+                    Part("Fence post",new V(fx,.62f,-.72f),new V(.11f,1.28f,.11f),weatheredWood);
+                    if(i>0)
+                    {
+                        float midX=fx-side*.725f;
+                        Part("Bamboo rail top",new V(midX,1.02f,-.72f),new V(1.48f,.075f,.065f),bambooMat);
+                        Part("Bamboo rail mid",new V(midX,.66f,-.72f),new V(1.48f,.075f,.065f),bambooMat);
+                        Part("Bamboo rail low",new V(midX,.32f,-.72f),new V(1.48f,.075f,.065f),bambooMat);
+                    }
+                }
+            }
+            // Sturdy wooden gateposts flanking Aunt's entrance + warm gatepost lantern
+            Part("Gatepost L",new V(-2.05f,1.18f,-.72f),new V(.22f,2.38f,.22f),darkTeak);
+            Part("Gatepost R",new V(2.25f,1.08f,-.72f),new V(.22f,2.18f,.22f),darkTeak);
+            Part("Gate lantern arm",new V(-1.68f,2.22f,-.72f),new V(.76f,.08f,.08f),darkTeak);
+            Part("Gate lantern glow",new V(-1.38f,2.04f,-.72f),new V(.18f,.24f,.18f),warmLampGlow);
+            // Open rustic bamboo slatted gate wings swung neatly inward right from the gateposts (Z = -0.72 -> +0.75)
+            foreach(int side in new[]{-1,1})
+            {
+                var wing=Node(staticRoot,side<0?"Open gate wing L":"Open gate wing R",new V(side<0?-2.05f:2.25f,0f,-.72f));
+                wing.localEulerAngles=new V(0f,side<0?-16f:16f,0f);
+                Part("Gate stile near",new V(0f,.58f,.08f),new V(.08f,1.08f,.08f),darkTeak,PrimitiveType.Cube,wing);
+                Part("Gate stile far",new V(0f,.58f,1.42f),new V(.08f,1.08f,.08f),darkTeak,PrimitiveType.Cube,wing);
+                foreach(float ry in new[]{.30f,.64f,.96f})
+                    Part("Gate slat",new V(0f,ry,.75f),new V(.06f,.075f,1.42f),bambooMat,PrimitiveType.Cube,wing);
+            }
+
+            // 5. Rural Cambodian Wooden Utility Poles + Overhead Lines along the opposite side of the East-West Road
+            for(int i=0;i<5;i++)
+            {
+                float px=-30f+i*15f;
+                Part("Road power pole",new V(px,3.2f,-8.65f),new V(.18f,6.4f,.18f),darkTeak);
+                Part("Pole crossarm",new V(px,5.95f,-8.65f),new V(.10f,.09f,1.25f),darkTeak);
+                if(i<4)
+                {
+                    Part("Power wire A",new V(px+7.5f,5.88f,-9.05f),new V(15f,.024f,.024f),wireMat);
+                    Part("Power wire B",new V(px+7.5f,5.88f,-8.25f),new V(15f,.024f,.024f),wireMat);
+                }
+                if(i==2)
+                {
+                    Part("Road lamp arm",new V(px,5.65f,-7.85f),new V(.07f,.07f,1.55f),weatheredWood);
+                    Part("Road lamp bulb",new V(px,5.52f,-7.15f),new V(.22f,.12f,.28f),warmLampGlow);
+                }
+            }
+
+            // 6. Iconic Cambodian Sugar Palms (ដើមត្នោត) & Organic Tropical Foliage Clusters
             var treeTpl=road.Find("Orchard");
             var shrubTpl=road.Find("Hibiscus");
+
+            void SpawnSugarPalm(V pos,float h,float yaw)
+            {
+                var p=Node(staticRoot,"Sugar palm",pos);
+                p.localEulerAngles=new V(0f,yaw,0f);
+                Part("TrunkA",new V(0f,h*.28f,0f),new V(.28f,h*.29f,.28f),palmBark,PrimitiveType.Cylinder,p);
+                Part("TrunkB",new V(.14f,h*.74f,.06f),new V(.20f,h*.27f,.20f),palmBark,PrimitiveType.Cylinder,p,new V(1.4f,0f,-2.2f));
+                var crown=Node(p,"Crown",new V(.22f,h,.08f));
+                for(int f=0;f<11;f++)
+                {
+                    float a=f*(360f/11f)+(f%2)*12f;
+                    float pitch=f%3==0?12f:(f%3==1?32f:50f);
+                    var fr=Node(crown,"Frond",V.zero);
+                    fr.localEulerAngles=new V(pitch,a,0f);
+                    // Graceful 2-segment arched palm frond (slender stem + drooping fan tip)
+                    Part("FrondStem",new V(0f,.02f,.88f),new V(.16f,.035f,1.75f),palmLeaf,PrimitiveType.Cube,fr,new V(-6f,0f,0f));
+                    Part("FrondTip",new V(0f,-.26f,2.15f),new V(.48f,.03f,1.35f),palmLeaf,PrimitiveType.Cube,fr,new V(28f,0f,0f));
+                }
+            }
+
+            // Organic Cambodian yard tropical shrubs (using Chapter 1's sculpted Hibiscus mesh instead of blocky cube planks!)
+            void SpawnBananaCluster(V pos,float scale,float yaw)
+            {
+                if(shrubTpl)
+                {
+                    for(int s=0;s<3;s++)
+                    {
+                        float a=(yaw+s*120f)*Mathf.Deg2Rad;
+                        var b=Instantiate(shrubTpl,staticRoot);
+                        b.name="Yard tropical foliage";
+                        b.localPosition=pos+new V(Mathf.Cos(a)*.55f,0f,Mathf.Sin(a)*.55f);
+                        b.localRotation=Quaternion.Euler(0f,yaw+s*115f,0f);
+                        b.localScale=shrubTpl.localScale*(scale*(0.85f+s*0.18f));
+                    }
+                }
+            }
+
+            // Keep clear of the east-west road corridor (Z between -9.5 and -1.5)
+            SpawnSugarPalm(new V(-8.8f,0f,15.5f),11.8f,24f);
+            SpawnSugarPalm(new V(9.6f,0f,17.2f),12.6f,112f);
+            SpawnSugarPalm(new V(12.2f,0f,6.4f),10.8f,205f);
+            SpawnSugarPalm(new V(-15.5f,0f,5.2f),11.2f,68f);
+            SpawnSugarPalm(new V(13.5f,0f,-12.2f),12.0f,148f);
+            SpawnSugarPalm(new V(-11.4f,0f,-12.5f),12.4f,300f);
+
+            // Lush organic tropical shrubs flanking Aunt's stilt house & bamboo fence
+            SpawnBananaCluster(new V(-5.8f,0f,10.2f),1.15f,18f);
+            SpawnBananaCluster(new V(7.6f,0f,9.6f),1.25f,142f);
+            SpawnBananaCluster(new V(8.8f,0f,1.2f),1.05f,74f);
+            SpawnBananaCluster(new V(-6.9f,0f,1.6f),1.10f,210f);
+            SpawnBananaCluster(new V(-12.2f,0f,2.0f),1.00f,38f);
+
+            // Lightweight rural village treeline backdrop (keeping east-west road completely clear!)
             var rng=new System.Random(20069);
             float NextR(float lo,float hi)=>lo+(hi-lo)*(float)rng.NextDouble();
 
             if(treeTpl)
             {
-                // Inner clearing perimeter ring + deeper dense jungle canopy rings
-                for(int ring=0;ring<3;ring++)
+                V[] treeSpots={
+                    new(-13.5f,0f,18f),new(-17f,0f,9f),new(-23f,0f,3f),new(-28f,0f,5f),new(-22f,0f,-13.5f),
+                    new(14.5f,0f,18f),new(16.5f,0f,8f),new(22f,0f,3f),new(17f,0f,-13f),new(8f,0f,-14.5f),
+                    new(-6f,0f,23f),new(2f,0f,24.5f),new(9.5f,0f,23f),new(-18f,0f,24f),new(18f,0f,24f),
+                    new(-22f,0f,14f),new(-2f,0f,-15f),new(22f,0f,13f),new(-12f,0f,-14.5f),new(-30f,0f,-14f),
+                    new(26f,0f,-14f),new(-10f,0f,30f),new(0f,0f,31f),new(11f,0f,30f),new(-34f,0f,12f),new(30f,0f,10f)
+                };
+                foreach(var tp in treeSpots)
                 {
-                    int count=ring==0?24:ring==1?28:30;
-                    float minRad=ring==0?13.5f:ring==1?23f:35f;
-                    float maxRad=ring==0?19.5f:ring==1?32f:52f;
-                    for(int i=0;i<count;i++)
-                    {
-                        float ang=(i/(float)count)*Mathf.PI*2f+NextR(-0.14f,0.14f);
-                        float rad=NextR(minRad,maxRad);
-                        float tx=Mathf.Cos(ang)*rad;
-                        float tz=6f+Mathf.Sin(ang)*rad;
-
-                        // Keep the lone house footprint and the narrow south forest car track clear
-                        if(Mathf.Abs(tx-0.8f)<9.5f && tz>6.5f && tz<23.5f)continue;
-                        if(Mathf.Abs(tx)<5.2f && tz>-19f && tz<9f)continue;
-
-                        var t=Instantiate(treeTpl,village);
-                        t.name="Forest jungle tree";
-                        t.localPosition=new V(tx,0f,tz);
-                        t.localRotation=Quaternion.Euler(0f,NextR(0f,360f),0f);
-                        float sc=NextR(0.85f,1.55f)*(ring==2?1.2f:1.0f);
-                        t.localScale=treeTpl.localScale*sc;
-                    }
-                }
-                // Flanking jungle trees framing the narrow dirt approach road behind the sedan
-                for(int i=0;i<10;i++)
-                {
-                    int s=i%2==0?-1:1;
-                    float tx=s*NextR(5.8f,10.5f);
-                    float tz=-15f+(i/2)*4.6f+NextR(-1.2f,1.2f);
-                    var t=Instantiate(treeTpl,village);
-                    t.name="Trail canopy tree";
-                    t.localPosition=new V(tx,0f,tz);
+                    var t=Instantiate(treeTpl,staticRoot);
+                    t.name="Village mango tree";
+                    t.localPosition=tp+new V(NextR(-1.0f,1.0f),0f,NextR(-1.0f,1.0f));
                     t.localRotation=Quaternion.Euler(0f,NextR(0f,360f),0f);
-                    t.localScale=treeTpl.localScale*NextR(0.9f,1.35f);
+                    t.localScale=treeTpl.localScale*NextR(0.95f,1.45f);
+                    foreach(var c in t.GetComponentsInChildren<Collider>(true))Destroy(c);
                 }
             }
 
             if(shrubTpl)
             {
-                for(int i=0;i<44;i++)
+                for(int i=0;i<18;i++)
                 {
-                    float ang=NextR(0f,Mathf.PI*2f);
-                    float rad=NextR(9.5f,26f);
+                    float ang=i*(Mathf.PI*2f/18f)+NextR(-0.12f,0.12f);
+                    float rad=NextR(11.5f,19.5f);
                     float sx=Mathf.Cos(ang)*rad;
-                    float sz=5f+Mathf.Sin(ang)*rad;
-                    if(Mathf.Abs(sx)<3.4f && sz>-14f && sz<8f)continue;
-                    if(Mathf.Abs(sx-0.8f)<7.5f && sz>9f && sz<21f)continue;
-                    var bush=Instantiate(shrubTpl,village);
-                    bush.name="Forest undergrowth";
+                    float sz=7f+Mathf.Sin(ang)*rad;
+                    // Keep road corridor & front yard clear
+                    if(sz>-9.8f && sz<-1.2f)continue;
+                    if(Mathf.Abs(sx-1.1f)<6.5f && sz>5.5f && sz<18.5f)continue;
+                    var bush=Instantiate(shrubTpl,staticRoot);
+                    bush.name="Roadside shrub";
                     bush.localPosition=new V(sx,0f,sz);
                     bush.localRotation=Quaternion.Euler(0f,NextR(0f,360f),0f);
-                    bush.localScale=shrubTpl.localScale*NextR(0.85f,1.65f);
+                    bush.localScale=shrubTpl.localScale*NextR(0.9f,1.45f);
                 }
             }
 
-            // Warm porch lantern lighting contrasting with cool blue forest moonlight
-            var postLamp=Practical(VillageCentre+new V(-1.62f,2.28f,4.4f),new Color(1f,.66f,.30f),2.1f,10f);
-            postLamp.transform.SetParent(village,true);
-            var porchLantern=Practical(AuntSpot+new V(1.1f,2.35f,2.4f),new Color(1f,.58f,.25f),2.7f,11f);
+            // Static-batch the entire redesigned Cambodian homestead so it runs at locked 60+ FPS!
+            OptimizeHierarchy(staticRoot,keepLargeShadows:false);
+            CombineStaticGroup(staticRoot);
+
+            // Warm Cambodian evening lighting: gatepost lantern, porch lamp, under-stilt lamp, road pole lamp
+            var gateLamp=Practical(VillageCentre+new V(-1.38f,2.05f,-.72f),new Color(1f,.68f,.32f),1.72f,10f);
+            gateLamp.transform.SetParent(village,true);
+            var porchLantern=Practical(VillageCentre+new V(1.1f,4.55f,8.85f),new Color(1f,.62f,.28f),1.97f,12f);
             porchLantern.transform.SetParent(village,true);
-            var forestMoon=Practical(VillageCentre+new V(-8f,12f,-4f),new Color(.42f,.58f,.92f),1.15f,36f);
-            forestMoon.transform.SetParent(village,true);
+            var underHouseLamp=Practical(VillageCentre+new V(0.8f,2.05f,11.6f),new Color(1f,.58f,.24f),1.7f,9.5f);
+            underHouseLamp.transform.SetParent(village,true);
+            var skylight=Practical(VillageCentre+new V(2.7f,3.6f,2.8f),new Color(.52f,.68f,1f),1.12f,7f);
+            skylight.transform.SetParent(village,true);
+            var roadPoleLamp=Practical(VillageCentre+new V(0f,5.15f,-7.15f),new Color(1f,.72f,.36f),1.9f,15f);
+            roadPoleLamp.transform.SetParent(village,true);
+            roadPoleLamp.renderMode=LightRenderMode.ForceVertex;
             Show(village,false);
         }
 
         /// <summary>
-        /// Non-playable opening cutscene: Opharn arrives at Aunt's isolated forest house,
-        /// walks in first-person POV along the forest path to meet Aunt (wearing her traditional Sampot),
-        /// and walks slowly beside her while they talk before heading to Bopha's wedding hill.
-        /// Every dialogue line can be skipped with Space.
+        /// Arrival at Aunt's Cambodian stilt house:
+        /// 1. Establishing exterior camera shot showing the front edge/facade of Aunt's house, gate, spirit house,
+        ///    and sugar palms as Opharn's sedan pulls up along the red laterite road and brakes outside the gate.
+        /// 2. Opharn steps out and walks through the open bamboo gate straight to Aunt to hear what happened in Chapter 1.
+        /// Hold Space (CircleSkipUI) skips the cutscene block straight to Hill Road gameplay.
         /// </summary>
         IEnumerator VillageVisit()
         {
             bool skipped=skip;
-            skip=false;atVillage=true;visiting=true;playing=false;fade=1;
+            atVillage=true;visiting=true;playing=false;fade=1;
             story.ClearCinematicSubtitle();sound.SilenceAll();
             player.DisableControl();
             cast.HideAllOfficeCast();Show(man.transform,false);
             Show(office,false);Show(road,false);Show(yard,false);
             Show(village,true);Show(sedan,true);
-            SetDay(.055f);RenderSettings.fogDensity=.026f;
-            cam.Restore();cam.SetGrade(.14f,-.09f,1.26f);view.nearClipPlane=.035f;
-            sedan.SetPositionAndRotation(VillageCentre+new V(1.55f,.01f,-10.2f),Quaternion.Euler(0f,-6f,0f));
+            ApplyZonePerformance(PerfZone.AuntHouse);
+            SetDay(.06f);RenderSettings.fogDensity=.018f;
+            cam.Restore();cam.SetGrade(.12f,-.06f,1.22f);view.nearClipPlane=.035f;
+
+            var wheels=System.Array.FindAll(sedan.GetComponentsInChildren<Transform>(),t=>t.name=="Wheel");
             foreach(var light in sedan.GetComponentsInChildren<Light>(true))light.enabled=true;
 
             var aunt=cast.AuntMother;
             Show(aunt.transform,true);
-            V auntStart=AuntSpot+new V(0.6f,0f,0.6f);
-            V auntWalkEnd=AuntSpot+new V(-1.9f,0f,2.4f);
-            Place(aunt,auntStart,186f,Mode.StandingConverse,Mood.Worried);
-            aunt.lookWorldPos=VillageCentre+new V(-0.5f,1.5f,-6f);
+            V auntStart=AuntSpot+new V(0.55f,0f,1.85f);
+            V auntMeetSpot=AuntSpot+new V(0.25f,0f,-0.25f);
+            Place(aunt,auntStart,184f,Mode.StandingConverse,Mood.Worried);
+            aunt.lookWorldPos=VillageCentre+new V(-0.6f,1.3f,-14f);
 
-            sound.PlayWeddingEerieWind(.22f);
+            sound.PlayWeddingEerieWind(.20f);
             sound.PlayMysteryScore(.11f);
             surface=Surface.Dirt;
             elapsed=0;
 
             float stepClock=0f;
-            void StepAudio(float pace)
+            void StepAudio(float distance)
             {
-                stepClock+=Time.deltaTime*pace;
+                stepClock+=distance/.72f;
                 if(stepClock>=1f)
                 {
                     stepClock-=1f;
@@ -186,110 +442,218 @@ namespace ThatNight.ChapterTwo
                     {
                         steps.pitch=0.96f+0.07f*Mathf.Sin(Time.time*13f);
                         steps.panStereo=shoeIndex%2==0?-.08f:.08f;
-                        steps.PlayOneShot(clip,story.IsVoiceAudioPlaying?0.36f:0.58f);
+                        steps.PlayOneShot(clip,story.IsVoiceAudioPlaying?0.36f:0.56f);
                     }
                 }
             }
 
-            V walkFrom=VillageCentre+new V(-0.75f,1.62f,-7.6f);
-            V walkMeet=auntStart+new V(-0.35f,1.62f,-2.35f);
-            V walkTogetherEnd=auntWalkEnd+new V(-0.15f,1.62f,-2.05f);
+            // Car drives from the SIDE along the east-west red dirt road alongside Aunt's house & stops outside her gate!
+            V carStartPos=VillageCentre+new V(-26.5f,.055f,-4.85f);
+            V carStopPos=VillageCentre+new V(-1.85f,.055f,-4.55f);
 
-            // 1. Opening non-playable POV walk through the forest clearing up to Aunt's lone house
-            if(!skipped)
+            // 1. Cinematic FRONT-EDGE OF CAR camera shot as the sedan drives in from the side of Aunt's house
+            //    along the red dirt road and brakes neatly outside her open bamboo gate! (Fixed camera: no glance!)
+            if(!skipped && !skip)
             {
-                yield return Shot("26I_ForestApproach",4.4f,t=>{
-                    float u=Ease(t);
+                allowGlance=false;
+                sound.PlayCarDirtStop(.62f);
+                aunt.mode=Mode.WalkNatural;
+                aunt.PrimeWalk(0.65f);
+                yield return Shot("26I_ArrivalCarFrontEdge",4.8f,t=>{
                     fade=1f-Ease(t*3.2f);
-                    float bobY=Mathf.Sin(t*Mathf.PI*12f)*0.022f*(1f-Ease((t-0.84f)/0.16f));
-                    float swayX=Mathf.Cos(t*Mathf.PI*6f)*0.014f*(1f-Ease((t-0.84f)/0.16f));
-                    V eye=V.Lerp(walkFrom,walkMeet,u)+new V(swayX,bobY,0f);
-                    V look=V.Lerp(VillageCentre+new V(0.5f,2.3f,12f),Head(aunt)-V.up*.10f,Ease((t-0.25f)/0.75f));
-                    aunt.lookWorldPos=eye;
-                    Look(eye,look,24f,swayX*-18f);
-                    if(t<0.90f)StepAudio(2.05f);
+                    // Smooth deceleration curve as the car pulls up alongside Aunt's house from the left side
+                    float drive=1f-Mathf.Pow(1f-Mathf.Clamp01(t/0.86f),2.4f);
+                    V cPos=V.Lerp(carStartPos,carStopPos,drive);
+                    float brakePitch=Mathf.Sin(Mathf.Clamp01((t-0.65f)/0.25f)*Mathf.PI)*0.85f;
+                    // Heading East (+X = yaw 90 deg) gently angling slightly toward the roadside verge as it parks
+                    float yaw=Mathf.Lerp(90f,84f,Ease(Mathf.Clamp01((t-0.55f)/0.40f)));
+                    sedan.SetPositionAndRotation(cPos,Quaternion.Euler(brakePitch,yaw,0f));
+                    float dist=(cPos-carStartPos).magnitude;
+                    foreach(var w in wheels)w.localEulerAngles=V.right*(dist*Mathf.Rad2Deg/.33f);
+
+                    // Aunt steps anxiously forward from her porch steps toward the open roadside gate
+                    float aMove=Ease(Mathf.Clamp01((t-0.25f)/0.68f));
+                    V aPos=V.Lerp(auntStart,auntMeetSpot,aMove);
+                    aunt.transform.position=aPos;
+                    if(aMove>=0.98f && aunt.mode!=Mode.StandingConverse) aunt.mode=Mode.StandingConverse;
+                    V faceCar=V.ProjectOnPlane(cPos-aPos,V.up);
+                    if(faceCar.sqrMagnitude>.001f)
+                        aunt.transform.rotation=Quaternion.Slerp(aunt.transform.rotation,Quaternion.LookRotation(faceCar),Time.deltaTime*5f);
+                    aunt.lookWorldPos=cPos+V.up*1.1f;
+
+                    // Camera positioned at the BEHIND-RIGHT EDGE of the car (just behind the rear-right corner & taillights),
+                    // looking past the sleek right side of the sedan across the road toward Aunt's Cambodian stilt house & gate!
+                    float pull=Ease(t);
+                    V camLocal=new V(Mathf.Lerp(2.05f,2.48f,pull),Mathf.Lerp(1.34f,1.56f,pull),Mathf.Lerp(-4.35f,-3.75f,pull));
+                    V camEye=sedan.TransformPoint(camLocal);
+                    V lookAhead=sedan.TransformPoint(new V(-0.45f,1.02f,6.5f));
+                    V lookHouseAndAunt=V.Lerp(VillageCentre+new V(1.1f,2.45f,9.2f),aPos+V.up*1.25f,0.55f);
+                    Look(camEye,V.Lerp(lookAhead,lookHouseAndAunt,0.35f+0.48f*pull),27f,0f,.0018f*(1f-pull));
                 },null,0.55f);
 
-                // 2. Aunt greets Opharn (MC_Porch1) as she steps slightly forward toward him
+                // Snap car parked parallel along the roadside outside the gate; switch to player first-person POV!
+                sedan.SetPositionAndRotation(carStopPos,Quaternion.Euler(0f,84f,0f));
+                aunt.transform.position=auntMeetSpot;
+                aunt.mode=Mode.StandingConverse;
+                if(!skip)sound.PlayCarDoorExit(.64f);
+
+                allowGlance=true;
+                V walkFrom=VillageCentre+new V(-1.25f,1.62f,-3.15f);
+                V walkMeet=auntMeetSpot+new V(-0.28f,1.62f,-2.05f);
+                float walkLength=V.Distance(walkFrom,walkMeet),lastWalk=0;
+                yield return Shot("26J_ApproachAunt",3.0f,t=>{
+                    float u=Ease(t);
+                    float bobY=-Mathf.Cos(u*walkLength*Mathf.PI*2/.72f)*.016f*(1f-Ease((t-0.82f)/0.18f));
+                    float swayX=Mathf.Sin(u*walkLength*Mathf.PI/.72f)*.012f*(1f-Ease((t-0.82f)/0.18f));
+                    V eye=V.Lerp(walkFrom,walkMeet,u)+new V(swayX,bobY,0f);
+                    V look=V.Lerp(VillageCentre+new V(1.0f,2.6f,9.5f),Head(aunt)-V.up*.10f,Ease(t*1.2f));
+                    aunt.lookWorldPos=eye;
+                    V faceDir=V.ProjectOnPlane(eye-aunt.transform.position,V.up);
+                    if(faceDir.sqrMagnitude>.001f)
+                        aunt.transform.rotation=Quaternion.Slerp(aunt.transform.rotation,Quaternion.LookRotation(faceDir),Time.deltaTime*5f);
+                    Look(eye,look,25f,swayX*-14f);
+                    StepAudio((u-lastWalk)*walkLength);lastWalk=u;
+                },null,0.65f);
+
+                // 2. Direct conversation with Aunt about what happened in Chapter 1 (no tap/knock sign!)
+                V talkEye=walkMeet;
+                V sideStepEnd=auntMeetSpot+new V(-1.15f,0f,1.35f);
+                V talkEyeEnd=sideStepEnd+new V(-0.20f,1.62f,-1.95f);
+
                 aunt.emotion=Mood.Worried;
                 yield return Shot("MC_Porch1",3.6f,t=>{
-                    V eye=walkMeet+new V(0f,Mathf.Sin(t*2.4f)*0.005f,0f);
+                    V eye=talkEye+new V(0f,Mathf.Sin(t*2.4f)*0.005f,0f);
                     aunt.lookWorldPos=eye;
                     aunt.transform.rotation=Quaternion.LookRotation(V.ProjectOnPlane(eye-aunt.transform.position,V.up));
-                    Look(eye,Head(aunt)-V.up*.10f,28f);
+                    Look(eye,Head(aunt)-V.up*.145f,33f);
                 },"MC_Porch1");
 
-                // 3. Walk slowly alongside Aunt across her lone forest yard as they talk (MC_Porch2 & MC_Porch3)
+                // Walk a few gentle steps together closer to her front porch steps while discussing Chapter 1's events
                 aunt.mode=Mode.WalkNatural;
-                aunt.PrimeWalk(0.75f);
-                V midAunt=V.Lerp(auntStart,auntWalkEnd,0.52f);
-                V midEye=V.Lerp(walkMeet,walkTogetherEnd,0.52f);
+                aunt.PrimeWalk(0.65f);
+                lastWalk=stepClock=0;walkLength=V.Distance(talkEye,talkEyeEnd);
                 yield return Shot("MC_Porch2",3.6f,t=>{
                     float u=Ease(t);
-                    V aPos=V.Lerp(auntStart,midAunt,u);
+                    V aPos=V.Lerp(auntMeetSpot,sideStepEnd,u);
                     aunt.transform.position=aPos;
-                    V dir=V.ProjectOnPlane(auntWalkEnd-auntStart,V.up);
-                    if(dir.sqrMagnitude>.001f)aunt.transform.rotation=Quaternion.Slerp(aunt.transform.rotation,Quaternion.LookRotation(dir),Time.deltaTime*4f);
-                    float bobY=Mathf.Sin(t*Mathf.PI*8f)*0.018f;
-                    V eye=V.Lerp(walkMeet,midEye,u)+new V(0f,bobY,0f);
+                    if(u>0.97f && aunt.mode!=Mode.StandingConverse) aunt.mode=Mode.StandingConverse;
+                    V eye=V.Lerp(talkEye,talkEyeEnd,u)+new V(0f,-Mathf.Cos(u*walkLength*Mathf.PI*2/.72f)*.014f*Mathf.Sin(u*Mathf.PI),0f);
+                    V faceDir=V.ProjectOnPlane(V.Lerp(sideStepEnd,eye,Ramp(u,.48f,.90f))-aPos,V.up);
+                    if(faceDir.sqrMagnitude>.001f)
+                        aunt.transform.rotation=Quaternion.Slerp(aunt.transform.rotation,Quaternion.LookRotation(faceDir),Time.deltaTime*4f);
                     aunt.lookWorldPos=eye;
-                    Look(eye,Head(aunt)-V.up*.09f,26f);
-                    StepAudio(1.45f);
+                    Look(eye,Head(aunt)-V.up*.145f,Mathf.Lerp(33,35,u));
+                    StepAudio((u-lastWalk)*walkLength);lastWalk=u;
                 },"MC_Porch2");
 
+                aunt.mode=Mode.StandingConverse;
                 aunt.emotion=Mood.Shocked;
                 yield return Shot("MC_Porch3",4.8f,t=>{
-                    float u=Ease(t);
-                    V aPos=V.Lerp(midAunt,auntWalkEnd,u);
-                    aunt.transform.position=aPos;
-                    bool stopped=t>0.72f;
-                    if(stopped && aunt.mode!=Mode.StandingConverse)aunt.mode=Mode.StandingConverse;
-                    V faceDir=V.ProjectOnPlane((stopped?walkTogetherEnd:auntWalkEnd)-aPos,V.up);
-                    if(faceDir.sqrMagnitude>.001f)aunt.transform.rotation=Quaternion.Slerp(aunt.transform.rotation,Quaternion.LookRotation(faceDir),Time.deltaTime*4f);
-                    float bobY=stopped?Mathf.Sin(t*2.4f)*0.004f:Mathf.Sin(t*Mathf.PI*7f)*0.016f;
-                    V eye=V.Lerp(midEye,walkTogetherEnd,u)+new V(0f,bobY,0f);
+                    V eye=talkEyeEnd+new V(0f,Mathf.Sin(t*2.2f)*0.004f,0f);
+                    V faceDir=V.ProjectOnPlane(eye-aunt.transform.position,V.up);
+                    if(faceDir.sqrMagnitude>.001f)
+                        aunt.transform.rotation=Quaternion.Slerp(aunt.transform.rotation,Quaternion.LookRotation(faceDir),Time.deltaTime*5f);
                     aunt.lookWorldPos=eye;
-                    Look(eye,Head(aunt)-V.up*.10f,27f);
-                    if(!stopped)StepAudio(1.35f);
-                },"MC_Porch3",0.78f);
+                    Look(eye,Head(aunt)-V.up*.14f,35+3*Ease(t));
+                },"MC_Porch3",0.75f);
 
-                // 4. Aunt tells Opharn about Bopha's letter tied to the wedding tent post (MC_Porch4 & MC_Porch5)
-                aunt.mode=Mode.StandingConverse;
                 aunt.emotion=Mood.Uneasy;
-                yield return Shot("MC_Porch4",3.8f,t=>{
-                    V eye=walkTogetherEnd+new V(0f,Mathf.Sin(t*2.2f)*0.004f,0f);
-                    V faceDir=V.ProjectOnPlane(eye-auntWalkEnd,V.up);
-                    if(faceDir.sqrMagnitude>.001f)aunt.transform.rotation=Quaternion.Slerp(aunt.transform.rotation,Quaternion.LookRotation(faceDir),Time.deltaTime*5f);
-                    aunt.lookWorldPos=t>0.4f?sedan.position:eye;
-                    Look(eye,Head(aunt)-V.up*.11f,29f);
+                yield return Shot("MC_Porch4",4.2f,t=>{
+                    V eye=talkEyeEnd+new V(0f,Mathf.Sin(t*2.2f)*0.004f,0f);
+                    aunt.lookWorldPos=t>0.45f?sedan.position:eye;
+                    Look(eye,Head(aunt)-V.up*.14f,38-5*Ease(t));
                 },"MC_Porch4");
 
                 aunt.emotion=Mood.Worried;
-                yield return Shot("MC_Porch5",3.6f,t=>{
-                    V eye=walkTogetherEnd+new V(0f,Mathf.Sin(t*2.2f)*0.004f,0f);
+                yield return Shot("MC_Porch5",3.8f,t=>{
+                    V eye=talkEyeEnd+new V(0f,Mathf.Sin(t*2.2f)*0.004f,0f);
                     aunt.lookWorldPos=eye;
-                    Look(eye,Head(aunt)-V.up*.10f,28f);
+                    Look(eye,Head(aunt)-V.up*.14f,35+3*Ease(t));
                 },"MC_Porch5");
 
-                yield return Shot("26J_Depart",1.35f,t=>{
+                // Aunt hands Opharn a pack of Khmer incense sticks (ធូប ១ ដុំ) and tells him to light 3 sticks & pray at the spirit house
+                if(!skip)
+                {
+                    V handGoal=V.Lerp(aunt.transform.position+V.up*1.12f,talkEyeEnd+V.down*.32f,0.60f);
+                    var offerTarget=Target("AuntIncenseOffer",handGoal);
+                    aunt.emotion=Mood.Worried;
+                    aunt.rightHandIkTarget=offerTarget;
+                    receivingIncense=true;
+                    incenseTakenByOpharn=false;
+                    incenseReceiveT=0f;
+                    if(incensePackModel) Show(incensePackModel,true);
+
+                    yield return Shot("MC_Porch6_Incense",5.8f,t=>{
+                        float u=Ease(t);
+                        V eye=talkEyeEnd+new V(0f,Mathf.Sin(t*2.0f)*0.004f,0f);
+                        V faceDir=V.ProjectOnPlane(eye-aunt.transform.position,V.up);
+                        if(faceDir.sqrMagnitude>.001f)
+                            aunt.transform.rotation=Quaternion.Slerp(aunt.transform.rotation,Quaternion.LookRotation(faceDir),Time.deltaTime*5f);
+
+                        // Aunt holds the Khmer incense pack out cleanly toward Opharn, then lowers her arm after he takes it
+                        float offerOut=Ramp(t,.06f,.28f)*(1f-Ramp(t,.56f,.82f));
+                        V restOffer=aunt.transform.position+V.up*1.02f+aunt.transform.forward*.24f+aunt.transform.right*.12f;
+                        V extOffer=V.Lerp(aunt.transform.position+V.up*1.15f,eye+V.down*.32f,0.62f);
+                        offerTarget.position=V.Lerp(restOffer,extOffer,offerOut);
+                        aunt.rightHandIkTarget=offerOut>.02f?offerTarget:null;
+
+                        V auntPalm=aunt.RightHandBone?aunt.RightHandBone.position:offerTarget.position;
+                        incenseHandoffWorld=auntPalm+V.up*.02f;
+                        incenseReceiveT=t;
+
+                        if(!incenseTakenByOpharn && t>=.50f)
+                        {
+                            incenseTakenByOpharn=true;
+                            Fx("BedsheetRustle",.22f);
+                        }
+                        if(incensePackModel && !incenseTakenByOpharn)
+                        {
+                            V packUp=(V.up+(eye-auntPalm).normalized*.28f).normalized;
+                            incensePackModel.SetPositionAndRotation(auntPalm+V.up*.015f,
+                                Quaternion.LookRotation(V.ProjectOnPlane(eye-auntPalm,V.up).normalized,packUp));
+                        }
+
+                        // Subtle gaze dip toward the incense pack during handoff, then back up to Aunt's eyes
+                        float glancePack=Ramp(t,.18f,.44f)*(1f-Ramp(t,.70f,.94f));
+                        V lookTarget=V.Lerp(Head(aunt)-V.up*.14f,incenseHandoffWorld,glancePack*.72f);
+                        aunt.lookWorldPos=V.Lerp(eye,incenseHandoffWorld,glancePack*.65f);
+                        Look(eye,lookTarget,Mathf.Lerp(35f,31f,u));
+                    },"MC_Porch6_Incense",0.52f);
+
+                    aunt.rightHandIkTarget=null;
+                    receivingIncense=false;
+                    incenseTakenByOpharn=false;
+                    if(incensePackModel) Show(incensePackModel,false);
+                    Destroy(offerTarget.gameObject);
+                }
+
+                yield return Shot("26K_Depart",1.25f,t=>{
                     fade=Ease(t);
-                    Look(walkTogetherEnd,Head(aunt)-V.up*.10f,28f);
+                    Look(talkEyeEnd,Head(aunt)-V.up*.145f,33);
                 });
             }
 
             metAunt=true;
+            hasIncensePack=true;
             Show(village,false);Show(aunt.transform,false);
-            visiting=false;skip=skipped||pendingLoad!=null;
+            visiting=false;
+            // Hold Space skips only this scene (VillageVisit), advancing cleanly to HillRoad (unless loading a save!)
+            skip=pendingLoad!=null;
         }
 
         IEnumerator CallHome()
         {
+            // Player is NOT physically present at Aunt's house during phone call: lock camera completely (no glance!)
+            allowGlance=false;fade=0f;skip=false;
             Show(office,false);
             cast.HideAllOfficeCast();
             Show(village,true);
+            ApplyZonePerformance(PerfZone.AuntHouse);
+            SetDay(.18f);RenderSettings.fogDensity=.012f;
+            cam.SetGrade(.10f,-.05f,1.04f);
             var aunt=cast.AuntMother;
             Show(aunt.transform,true);
-            Place(aunt,AuntSpot,178,Mode.HoldPhoneCall,Mood.Worried);
+            Place(aunt,AuntSpot+new V(.5f,0f,2.2f),178,Mode.HoldPhoneCall,Mood.Worried);
             aunt.phoneRaise=0;
             aunt.phoneDialing=false;
             var receiver=Instantiate(cast.HeldPhone,aunt.RightHandBone,false);
@@ -298,9 +662,17 @@ namespace ThatNight.ChapterTwo
             aunt.handset=receiver.transform;
             aunt.SnapPoseImmediate();
             sound.PlayPhoneDial(.36f);
-            V eye=AuntSpot+new V(-.74f,1.59f,-.96f);
+            V phoneSpot=AuntSpot+new V(.5f,0f,2.2f);
+            V eye=phoneSpot+new V(-.76f,1.59f,-.98f);
             V centre=Head(aunt)-V.up*.155f;
-            void Phone(float t)=>Look(eye,centre,41);
+            // Locked camera positions. Cut to the listening side at the change in her story.
+            bool close=false;
+            void Phone(float t)
+            {
+                V angle=close?new V(-.68f,.035f,.27f):V.zero;
+                V focus=centre+(close?V.up*.052f:V.zero);
+                Look(eye+angle*.36f,focus,close?48:37);
+            }
             yield return Shot("15_Ring",2.35f,t=>{
                 aunt.phoneRaise=Ease((t-.21f)*1.75f);Phone(t);
             });
@@ -308,14 +680,19 @@ namespace ThatNight.ChapterTwo
                 "MC_CallAlone","MC_CallKnock","MC_CallTwice","MC_CallThree","MC_CallStay"})
             {
                 bool flinch=id=="MC_CallKnock"||id=="MC_CallCold";
+                if(id=="MC_CallCold")close=true;
+                if(id=="MC_CallAlone")close=false;
+                if(id=="MC_CallKnock")close=true;
                 aunt.emotion=flinch?Mood.Shocked:id=="MC_CallStay"?Mood.Uneasy:Mood.Worried;
-                aunt.lookWorldPos=AuntSpot+new V(flinch?.65f:-.42f,flinch?1.5f:1.22f,-2.4f);
+                aunt.lookWorldPos=phoneSpot+new V(flinch?.65f:-.42f,flinch?1.5f:1.22f,-2.4f);
                 yield return Shot(id,2.9f,Phone,id);
             }
             if(!skip)sound.PlayPhoneHangup(.34f);
             yield return Shot("26_HangUp",1.6f,t=>{
                 aunt.phoneRaise=1-Ease(t*1.4f);Phone(t);fade=Ease((t-.45f)*2);
             });
+            story.ClearCinematicSubtitle();
+            skip=false;
             aunt.handset=null;Destroy(receiver);
             Show(aunt.transform,false);Show(village,false);
         }

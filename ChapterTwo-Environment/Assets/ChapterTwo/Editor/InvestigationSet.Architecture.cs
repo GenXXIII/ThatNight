@@ -82,9 +82,9 @@ namespace ThatNight.ChapterTwo.Editor
             {
                 float u=.10f+i*.134f;
                 V p=Verge(u,-4.7f);
-                Drum("Timber pole",p+V.up*2.86f,.17f,6.16f,bark);
+                Drum("Timber pole",p+V.up*2.68f,.17f,6.46f,bark);
                 Box("Cross arm",p+V.up*5.49f,new V(1.63f,.116f,.13f),teak);
-                Drum("Painted foot",p+V.up*.56f,.18f,1.1f,chalk);
+                Drum("Painted foot",p+V.up*.38f,.18f,1.1f,concrete);
                 foreach(int side in new[]{-1,1})
                 {
                     V hook=new V(.64f*side,5.66f,0);
@@ -109,7 +109,7 @@ namespace ThatNight.ChapterTwo.Editor
                     if(side>0 && i>=7 && i<=12)continue;
                     V p=Verge(.086f+i*.025f,side*4.18f);
                     float lean=R(-.11f,.11f);
-                    Rod("Split bamboo",p-V.up*.23f,p+new V(lean,R(.86f,1.24f),0),.095f,teak);
+                    Rod("Split bamboo",p-V.up*.55f,p+new V(lean,R(.86f,1.24f),0),.095f,teak);
                     if(i==0||side>0&&i==13)continue;
                     V prev=Verge(.086f+(i-1)*.025f,side*4.18f);
                     foreach(float h in new[]{.42f,.79f})Rod("Fence rail",prev+V.up*h,p+V.up*h,.064f,oak);

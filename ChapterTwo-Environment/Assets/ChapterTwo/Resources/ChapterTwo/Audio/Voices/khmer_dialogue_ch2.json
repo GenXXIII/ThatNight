@@ -68,15 +68,15 @@
     "scene": "The Missing Cousin",
     "speaker": "Coworker2",
     "role_voice": "coworker2_concerned",
-    "text": "ជាងថតរូប។ គាត់ថាពួកគេនៅក្បែរជណ្ដើរ។",
-    "english": "The photographer. He saw them by the stairs."
+    "text": "អ្នកភូមិឃើញកូនក្រមុំរត់ចុះពីផ្ទះចូលព្រៃ ហើយកូនកំលោះរត់តាមពីក្រោយ។",
+    "english": "Villagers saw the bride run straight down from the house into the forest, and the groom chased after her."
   },
   {
     "id": "MC_CallAnswer",
     "scene": "The Missing Cousin",
     "speaker": "Aunt",
     "role_voice": "aunt_phone_shaky",
-    "text": "អាឡូ? អូផាន់មែនទេ?",
+    "text": "អាឡូ? អូផាន់មែនទេក្មួយ?",
     "english": "Hello? Opharn, is that you?"
   },
   {
@@ -84,64 +84,64 @@
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_urgent",
-    "text": "មីង ខ្ញុំអូផាន់។ គេនិយាយពីរោងការផ្ទះយើងមែនទេ?",
-    "english": "Auntie, it’s Opharn. Is it our wedding they’re talking about?"
+    "text": "មីង ខ្ញុំអូផាន់! ព្រឹកមិញខ្ញុំទើបតែទូរស័ព្ទនិយាយជាមួយបុប្ផាមុនពិធីការ... មានរឿងអីកើតឡើងមីង?",
+    "english": "Auntie, it’s Opharn! I just spoke to Bopha on the phone this morning before the wedding… what happened?"
   },
   {
     "id": "MC_CallRice",
     "scene": "The Missing Cousin",
     "speaker": "Aunt",
     "role_voice": "aunt_phone_shaky",
-    "text": "អូផាន់… មីងដួសបាយទុកឱ្យពួកគេទាំងពីរ។",
-    "english": "Opharn… I put rice out for both of them."
+    "text": "អូផាន់អើយ... ពិធីការពេលថ្ងៃសប្បាយណាស់ តែពេលយប់រាំវង់ ភ្លើងរានហាលស្រាប់តែរលត់ ហើយទ្វារផ្ទះបើកឯង!",
+    "english": "Oh Opharn… the ceremony went so well, but during the evening Romvong dance, the porch light flickered and the house doors swung open on their own!"
   },
   {
     "id": "MC_CallCold",
     "scene": "The Missing Cousin",
     "speaker": "Aunt",
     "role_voice": "aunt_phone_crying",
-    "text": "បាយត្រជាក់អស់ហើយ។ បុប្ផានិងប្ដីគេបាត់ខ្លួនហើយ ក្មួយ។",
-    "english": "It’s gone cold. Bopha and her husband are missing."
+    "text": "បុប្ផាដើរចេញពីបន្ទប់មង្គលដូចគេសណ្តំ ហើយរត់ចូលព្រៃងងឹត... វណ្ណារត់តាមនាង ហើយបាត់ទាំងពីរនាក់!",
+    "english": "Bopha stepped out of the bridal room as if in a trance and bolted into the dark forest… Vanna ran after her, and they both vanished!"
   },
   {
     "id": "MC_CallAlone",
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_urgent",
-    "text": "មីង… ឥឡូវនេះមីងនៅឯណា?",
-    "english": "Auntie… where are you right now?"
+    "text": "មីង… អ្នកភូមិបានចូលរកក្នុងព្រៃទេ? ឥឡូវមីងនៅឯណា?",
+    "english": "Auntie… did everyone search the forest? Where are you staying right now?"
   },
   {
     "id": "MC_CallKnock",
     "scene": "The Missing Cousin",
     "speaker": "Aunt",
     "role_voice": "aunt_phone_crying",
-    "text": "មីងនៅផ្ទះអ្នកជិតខាង ក្បែររោងការ។ មីងខ្លាចចូលផ្ទះយើងណាស់។",
-    "english": "Next door, by the wedding tent. I can’t bring myself to go back inside."
+    "text": "គេកាន់ពិលរកពេញមួយយប់ ឃើញតែស្នៀតសក់ផ្កាម្លិះ និងខ្សែសូត្រដាច់ក្នុងភក់... មីងខ្លាចផ្ទះរោងការពេក ទើបមកនៅផ្ទះចាស់ខាងភូមិ។",
+    "english": "They searched with flashlights all night—we only found her jasmine hairpin and torn silk in the mud… I’m too terrified to stay at the wedding house, so I’m at our old village house."
   },
   {
     "id": "MC_CallTwice",
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_determined",
-    "text": "កុំទាន់បារម្ភពេកមីង។ តើប៉ូលិសបានមកពិនិត្យហើយឬនៅ?",
-    "english": "Try not to panic, Auntie. Have the local police checked the house yet?"
+    "text": "មីងកុំភ័យពេក។ ប៉ូលិសបានមកពិនិត្យផ្ទះរោងការហើយឬនៅ?",
+    "english": "Try to stay calm, Auntie. Have the local police inspected the wedding house yet?"
   },
   {
     "id": "MC_CallThree",
     "scene": "The Missing Cousin",
     "speaker": "Aunt",
     "role_voice": "aunt_phone_crying",
-    "text": "មកហើយ។ គេរកអ្វីក៏មិនឃើញ។ អូផាន់… បើកូនមីងត្រឡប់មកវិញ តើអ្នកណាបើកទ្វារឲ្យវា?",
-    "english": "They found nothing. Opharn… if my girl comes home, who’ll open the door for her?"
+    "text": "មកបិទខ្សែហាមចូលហើយ តែរកពួកគេមិនឃើញទេ។ អូផាន់... មកជួយរកបុប្ផា និងវណ្ណាផងក្មួយ!",
+    "english": "They taped off the yard, but they found nothing. Opharn… please come help find Bopha and Vanna!"
   },
   {
     "id": "MC_CallStay",
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_determined",
-    "text": "មីងនៅទីនោះចាំខ្ញុំ។ ខ្ញុំនឹងទៅរកមីងមុនគេ។",
-    "english": "Wait there for me. I’ll come straight to you."
+    "text": "មីងចាំខ្ញុំនៅផ្ទះនោះ។ ព្រឹកមិញខ្ញុំសន្យាថានឹងមករកបុប្ផា... ខ្ញុំបើកឡានទៅរកមីងឥឡូវនេះហើយ។",
+    "english": "Wait for me at the house, Auntie. I promised Bopha this morning I’d come… I’m driving straight to you right now."
   },
   {
     "id": "MC_Mgr1",
@@ -180,40 +180,48 @@
     "scene": "Next door",
     "speaker": "Aunt",
     "role_voice": "aunt_home_grief",
-    "text": "អូផាន់! មីងឮសូរឡាន… មីងស្មានថាបុប្ផាមកវិញ។",
-    "english": "Opharn! When I heard the car… I thought it was Bopha."
+    "text": "អូផាន់! ពេលឮសូរឡានលើផ្លូវដីក្រហម... មីងស្មានថាបុប្ផា និងវណ្ណាត្រឡប់មកវិញហើយ។",
+    "english": "Opharn! When I heard the car on the red dirt road… I prayed Bopha and Vanna had come home."
   },
   {
     "id": "MC_Porch2",
     "scene": "Next door",
     "speaker": "Protagonist",
     "role_voice": "protag_quiet",
-    "text": "មីង ខ្ញុំនៅទីនេះហើយ។ មុនបាត់ខ្លួន បុប្ផាបាននិយាយអ្វីខ្លះ?",
-    "english": "I’m here, Auntie. What did she say before she disappeared?"
+    "text": "មីង ខ្ញុំមកដល់ហើយ។ មុនបុប្ផារត់ចូលព្រៃ តើនាងមាននិយាយអ្វីប្លែកទេ?",
+    "english": "I’m here, Auntie. Before Bopha ran into the forest, did she tell you anything strange?"
   },
   {
     "id": "MC_Porch3",
     "scene": "Next door",
     "speaker": "Aunt",
     "role_voice": "aunt_home_grief",
-    "text": "កាលនៅតូច ពេលនាងខ្លាច នាងគោះជញ្ជាំងបីដង ហៅឯង។ យប់មិញ… មីងឮសូរនោះទៀត។",
-    "english": "As a child, she’d knock three times on the wall when she needed you. Last night… I heard it again."
+    "text": "តាំងពីម៉ោង៤ទៀបភ្លឺ ក្រោយឯងទូរស័ព្ទមក នាងភ័យខ្លាចពីសុបិនអាក្រក់ ឃើញស្រីម្នាក់យំក្រោមដើមឈើធំក្នុងព្រៃក្រោយផ្ទះ។",
+    "english": "Ever since four in the morning after you called her, she was shaken by a nightmare—a crying woman beneath the giant tree in the forest behind our house."
   },
   {
     "id": "MC_Porch4",
     "scene": "Next door",
     "speaker": "Aunt",
     "role_voice": "aunt_home_grief",
-    "text": "នាងចងសំបុត្រនឹងសសររោងការ។ នាងថា ទុកឲ្យបងអូផាន់។",
-    "english": "She tied a letter to a post in the wedding tent. “For Brother Opharn,” she said."
+    "text": "មុនពិធីរាំវង់ នាងបានចងសំបុត្រទុកលើសសររោងការថា «ទុកឲ្យបងអូផាន់»។ ហើយកំណត់ហេតុនាងនៅក្នុងបន្ទប់មង្គលលើផ្ទះ។",
+    "english": "Before the evening dance, she tied a letter to the wedding tent post—‘For Brother Opharn,’ she said. And her diary is still upstairs in the bridal bedroom."
   },
   {
     "id": "MC_Porch5",
     "scene": "Next door",
     "speaker": "Protagonist",
     "role_voice": "protag_determined",
-    "text": "ខ្ញុំនឹងទៅមើល។ មីងទុកភ្លើងឲ្យនាងផង… ដូចរាល់ដង។",
-    "english": "I’ll look for it. Leave the light on for her… like you always do."
+    "text": "ខ្ញុំនឹងទៅផ្ទះរោងការឥឡូវនេះ រកតម្រុយដែលបុប្ផាទុកឲ្យ ហើយនាំពួកគេមកវិញ។ មីងសម្រាកនៅទីនេះចុះ។",
+    "english": "I’ll go straight to the wedding house, follow what Bopha left for me, and bring them back. Stay safe here, Auntie."
+  },
+  {
+    "id": "MC_Porch6_Incense",
+    "scene": "Next door",
+    "speaker": "Aunt",
+    "role_voice": "aunt_home_grief",
+    "text": "ចាំបន្តិចអូផាន់… យកធូបមួយដុំនេះទៅតាមខ្លួន។ ពេលទៅដល់រានព្រះភូមិតាមផ្លូវ សូមអុជធូប ៣ សរសៃ បន់ស្រន់សុំសេចក្ដីសុខ និងឲ្យម្ចាស់ទឹកម្ចាស់ដីជួយការពារក្មួយផង។",
+    "english": "Wait, Opharn… take this pack of Khmer incense sticks with you. When you stop at the spirit house on the road, light three sticks and pray for protection."
   },
   {
     "id": "CH2_S07_Protag_01",
@@ -292,8 +300,8 @@
     "scene": "Investigation",
     "speaker": "Protagonist",
     "role_voice": "protag_determined",
-    "text": "ឫសភ្លោះ… បុប្ផា បងចាំកន្លែងហ្នឹងបានហើយ។",
-    "english": "The twin roots… Bopha, I remember where that is."
+    "text": "ឫសភ្លោះក្រោយផ្ទះ… ដើមឈើធំក្នុងសុបិនបុប្ផា! បងត្រូវទៅទីនោះឥឡូវនេះ។",
+    "english": "The twin roots behind the house… the giant tree from Bopha’s nightmare! I have to go there now."
   },
   {
     "id": "Clue_Mirror",

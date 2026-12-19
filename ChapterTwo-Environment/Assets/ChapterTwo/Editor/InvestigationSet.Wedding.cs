@@ -217,7 +217,9 @@ namespace ThatNight.ChapterTwo.Editor
                     "traditional cambodian wedding paper lantern",
                     "ceremonial floor standing floral urn",
                     "sacred wrist-tying ceremony altar",
-                    "central cambodian wedding guest reception"
+                    "central cambodian wedding guest reception",
+                    "staircase landing lantern",
+                    "veranda porch eaves lantern"
                 };
                 DestroyMatchingChildren(house,stripHouseWedding);
 
