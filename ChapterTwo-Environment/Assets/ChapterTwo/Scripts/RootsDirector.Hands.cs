@@ -708,6 +708,7 @@ namespace ThatNight.ChapterTwo
             Gesture();
             UpdateRealRiggedArms();
             if(necklaceHeld&&rightArmActive)FollowClasp();
+            if(grabber)PoseRearGrab();
             if(gunModel.gameObject.activeSelf!=gun)Show(gunModel,gun);
             if(torchModel.gameObject.activeSelf!=light)Show(torchModel,light);
             if(light)PlaceTorch(leftShare);

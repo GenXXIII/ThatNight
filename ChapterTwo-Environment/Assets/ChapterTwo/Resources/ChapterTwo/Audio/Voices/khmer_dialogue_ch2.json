@@ -4,144 +4,248 @@
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_calm",
-    "text": "ចប់ហើយ… ឈឺភ្នែកណាស់។ សុំកាហ្វេមួយកែវសិន។",
-    "english": "Done… My eyes are burning. I need a coffee."
+    "text": "ជិតរួចហើយ… ត្រូវការកាហ្វេមួយកែវសិន។",
+    "english": "Almost done. I need some coffee."
   },
   {
-    "id": "MC_Bench",
+    "id": "MC_Off01",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker1",
+    "role_voice": "coworker1_casual",
+    "text": "នែ៎ មានឮរឿងករណីរោងការនោះទេ?",
+    "english": "Hey, have you heard about that wedding incident?"
+  },
+  {
+    "id": "MC_Off02",
     "scene": "The Missing Cousin",
     "speaker": "Coworker2",
     "role_voice": "coworker2_concerned",
-    "text": "គេរកឃើញកូនក្រមុំហើយឬនៅ?",
-    "english": "Have they found the bride yet?"
+    "text": "ករណីអីគេ?",
+    "english": "What incident?"
   },
   {
-    "id": "MC_Chair",
+    "id": "MC_Off03",
     "scene": "The Missing Cousin",
     "speaker": "Coworker1",
     "role_voice": "coworker1_serious",
-    "text": "នៅទេ។ កូនកំលោះក៏បាត់ដែរ។",
-    "english": "No. The groom’s missing too."
+    "text": "កូនក្រមុំ និងកូនកំលោះដែលបាត់ខ្លួនប៉ុន្មានថ្ងៃមុនហ្នឹងណា។",
+    "english": "The bride and groom who went missing a few days ago."
   },
   {
-    "id": "MC_Where",
+    "id": "MC_Off04",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker2",
+    "role_voice": "coworker2_concerned",
+    "text": "អូ៎ រឿងហ្នឹងខ្ញុំឮខាងក្រុមស៊ើបអង្កេតគេនិយាយដែរ។",
+    "english": "Oh, I heard about that from the team investigating the case."
+  },
+  {
+    "id": "MC_Off05",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker1",
+    "role_voice": "coworker1_casual",
+    "text": "មានរឿងអីកើតឡើងចំពោះពួកគេ?",
+    "english": "What happened to them?"
+  },
+  {
+    "id": "MC_Off06",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker2",
+    "role_voice": "coworker2_concerned",
+    "text": "គេប្រាប់ថាកំពុងតែពិធីការសុខៗ កូនក្រមុំស្រាប់តែរត់ចូលព្រៃ ហើយកូនកំលោះរត់តាមពីក្រោយ។ តាំងពីពេលនោះមក អត់ឃើញត្រឡប់មកវិញទាំងពីរនាក់។",
+    "english": "They told me the bride suddenly ran toward the forest during the wedding celebration, and the groom followed her. Neither of them came back."
+  },
+  {
+    "id": "MC_Off07",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker1",
+    "role_voice": "coworker1_serious",
+    "text": "ចម្លែកម្ល៉េះ។ ហើយគេរកឃើញពួកគេហើយឬនៅ?",
+    "english": "That's strange. Have they found them yet?"
+  },
+  {
+    "id": "MC_Off08",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker2",
+    "role_voice": "coworker2_concerned",
+    "text": "នៅទេ គ្រួសារខាងគេនៅតែដើររកនៅឡើយ។",
+    "english": "No, their families are still searching for them."
+  },
+  {
+    "id": "MC_Off09",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker1",
+    "role_voice": "coworker1_casual",
+    "text": "ដឹងថាកើតឡើងនៅភូមិណាទេ?",
+    "english": "Do you know which village it happened in?"
+  },
+  {
+    "id": "MC_Off10",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker2",
+    "role_voice": "coworker2_concerned",
+    "text": "នៅភូមិស្វាយជ្រំ។",
+    "english": "In Svay Chrum."
+  },
+  {
+    "id": "MC_Off11",
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_alarmed",
-    "text": "ចាំបន្តិច… រោងការនោះនៅឯណា?",
-    "english": "Wait. Where was the wedding?"
+    "text": "សុំទោស… មិញនេះនិយាយថាភូមិស្វាយជ្រំមែនទេ?",
+    "english": "Excuse me. Did you say Svay Chrum?"
   },
   {
-    "id": "MC_Bend",
+    "id": "MC_Off12",
     "scene": "The Missing Cousin",
     "speaker": "Coworker2",
     "role_voice": "coworker2_concerned",
-    "text": "នៅស្វាយជ្រំ។ ផ្ទះឈើលើទួល ត្រង់ផ្លូវបត់។",
-    "english": "Svay Chrum. The wooden house on the hill, by the bend."
+    "text": "ចាស មានអីមែនទេ?",
+    "english": "Yeah. Why?"
   },
   {
-    "id": "MC_Home",
+    "id": "MC_Off13",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_urgent",
+    "text": "កូនក្រមុំឈ្មោះអី?",
+    "english": "What was the bride's name?"
+  },
+  {
+    "id": "MC_Off14",
+    "scene": "The Missing Cousin",
+    "speaker": "Coworker2",
+    "role_voice": "coworker2_concerned",
+    "text": "ដូចជាឈ្មោះ បុប្ផា។",
+    "english": "I think her name is Bopha."
+  },
+  {
+    "id": "MC_Off15",
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_shocked",
-    "text": "ផ្ទះមីងខ្ញុំហ្នឹង។ កូនក្រមុំឈ្មោះបុប្ផាមែនទេ?",
-    "english": "That’s my aunt’s house. Was the bride called Bopha?"
+    "text": "ឈ្មោះ ចាន់ បុប្ផា មែនទេ?",
+    "english": "Is her name Chan Bopha?"
   },
   {
-    "id": "MC_Name",
-    "scene": "The Missing Cousin",
-    "speaker": "Coworker1",
-    "role_voice": "coworker1_serious",
-    "text": "បាទ។ អូផាន់ ឯងស្គាល់គាត់ដែរ?",
-    "english": "Yes. Opharn, do you know her?"
-  },
-  {
-    "id": "MC_Family",
-    "scene": "The Missing Cousin",
-    "speaker": "Protagonist",
-    "role_voice": "protag_urgent",
-    "text": "បុប្ផា… យើងធំដឹងក្ដីជាមួយគ្នា។ អ្នកណាឃើញប្អូនខ្ញុំចុងក្រោយ?",
-    "english": "Bopha… We grew up together. Who saw her last?"
-  },
-  {
-    "id": "MC_Photo",
+    "id": "MC_Off16",
     "scene": "The Missing Cousin",
     "speaker": "Coworker2",
     "role_voice": "coworker2_concerned",
-    "text": "អ្នកភូមិឃើញកូនក្រមុំរត់ចុះពីផ្ទះចូលព្រៃ ហើយកូនកំលោះរត់តាមពីក្រោយ។",
-    "english": "Villagers saw the bride run straight down from the house into the forest, and the groom chased after her."
+    "text": "ចាស ខ្ញុំឮគេថាអ៊ីចឹងមែន។",
+    "english": "Yes, that's what I heard."
   },
   {
-    "id": "MC_CallAnswer",
+    "id": "MC_Off17",
     "scene": "The Missing Cousin",
-    "speaker": "Aunt",
-    "role_voice": "aunt_phone_shaky",
-    "text": "អាឡូ? អូផាន់មែនទេក្មួយ?",
-    "english": "Hello? Opharn, is that you?"
+    "speaker": "Coworker1",
+    "role_voice": "coworker1_serious",
+    "text": "ចាំសិន ម៉េចបានឯងស្គាល់គាត់?",
+    "english": "Wait, how do you know her?"
   },
   {
-    "id": "MC_CallHome",
-    "scene": "The Missing Cousin",
-    "speaker": "Protagonist",
-    "role_voice": "protag_urgent",
-    "text": "មីង ខ្ញុំអូផាន់! ព្រឹកមិញខ្ញុំទើបតែទូរស័ព្ទនិយាយជាមួយបុប្ផាមុនពិធីការ... មានរឿងអីកើតឡើងមីង?",
-    "english": "Auntie, it’s Opharn! I just spoke to Bopha on the phone this morning before the wedding… what happened?"
-  },
-  {
-    "id": "MC_CallRice",
-    "scene": "The Missing Cousin",
-    "speaker": "Aunt",
-    "role_voice": "aunt_phone_shaky",
-    "text": "អូផាន់អើយ... ពិធីការពេលថ្ងៃសប្បាយណាស់ តែពេលយប់រាំវង់ ភ្លើងរានហាលស្រាប់តែរលត់ ហើយទ្វារផ្ទះបើកឯង!",
-    "english": "Oh Opharn… the ceremony went so well, but during the evening Romvong dance, the porch light flickered and the house doors swung open on their own!"
-  },
-  {
-    "id": "MC_CallCold",
-    "scene": "The Missing Cousin",
-    "speaker": "Aunt",
-    "role_voice": "aunt_phone_crying",
-    "text": "បុប្ផាដើរចេញពីបន្ទប់មង្គលដូចគេសណ្តំ ហើយរត់ចូលព្រៃងងឹត... វណ្ណារត់តាមនាង ហើយបាត់ទាំងពីរនាក់!",
-    "english": "Bopha stepped out of the bridal room as if in a trance and bolted into the dark forest… Vanna ran after her, and they both vanished!"
-  },
-  {
-    "id": "MC_CallAlone",
+    "id": "MC_Off18",
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_urgent",
-    "text": "មីង… អ្នកភូមិបានចូលរកក្នុងព្រៃទេ? ឥឡូវមីងនៅឯណា?",
-    "english": "Auntie… did everyone search the forest? Where are you staying right now?"
+    "text": "សុំទោស ខ្ញុំត្រូវទៅសិនហើយ។ សុំទោស។",
+    "english": "Sorry, I have to go. Sorry."
   },
   {
-    "id": "MC_CallKnock",
+    "id": "MC_Call01",
+    "scene": "The Missing Cousin",
+    "speaker": "Aunt",
+    "role_voice": "aunt_phone_shaky",
+    "text": "អាឡូ អូផាន់មែនទេ?",
+    "english": "Hello, Opharn?"
+  },
+  {
+    "id": "MC_Call02",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_urgent",
+    "text": "មីង ខ្ញុំទើបតែឮរឿងពិធីការ។ តើពិតជាបុប្ផាបាត់ខ្លួនមែនទេ?",
+    "english": "Aunt, I just heard something about the wedding. Is it true that Bopha is missing?"
+  },
+  {
+    "id": "MC_Call03",
     "scene": "The Missing Cousin",
     "speaker": "Aunt",
     "role_voice": "aunt_phone_crying",
-    "text": "គេកាន់ពិលរកពេញមួយយប់ ឃើញតែស្នៀតសក់ផ្កាម្លិះ និងខ្សែសូត្រដាច់ក្នុងភក់... មីងខ្លាចផ្ទះរោងការពេក ទើបមកនៅផ្ទះចាស់ខាងភូមិ។",
-    "english": "They searched with flashlights all night—we only found her jasmine hairpin and torn silk in the mud… I’m too terrified to stay at the wedding house, so I’m at our old village house."
+    "text": "ចាស ពិតមែនហើយក្មួយ…",
+    "english": "Yes, it's true..."
   },
   {
-    "id": "MC_CallTwice",
+    "id": "MC_Call04",
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
-    "role_voice": "protag_determined",
-    "text": "មីងកុំភ័យពេក។ ប៉ូលិសបានមកពិនិត្យផ្ទះរោងការហើយឬនៅ?",
-    "english": "Try to stay calm, Auntie. Have the local police inspected the wedding house yet?"
+    "role_voice": "protag_alarmed",
+    "text": "មានរឿងអីកើតឡើង? ម៉េចបានជានាងបាត់ខ្លួន?",
+    "english": "What happened? How did she disappear?"
   },
   {
-    "id": "MC_CallThree",
+    "id": "MC_Call05",
     "scene": "The Missing Cousin",
     "speaker": "Aunt",
     "role_voice": "aunt_phone_crying",
-    "text": "មកបិទខ្សែហាមចូលហើយ តែរកពួកគេមិនឃើញទេ។ អូផាន់... មកជួយរកបុប្ផា និងវណ្ណាផងក្មួយ!",
-    "english": "They taped off the yard, but they found nothing. Opharn… please come help find Bopha and Vanna!"
+    "text": "កំពុងតែពិធីការសុខៗ នាងស្រាប់តែរត់ចូលទៅក្នុងព្រៃ។ ពួកមីងដើររកនាងរហូត តែនៅតែរកមិនឃើញ។",
+    "english": "During the wedding celebration, she suddenly ran toward the forest. We've been searching for her, but we still haven't found her."
   },
   {
-    "id": "MC_CallStay",
+    "id": "MC_Call06",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_urgent",
+    "text": "តើមីងមានរកឃើញតម្រុយអ្វីទេ ថានាងទៅណា?",
+    "english": "Have you found any clues about where she went?"
+  },
+  {
+    "id": "MC_Call07",
+    "scene": "The Missing Cousin",
+    "speaker": "Aunt",
+    "role_voice": "aunt_phone_shaky",
+    "text": "អត់ទេ។ ពួកមីងមិនដឹងថានាងនៅឯណាទេ។",
+    "english": "No. We don't know where she is."
+  },
+  {
+    "id": "MC_Call08",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_shocked",
+    "text": "ម៉េចបានជាមីងមិនប្រាប់ខ្ញុំឱ្យឆាប់ជាងនេះ?",
+    "english": "Why didn't you tell me earlier, Aunt?"
+  },
+  {
+    "id": "MC_Call09",
+    "scene": "The Missing Cousin",
+    "speaker": "Aunt",
+    "role_voice": "aunt_phone_crying",
+    "text": "មីងសុំទោសអូផាន់។ មីងមិនចង់ឱ្យក្មួយបារម្ភទេ។",
+    "english": "I'm sorry, Opharn. I didn't want to worry you."
+  },
+  {
+    "id": "MC_Call10",
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_determined",
-    "text": "មីងចាំខ្ញុំនៅផ្ទះនោះ។ ព្រឹកមិញខ្ញុំសន្យាថានឹងមករកបុប្ផា... ខ្ញុំបើកឡានទៅរកមីងឥឡូវនេះហើយ។",
-    "english": "Wait for me at the house, Auntie. I promised Bopha this morning I’d come… I’m driving straight to you right now."
+    "text": "មីងកុំបារម្ភអី។ ខ្ញុំនឹងត្រឡប់ទៅផ្ទះឱ្យបានឆាប់បំផុត។",
+    "english": "Don't worry, Aunt. I'll come home as soon as possible."
+  },
+  {
+    "id": "MC_Call11",
+    "scene": "The Missing Cousin",
+    "speaker": "Aunt",
+    "role_voice": "aunt_phone_shaky",
+    "text": "ចាស។ ប្រយ័ត្នខ្លួនផងណាក្មួយ។",
+    "english": "Okay. Please take care of yourself."
+  },
+  {
+    "id": "MC_Call12",
+    "scene": "The Missing Cousin",
+    "speaker": "Protagonist",
+    "role_voice": "protag_quiet",
+    "text": "បាទមីង។",
+    "english": "I will, Aunt."
   },
   {
     "id": "MC_Mgr1",
@@ -318,5 +422,13 @@
     "role_voice": "protag_quiet",
     "text": "បុប្ផា… ចាំបងផង។",
     "english": "Bopha… wait for me."
+  },
+  {
+    "id": "Clue_TreePot",
+    "scene": "Investigation",
+    "speaker": "Protagonist",
+    "role_voice": "protag_uneasy",
+    "text": "ក្អមដីបុរាណកប់ក្រោមឫសឈើធំដូចក្នុងកំណត់ហេតុបុប្ផាមែន… វាទទេហើយ។ ខ្សែកប្រហែលជ្រុះនៅក្បែរគល់ឈើនេះ។",
+    "english": "The buried clay pot beneath the roots from Bopha’s diary… it’s empty. Her necklace must have dropped nearby."
   }
 ]

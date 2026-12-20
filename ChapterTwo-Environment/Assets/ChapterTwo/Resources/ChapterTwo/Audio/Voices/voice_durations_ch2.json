@@ -55,46 +55,6 @@
     "speaker": "Protagonist"
   },
   {
-    "id": "MC_Desk",
-    "duration_sec": 3.875,
-    "speaker": "Protagonist"
-  },
-  {
-    "id": "MC_Bench",
-    "duration_sec": 2.143,
-    "speaker": "Coworker2"
-  },
-  {
-    "id": "MC_Chair",
-    "duration_sec": 1.835,
-    "speaker": "Coworker1"
-  },
-  {
-    "id": "MC_Where",
-    "duration_sec": 2.747,
-    "speaker": "Protagonist"
-  },
-  {
-    "id": "MC_Bend",
-    "duration_sec": 2.645,
-    "speaker": "Coworker2"
-  },
-  {
-    "id": "MC_Home",
-    "duration_sec": 2.72,
-    "speaker": "Protagonist"
-  },
-  {
-    "id": "MC_Name",
-    "duration_sec": 1.845,
-    "speaker": "Coworker1"
-  },
-  {
-    "id": "MC_Family",
-    "duration_sec": 4.729,
-    "speaker": "Protagonist"
-  },
-  {
     "id": "MC_Mgr1",
     "duration_sec": 5.554,
     "speaker": "Protagonist"
@@ -113,56 +73,6 @@
     "id": "MC_Mgr4",
     "duration_sec": 4.079,
     "speaker": "TeamLeader"
-  },
-  {
-    "id": "MC_Photo",
-    "duration_sec": 4.83,
-    "speaker": "Coworker2"
-  },
-  {
-    "id": "MC_CallAnswer",
-    "duration_sec": 1.856,
-    "speaker": "Aunt"
-  },
-  {
-    "id": "MC_CallHome",
-    "duration_sec": 5.633,
-    "speaker": "Protagonist"
-  },
-  {
-    "id": "MC_CallRice",
-    "duration_sec": 6.938,
-    "speaker": "Aunt"
-  },
-  {
-    "id": "MC_CallCold",
-    "duration_sec": 6.631,
-    "speaker": "Aunt"
-  },
-  {
-    "id": "MC_CallAlone",
-    "duration_sec": 4.09,
-    "speaker": "Protagonist"
-  },
-  {
-    "id": "MC_CallKnock",
-    "duration_sec": 8.418,
-    "speaker": "Aunt"
-  },
-  {
-    "id": "MC_CallTwice",
-    "duration_sec": 3.472,
-    "speaker": "Protagonist"
-  },
-  {
-    "id": "MC_CallThree",
-    "duration_sec": 6.373,
-    "speaker": "Aunt"
-  },
-  {
-    "id": "MC_CallStay",
-    "duration_sec": 6.039,
-    "speaker": "Protagonist"
   },
   {
     "id": "MC_Porch1",
@@ -192,6 +102,161 @@
   {
     "id": "Clue_Roots",
     "duration_sec": 5.303,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Desk",
+    "duration_sec": 3.464,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Off01",
+    "duration_sec": 2.215,
+    "speaker": "Coworker1"
+  },
+  {
+    "id": "MC_Off02",
+    "duration_sec": 1.091,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Off03",
+    "duration_sec": 3.479,
+    "speaker": "Coworker1"
+  },
+  {
+    "id": "MC_Off04",
+    "duration_sec": 3.121,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Off05",
+    "duration_sec": 2.059,
+    "speaker": "Coworker1"
+  },
+  {
+    "id": "MC_Off06",
+    "duration_sec": 8.884,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Off07",
+    "duration_sec": 2.766,
+    "speaker": "Coworker1"
+  },
+  {
+    "id": "MC_Off08",
+    "duration_sec": 2.826,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Off09",
+    "duration_sec": 1.882,
+    "speaker": "Coworker1"
+  },
+  {
+    "id": "MC_Off10",
+    "duration_sec": 1.34,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Off11",
+    "duration_sec": 3.759,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Off12",
+    "duration_sec": 1.402,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Off13",
+    "duration_sec": 1.312,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Off14",
+    "duration_sec": 1.371,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Off15",
+    "duration_sec": 1.588,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Off16",
+    "duration_sec": 1.894,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Off17",
+    "duration_sec": 1.824,
+    "speaker": "Coworker1"
+  },
+  {
+    "id": "MC_Off18",
+    "duration_sec": 2.211,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Call01",
+    "duration_sec": 1.552,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_Call02",
+    "duration_sec": 3.64,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Call03",
+    "duration_sec": 1.649,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_Call04",
+    "duration_sec": 2.579,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Call05",
+    "duration_sec": 6.783,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_Call06",
+    "duration_sec": 2.823,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Call07",
+    "duration_sec": 2.786,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_Call08",
+    "duration_sec": 2.308,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Call09",
+    "duration_sec": 3.231,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_Call10",
+    "duration_sec": 3.332,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Call11",
+    "duration_sec": 1.926,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_Call12",
+    "duration_sec": 0.696,
     "speaker": "Protagonist"
   }
 ]

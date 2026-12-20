@@ -8,7 +8,7 @@ namespace ThatNight.ChapterTwo
     public sealed partial class RootsDirector
     {
         Transform heldSpoon;
-        bool finalGrip,showingLead,sawTree,sawJewel,reviewAim,stirring;
+        bool showingLead,sawTree,sawJewel,reviewAim,stirring;
         bool receivingIncense,incenseTakenByOpharn,prayingAtShrine,prayPlantedSticks;
         float aim,gestureClock,incenseReceiveT,prayElapsed;
         V incenseHandoffWorld,prayBowlWorld;
@@ -50,12 +50,12 @@ namespace ThatNight.ChapterTwo
         {
             if(review||player.Aiming||Input.GetMouseButton(0)||Cursor.lockState!=CursorLockMode.Locked)return;
             if(!inForest || !worldTree || studied.Contains(Focus.Necklace))return;
-            V treeMid=worldTree.position+V.up*18f;
+            V treeMid=worldTree.position+V.up*97.12f;
             V d=treeMid-eye;
             float dist=d.magnitude;
-            if(dist>95f || dist<38f || V.Dot(view.transform.forward,d/dist)<.55f)return;
+            if(dist>340f || dist<112f || V.Dot(view.transform.forward,d/dist)<.35f)return;
             studied.Add(Focus.Necklace);
-            StartCoroutine(Study(treeMid,54f));
+            StartCoroutine(Study(treeMid,55f));
         }
 
         void PrepareDoors()
@@ -312,63 +312,50 @@ namespace ThatNight.ChapterTwo
         }
 
 
-        bool brushing,necklaceHeld;
-        float liftChain,guard;
+        bool picking,necklaceHeld;
+        float liftChain,grip,struggle,turnBack,smother;
         V clasp;
-        Quaternion chainRest;
+        static readonly V PinchOffset=new V(-.091f,.033f,.009f);
 
         void FollowClasp()
         {
-            if(!reach||!jewel)return;
-            // Match the clasp to the solved fingers, even if the elbow hit its reach limit.
-            V pinch=reach.TransformPoint(new V(-.091f,.033f,.009f));
-            var eye=view.transform;
-            V up=V.Slerp(V.up,eye.up,finalGrip?.84f:.32f);
-            up+=eye.right*(Mathf.Sin(Time.time*6.8f)*.055f);
-            var hang=Quaternion.LookRotation(up,-eye.forward);
+            if(!rHand)return;
+            V pinch=rHand.TransformPoint(PinchOffset);
+            float swing=.035f*Mathf.Sin(Time.time*7)+struggle*.13f;
+            V up=V.up+V.Cross(V.up,forward)*swing;
+            var hang=Quaternion.LookRotation(-forward,up);
             var q=Quaternion.Slerp(chainRest,hang,liftChain);
-            jewel.SetPositionAndRotation(pinch-q*new V(0,.008f,.105f),q);
+            DrapeChain(liftChain);
+            chain.SetPositionAndRotation(pinch-q*V.up*(.105f+.019f*liftChain),q);
         }
 
         void NecklaceHands()
         {
+            if(!picking||reachAmount<=0)return;
             var eye=view.transform;
-            if(guard>.001f)
-            {
-                leftArmActive=true;
-                leftShoulderCam=new V(-.18f,-.19f,.03f);
-                leftElbowHintW=eye.TransformPoint(-.38f,-.32f,.09f);
-                leftHandTargetW=eye.TransformPoint(V.Lerp(new V(-.27f,-.5f,.14f),
-                    new V(-.169f,-.042f,.364f),guard));
-                leftHandRotW=BipHandRotation(eye.up+eye.right*.24f+eye.forward*.31f,-eye.forward-eye.right*.37f);
-                leftFingerPose=FingerPose.OpenPalm;
-            }
-            if(!necklaceHeld&&reachAmount<=.001f)return;
+            V right=V.Cross(V.up,forward);
+            V home=eye.position+forward*.34f+right*(.045f-.06f*grip)
+                +V.up*(-.054f-.17f*grip+.036f*struggle);
+            var down=BipHandRotation(forward*.76f-right*.32f-V.up*.44f,V.up+right*.33f);
+            var closed=BipHandRotation(-right+V.up*.28f+forward*.36f,-forward-V.up*.25f);
             rightArmActive=true;
-            rightElbowHintW=eye.TransformPoint(.33f,-.38f,.10f);
-            V rest=eye.TransformPoint(.27f,-.48f,.16f);
-            V point=brushing?cover.position+V.up*.028f:clasp;
-            Quaternion down=BipHandRotation(forward*.76f-eye.right*.32f-V.up*.44f,V.up+eye.right*.33f);
-            V offset=brushing?new V(-.132f,.014f,0):new V(-.091f,.033f,.009f);
-            V contact=point-down*offset*1.04f;
-            V local=eye.InverseTransformPoint(contact);
-            V shoulder=new V(.175f,-.16f,.042f);
-            V extension=local-shoulder;
-            shoulder+=extension.normalized*Mathf.Clamp(extension.magnitude-.525f,0,.165f);
-            float u=Ease(reachAmount);
-            rightShoulderCam=V.Lerp(rightShoulderCam,shoulder,u*(1-liftChain));
-            V wrist=V.Lerp(rest,contact,u)+V.up*(.05f*Mathf.Sin(u*Mathf.PI));
-            var closed=BipHandRotation(-eye.right+eye.up*.27f+eye.forward*.36f,-eye.forward-eye.up*.25f);
-            V held=eye.TransformPoint(.132f,-.037f,.388f);
-            if(finalGrip)
-            {
-                held=eye.TransformPoint(.10f,.054f+.003f*Mathf.Sin(Time.time*17),.39f);
-                rightShoulderCam=new V(.18f,-.16f,.015f);
-            }
-            else if(necklaceHeld)held=V.Lerp(rest,held,u);
-            rightHandTargetW=V.Lerp(wrist,held,liftChain);
             rightHandRotW=Quaternion.Slerp(down,closed,liftChain);
-            rightFingerPose=necklaceHeld?FingerPose.TorchFist:brushing||u<.75f?FingerPose.OpenPalm:FingerPose.Pinch;
+            V contact=V.Lerp(clasp,home,liftChain)+V.up*(.109f*Mathf.Sin(liftChain*Mathf.PI));
+            V wrist=contact-rightHandRotW*PinchOffset*1.04f;
+            rightElbowHintW=eye.position+right*.38f-V.up*.4f;
+            rightShoulderCam=eye.InverseTransformPoint(eye.position+right*.18f-V.up*.17f+forward*.055f);
+            V extension=eye.InverseTransformPoint(wrist)-rightShoulderCam;
+            rightShoulderCam+=extension.normalized*Mathf.Clamp(extension.magnitude-.45f,0,.19f);
+            rightHandTargetW=V.Lerp(eye.TransformPoint(.26f,-.45f,.16f),wrist,reachAmount);
+            rightFingerPose=reachAmount<.84f?FingerPose.OpenPalm:FingerPose.Pinch;
+
+            if(grip<=0)return;
+            leftArmActive=true;
+            leftShoulderCam=eye.InverseTransformPoint(eye.position-right*.18f-V.up*.19f);
+            leftElbowHintW=eye.position-right*.38f-V.up*.38f;
+            leftHandTargetW=eye.position-right*.14f+forward*.21f+V.up*Mathf.Lerp(-.46f,-.16f+.032f*struggle,grip);
+            leftHandRotW=BipHandRotation(V.up+right*.41f,forward);
+            leftFingerPose=FingerPose.OpenPalm;
         }
 
         void Gesture()

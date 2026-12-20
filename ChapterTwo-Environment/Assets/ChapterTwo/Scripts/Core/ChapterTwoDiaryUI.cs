@@ -39,7 +39,7 @@ namespace ThatNight.ChapterTwo
         {
             "នៅផ្ទះឈើលើទួលក្នុងភូមិស្វាយជ្រំ ខ្ញុំចូលចិត្តអង្គុយមើលស្រែជាមួយគាត់។ ខ្ញុំស្រឡាញ់ពេលគាត់ច្រៀងខុសទំនុក ហើយងាកមកញញឹមដាក់ខ្ញុំ។",
             "ថ្ងៃមួយ ខ្ញុំនិងអនាគតស្វាមីដើរលេងក្នុងព្រៃក្រោយផ្ទះ។ ខ្ញុំជំពប់ឫសដើមឈើធំ ហើយឃើញក្អមមួយកប់ក្រោមឫសភ្លោះ។",
-            "ខ្ញុំបើកក្អមឃើញខ្សែកមាសបន្តោងផ្កាឈូក។ ខ្ញុំយកវាមកផ្ទះ។ វាស្អាតណាស់ តែពេលកាន់វា ខ្ញុំមានអារម្មណ៍ដូចជាមានគេឈរពីក្រោយ។",
+            "ខ្ញុំបើកក្អមឃើញខ្សែកមាសមានបន្តោងថ្មខ្មៅ។ ខ្ញុំយកវាមកផ្ទះ។ វាស្អាតណាស់ តែពេលកាន់វា ខ្ញុំមានអារម្មណ៍ដូចជាមានគេឈរពីក្រោយ។",
             "ខ្ញុំចង់ពាក់វាពេលយើងកាត់នំយប់នេះ។ បើខ្ញុំនៅតែឮសំឡេងនោះ ខ្ញុំនឹងដើរតាមផ្លូវព្រៃក្រោយផ្ទះ យកវាទៅដាក់កន្លែងដើមវិញ។"
         };
 
@@ -47,7 +47,7 @@ namespace ThatNight.ChapterTwo
         {
             "At our wooden house in Svay Chrum, we sit and watch the rice fields from the hill. I love how he gets the words of a song wrong, then turns to see if I’m smiling.",
             "My fiancé and I took a walk in the woods behind our house. I tripped over the roots of the giant tree. A clay pot lay half buried between them.",
-            "I opened it and found a gold necklace with a lotus pendant. I took it home. It’s beautiful. But when I hold it, I can almost feel someone standing behind me.",
+            "I opened it and found a gold necklace with a black stone pendant. I took it home. It’s beautiful. But when I hold it, I can almost feel someone standing behind me.",
             "I’ll wear it when we cut our wedding cake tonight. If I hear that voice again, I’ll take the forest path behind the house and put it back."
         };
 

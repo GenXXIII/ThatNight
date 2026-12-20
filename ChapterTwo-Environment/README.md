@@ -21,16 +21,15 @@ Opharn works in Phnom Penh in 2006. The photograph on his writing desk shows Bop
 
 ### Saving
 
-Look for the lantern-lit memorial shelter on the right as you climb the road. Click the open ledger. Pick one of five slots with the mouse or number keys. Select an occupied slot twice to overwrite it. **F9** loads a slot while exploring. **Esc** or right-click closes a menu. Games resume on the road beside the shelter with the saved evidence, door positions, equipment and vitals. Saves are local to this Windows account.
+Look for the candle-lit Cambodian Spirit House on the right as you climb the red dirt road. Click the altar to save or load across five slots with the mouse or number keys. Select an occupied slot twice to overwrite it. Closing the save menu after saving lights three incense sticks in prayer at the shrine. **F9** loads a slot while exploring. **Esc** or right-click closes a menu. Games resume on the road beside the Spirit House with the saved evidence, door positions, equipment and vitals. Saves are local to this Windows account.
 
-### Finding Bopha
+### Finding Bopha (5-Stage Investigation Flow)
 
-1. After visiting Auntie, follow the hill road past the memorial shelter to the unlit wedding grounds.
-2. Go through the gate. Read the envelope tied to a post on the left inside the tent.
-3. Approach the wooden stairs from the side. Climb to the front doors and open them. Look on the gift table for the red necklace case.
-4. In the left bedroom, click the diary by the pillow to inspect its closed cover. Click again to read. Right-click to return to the cover and again to put it back.
-5. After the three knocks, go downstairs. Walk around the house and continue beyond the back yard. The forest opens as you walk. To return, walk back past the trailhead.
-6. Follow the west bank. Look for the big tree, then investigate the roots. Click the jewellery to brush away the leaves. After the warning you can keep exploring. Click again to take it and trigger the ending.
+1. **Road first — Go to the wedding place:** Follow the hill road past the Spirit House and police barricade into the unlit wedding yard.
+2. **Investigate the wedding place:** Read the letter Bopha tied to the reception post inside the tent, climb the wooden stairs, open the front doors, inspect the empty red necklace box on the gift table, open the left bridal bedroom door, and read Bopha’s diary beside her pillow.
+3. **Find the giant tree:** After the forest cry, go downstairs, walk around the house behind the yard into the dark woods, and follow the forest trail toward the giant Sacred World Tree from Bopha’s nightmare.
+4. **Investigate the giant tree:** Once you reach the giant tree clearing, search around its massive roots to discover the half-buried empty Khmer clay pot from Bopha’s diary and trace her path toward the eastern root fork.
+5. **Pick up the necklace:** Spot Bopha’s golden antique necklace glinting beside the root and click once to pick it up and trigger the ending.
 
 ## Khmer performances
 

@@ -43,7 +43,7 @@ namespace ThatNight.ChapterTwo
         float fade=1,elapsed,scareFlash,spaceHold,forestSkipHold;
         const float HoldSkipSeconds=1.15f;
         bool CanHoldSkip=>!playing&&!typing&&!officeWalk&&!inCar&&!ending&&!review&&!prayingAtShrine&&panel==Panel.None&&!diaryUI.IsOpen;
-        bool CanSkipForest=>playing&&inForest&&!warned&&!sawJewel&&!showingLead&&!prayingAtShrine&&!review&&panel==Panel.None&&!diaryUI.IsOpen;
+        bool CanSkipForest=>playing&&inForest&&!sawTree&&!showingLead&&!prayingAtShrine&&!review&&panel==Panel.None&&!diaryUI.IsOpen;
         V Y(float x,float y,float z)=>glade.position+new V(x,y,z);
         static float Ease(float t)=>Mathf.SmoothStep(0,1,t);
         static void Show(Transform t,bool active){ if(t) t.gameObject.SetActive(active); }

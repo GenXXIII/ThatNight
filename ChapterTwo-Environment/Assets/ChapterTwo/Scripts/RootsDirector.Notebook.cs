@@ -14,9 +14,8 @@ namespace ThatNight.ChapterTwo
         {
             public int version;
             public string date,task;
-            public bool aunt,incensePack,letter,box,diary,torch,gun,gateVisited;
+            public bool aunt,incensePack,letter,box,diary,torch,gun,gateVisited,treePot;
             public float front,room,energy,life;
-            public bool warning;
         }
         Record pendingLoad;
         readonly Record[] slots=new Record[5];
@@ -62,14 +61,14 @@ namespace ThatNight.ChapterTwo
         static string SlotPath(int i)=>Path.Combine(Application.persistentDataPath,"Chapter2-"+(i+1)+".json");
 
         Record Snapshot()=>new Record {
-            version=1,warning=warned,date=DateTime.Now.ToString("dd MMM yyyy   HH:mm"),task=Objective().task,
+            version=1,date=DateTime.Now.ToString("dd MMM yyyy   HH:mm"),task=Objective().task,
             aunt=metAunt,incensePack=hasIncensePack,letter=foundLetter,box=openedCase,diary=readDiary,front=entrance,room=bedroom,
-            torch=player.FlashlightOn,gun=player.Sidearm,energy=player.Stamina,life=health,gateVisited=visitedGate
+            torch=player.FlashlightOn,gun=player.Sidearm,energy=player.Stamina,life=health,gateVisited=visitedGate,treePot=investigatedTree
         };
 
         void RestoreRecord(Record r)
         {
-            metAunt=true;hasIncensePack=true;studied.Clear();foundLetter=r.letter;openedCase=r.box;readDiary=r.diary;visitedGate=r.gateVisited;
+            metAunt=true;hasIncensePack=true;studied.Clear();foundLetter=r.letter;openedCase=r.box;readDiary=r.diary;visitedGate=r.gateVisited;investigatedTree=r.treePot;
             entrance=bedroom=0;
             Push(Focus.Entrance,.63f*r.front);Push(Focus.Bedroom,.58f*r.room);
             lidAngle=r.box?1:0;lid.localEulerAngles=V.right*(108*lidAngle);
@@ -80,8 +79,7 @@ namespace ThatNight.ChapterTwo
             player.EnableAt(RoadPoint(53.9f,-92),Quaternion.Euler(5,-7,0),r.torch);
             UpdateForest(view.transform.position);
             focus=dragging=Focus.None;
-            sawTree=sawJewel=warned=calledOut=r.warning;
-            cover.position=earthStart+(warned?new V(.27f,-.052f,-.05f):V.zero);
+            sawTree=sawJewel=calledOut=false;
             elapsed=0;
             checkpoint=RoadPoint(53.9f,-92);yaw=-7;
             bend=true;stairs=room=false;
@@ -335,7 +333,7 @@ namespace ThatNight.ChapterTwo
             Fill(new Rect(28,74,824,1.5f),new Color(.88f,.70f,.38f,.65f));
 
             string title=panel==Panel.Map?(inForest?"SACRED TREE FOREST":"SVAY CHRUM DISTRICT")
-                :panel==Panel.Save?"WAYSIDE SALA   •   SAVE JOURNAL":"LOAD FIELD RECORD";
+                :panel==Panel.Save?"SPIRIT HOUSE   •   SAVE JOURNAL":"LOAD FIELD RECORD";
             string sub=panel==Panel.Map?(inForest?"DEEP WOODS SURVEY   •   CASE 06-118":"FIELD INVESTIGATION MAP   •   CASE 06-118")
                 :"PROVINCIAL INVESTIGATION DOSSIER   •   KAMPONG SPEU";
             Note(title,30,14,23,amber,580);
@@ -496,7 +494,7 @@ namespace ThatNight.ChapterTwo
                 DrawRoadRibbon(new[]{Map(SiteLayout.HousePosition),Map(WoodLine)},3.2f,roadCasing,forestTrail,true);
 
                 DrawLandmark(Trailhead,"Parked Car",new Color(.88f,.90f,.92f),3,14f,-8f);
-                if(ledger) DrawLandmark(ledger.position,"Wayside Save Sala",amber,1,14f,-10f);
+                if(ledger) DrawLandmark(ledger.position,"Spirit House (Save)",amber,1,14f,-10f);
                 V tentPos=envelope?envelope.position:SiteLayout.HousePosition+new V(2f,0f,-22f);
                 DrawLandmark(tentPos,"Wedding Tent",new Color(.92f,.86f,.74f),2,14f,-8f);
                 DrawLandmark(SiteLayout.HousePosition,"Wedding House",new Color(.94f,.94f,.90f),2,14f,-14f);
@@ -561,33 +559,34 @@ namespace ThatNight.ChapterTwo
             mapLeadStyle.normal.textColor=new Color(.96f,.93f,.86f);
             GUI.Label(new Rect(sx+16,136,sw-28,92),enLead,mapLeadStyle);
 
-            // 2. Live Case Progress Checklist
-            Fill(new Rect(sx,252,sw,150),new Color(.075f,.085f,.09f,.90f));
-            OutlineBox(new Rect(sx,252,sw,150),1f,new Color(1,1,1,.10f));
-            Note("INVESTIGATION LOG",sx+16,259,12,amber,260);
-            Fill(new Rect(sx+16,283,sw-32,1),new Color(1,1,1,.10f));
+            // 2. Live Case Progress Checklist (Renewed 5-stage Chapter 2 wedding-to-tree progression)
+            Fill(new Rect(sx,248,sw,162),new Color(.075f,.085f,.09f,.90f));
+            OutlineBox(new Rect(sx,248,sw,162),1f,new Color(1,1,1,.10f));
+            Note("INVESTIGATION LOG",sx+16,254,12,amber,260);
+            Fill(new Rect(sx+16,277,sw-32,1),new Color(1,1,1,.10f));
             (bool done,string label)[] clues={
-                (metAunt,"Spoke with Aunt in Svay Chrum"),
-                (foundLetter,"Read Bopha's letter at wedding tent"),
-                (openedCase,"Opened keepsake box inside house"),
-                (readDiary,"Read Bopha's diary (Sacred Tree)")
+                (visitedGate || foundLetter,"1. Go up the road to the wedding place"),
+                (readDiary,"2. Investigate the wedding place"),
+                (sawTree,"3. Find the giant tree in the forest"),
+                (investigatedTree || sawJewel,"4. Investigate around the giant tree"),
+                (discovered,"5. Pick up Bopha's necklace")
             };
             for(int i=0;i<clues.Length;i++)
             {
-                float cy=294+i*25;
+                float cy=286+i*24;
                 Fill(new Rect(sx+18,cy+3,12,12),clues[i].done?amber:new Color(.18f,.20f,.20f));
                 OutlineBox(new Rect(sx+18,cy+3,12,12),1f,clues[i].done?amber:new Color(.45f,.45f,.42f));
                 Note(clues[i].label,sx+38,cy-3,12,clues[i].done?new Color(.95f,.92f,.82f):new Color(.56f,.58f,.56f),285);
             }
 
             // 3. Map Legend Box
-            Fill(new Rect(sx,416,sw,84),new Color(.075f,.085f,.09f,.88f));
-            OutlineBox(new Rect(sx,416,sw,84),1f,new Color(1,1,1,.08f));
-            Note("LEGEND",sx+16,422,11,amber,120);
-            Fill(new Rect(sx+18,450,10,10),mint); Note("Your Position",sx+35,443,12,mint,135);
-            Fill(new Rect(sx+178,450,10,10),amber); Note("Save Sala",sx+195,443,12,amber,135);
-            Fill(new Rect(sx+18,474,10,10),new Color(.92f,.92f,.88f)); Note("Key Landmarks",sx+35,467,12,new Color(.88f,.88f,.84f),135);
-            Fill(new Rect(sx+178,477,14,4),redDirtRoad); Note("Red Dirt Road",sx+198,467,12,new Color(.86f,.72f,.58f),135);
+            Fill(new Rect(sx,422,sw,84),new Color(.075f,.085f,.09f,.88f));
+            OutlineBox(new Rect(sx,422,sw,84),1f,new Color(1,1,1,.08f));
+            Note("LEGEND",sx+16,428,11,amber,120);
+            Fill(new Rect(sx+18,456,10,10),mint); Note("Your Position",sx+35,449,12,mint,135);
+            Fill(new Rect(sx+178,456,10,10),amber); Note("Spirit House",sx+195,449,12,amber,135);
+            Fill(new Rect(sx+18,480,10,10),new Color(.92f,.92f,.88f)); Note("Key Landmarks",sx+35,473,12,new Color(.88f,.88f,.84f),135);
+            Fill(new Rect(sx+178,483,14,4),redDirtRoad); Note("Red Dirt Road",sx+198,473,12,new Color(.86f,.72f,.58f),135);
 
             // 4. Footer shortcut bar
             Note("M  Close    •    ESC  Resume    •    F9  Load",sx+6,518,12,new Color(.78f,.76f,.70f),340);

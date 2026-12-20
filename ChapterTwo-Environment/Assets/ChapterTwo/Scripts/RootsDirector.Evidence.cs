@@ -9,9 +9,11 @@ namespace ThatNight.ChapterTwo
 {
     public sealed partial class RootsDirector
     {
-        enum Focus { None, Letter, Entrance, Case, Bedroom, Mirror, Journal, Save, Necklace, Opening }
+        enum Focus { None, Letter, Entrance, Case, Bedroom, Mirror, Journal, Save, TreePot, Necklace, Opening }
         Focus focus, dragging;
-        bool foundLetter, openedCase, readDiary;
+        bool foundLetter, openedCase, readDiary, investigatedTree;
+        string lastObjectiveTask;
+        float objectiveFlash;
         Transform leftDoor, rightDoor, roomDoor, lid, envelope, box;
         float entrance, bedroom, lidAngle, lineEnd;
 
@@ -69,6 +71,7 @@ namespace ThatNight.ChapterTwo
         {
             Focus.Letter=>.49f,
             Focus.Case=>.66f,
+            Focus.TreePot=>1.20f,
             Focus.Necklace=>1.25f,
             _=>.79f
         };
@@ -83,6 +86,7 @@ namespace ThatNight.ChapterTwo
         V Aim(Focus item) => item switch
         {
             Focus.Save => ledger ? ledger.position : V.zero,
+            Focus.TreePot => treePot ? treePot.position + V.up * .14f : V.zero,
             Focus.Necklace => jewel ? jewel.position : V.zero,
             Focus.Letter => envelope ? envelope.position : V.zero,
             Focus.Entrance => entranceOpening != null ? entranceOpening.WorldCenter() : S.HousePoint(new V(0, 3.55f, -6.25f)),
@@ -247,7 +251,7 @@ namespace ThatNight.ChapterTwo
             Physics.SyncTransforms();
         }
 
-        static readonly Focus[] propItems={Focus.Letter,Focus.Case,Focus.Mirror,Focus.Journal,Focus.Save,Focus.Necklace};
+        static readonly Focus[] propItems={Focus.Letter,Focus.Case,Focus.Mirror,Focus.Journal,Focus.Save,Focus.TreePot,Focus.Necklace};
 
         Focus FindFocus()
         {
@@ -260,6 +264,8 @@ namespace ThatNight.ChapterTwo
             // 1. Check story/clue props first (extended 4.2m detect range; clicking out-of-reach smoothly walks closer!)
             foreach (var item in propItems)
             {
+                if (item == Focus.TreePot && (!inForest || !treePot)) continue;
+                if (item == Focus.Necklace && !inForest) continue;
                 V d = Aim(item) - eye;
                 float range = d.magnitude;
                 if (range > 4.20f || range < .001f) continue;
@@ -432,9 +438,15 @@ namespace ThatNight.ChapterTwo
             switch (item)
             {
                 case Focus.Save: OpenPanel(Panel.Save); break;
+                case Focus.TreePot:
+                    investigatedTree = true;
+                    sawTree = true;
+                    Fx("BedsheetRustle", .28f);
+                    sound.SetDreadDrone(.26f);
+                    Say("Clue_TreePot");
+                    break;
                 case Focus.Necklace:
-                    if (warned) discovered = true;
-                    else inspecting = true;
+                    discovered = true;
                     break;
                 case Focus.Letter:
                     foundLetter = true; Fx("BedsheetRustle", .26f); Say("Clue_Tent");
@@ -575,34 +587,103 @@ namespace ThatNight.ChapterTwo
             }
 
             if (activeOpening != null) focus = activeOpening.key;
-            player.LockAction(activeOpening != null || handling != Focus.None || interviewing || inspecting || discovered);
+            player.LockAction(activeOpening != null || handling != Focus.None || interviewing || discovered);
         }
 
-        // Clear, renewed, story-coherent gameplay tasks that update naturally as you progress
+        // Renewed 5-stage Chapter 2 wedding-to-forest progression (single source of truth for HUD, Map, and Save Slots):
+        // 1. Road first -> Go to the wedding place
+        // 2. Investigate the wedding place (tent letter -> front doors -> necklace box -> bedroom -> diary)
+        // 3. Find the giant tree (leave house into forest -> search forest trail)
+        // 4. Investigate the giant tree (search around the massive roots / inspect half-buried clay pot)
+        // 5. Pick up Bopha's necklace beside the root
         (V point, string kh, string task) Objective()
         {
-            if (inForest && warned)
-                return (jewel.position, "យកខ្សែកមាសរបស់បុប្ផាពីក្រោមឫសដើមឈើធំ", "Take Bopha’s gold necklace beneath the twin roots");
-            if (inForest)
-                return (jewel.position, "ដើរជ្រៅចូលព្រៃ រកដើមឈើធំក្នុងសុបិនបុប្ផា", "Follow the dark forest trail to the giant tree from Bopha’s nightmare");
+            V eye = view ? view.transform.position : Trailhead;
+
+            V RoadGuidePoint()
+            {
+                float u = S.ClosestRoadProgress(new Vector2(eye.x, eye.z), out _);
+                Vector2 next = S.RoadCenter(u + .075f);
+                return RoadPoint(next.x, next.y);
+            }
+
+            // Stage 5: Pick up the necklace once spotted beside the giant tree root
+            if (inForest && sawJewel)
+                return (jewel.position,
+                    "រើសខ្សែកមាសរបស់បុប្ផានៅក្បែរគល់ដើមឈើធំ",
+                    "Pick up Bopha’s necklace beside the giant tree root");
+
+            // Stage 4: Investigate around the giant tree roots after finding the giant tree
+            if (inForest && sawTree)
+            {
+                if (investigatedTree)
+                    return (jewel.position,
+                        "ស៊ើបអង្កេតដើមឈើធំ — ក្អមដីទទេ រកមើលខ្សែកបុប្ផានៅក្បែរឫសឈើ",
+                        "Investigate the giant tree — the clay pot is empty; search the roots for the necklace");
+                V rootGoal = treePot ? treePot.position : jewel.position;
+                return (rootGoal,
+                    "ស៊ើបអង្កេតដើមឈើធំ — ពិនិត្យជុំវិញគល់ និងឫសឈើធំរកតម្រុយ",
+                    "Investigate the giant tree — search around its massive roots for clues");
+            }
+
+            // Stage 3: Find the giant tree (leave behind the house -> follow the dark forest trail)
             if (readDiary)
-                return (jewel.position, "ចេញក្រោយផ្ទះ ចូលព្រៃទៅរកដើមឈើធំ", "Go behind the house into the forest toward the giant tree");
+            {
+                if (inForest)
+                    return (worldTree ? worldTree.position : jewel.position,
+                        "ដើរតាមផ្លូវព្រៃងងឹត ស្វែងរកដើមឈើធំក្នុងសុបិនបុប្ផា",
+                        "Follow the dark forest trail to find the giant tree");
+                V behindHouse = eye.z < -22f ? RoadGuidePoint() : WoodLine;
+                return (behindHouse,
+                    "ចេញក្រោយផ្ទះ ចូលព្រៃដើម្បីស្វែងរកដើមឈើធំ",
+                    "Go behind the house into the forest to find the giant tree");
+            }
+
+            // Stage 1: Road first — Walk up the hill road past the Spirit House & police barricade to the wedding place
+            if (!visitedGate && !foundLetter && !inForest)
+            {
+                V roadGoal = RoadGuidePoint();
+                if (eye.z < -96f)
+                    return (roadGoal,
+                        "ដើរឡើងតាមផ្លូវដីក្រហម កាត់រានព្រះភូមិ ទៅកន្លែងរោងការ",
+                        "Follow the road past the spirit house to the wedding place");
+                return (roadGoal,
+                    "បន្តដើរតាមផ្លូវ ឆ្លងខ្សែប៉ូលិស ចូលទៅកន្លែងរោងការ",
+                    "Continue up the road past the police barricade to the wedding place");
+            }
+
+            // Stage 2: Investigating the wedding place (tent letter -> wooden house -> necklace box -> bridal diary)
+            V GuideTo(V target) => (!inForest && eye.z < -22f) ? RoadGuidePoint() : target;
+
             if (!foundLetter)
-                return (Aim(Focus.Letter), "រកសំបុត្រដែលបុប្ផាចងទុកនៅសសររោងការ", "Check the wedding tent post for the letter Bopha left for you");
+                return (GuideTo(Aim(Focus.Letter)),
+                    "ស៊ើបអង្កេតកន្លែងរោងការ — ពិនិត្យសំបុត្របុប្ផានៅសសររោងការ",
+                    "Investigate the wedding place — check Bopha’s letter on the tent post");
+
             if (!openedCase)
             {
-                var h = S.HouseLocal(view.transform.position);
+                var h = S.HouseLocal(eye);
                 if (entrance < 0.5f && h.z < -6f)
                 {
                     V stairs = h.y < 1.88f ? S.HousePoint(new V(-3.25f, .1f, -10.82f)) :
                          h.y < 2.57f ? S.HousePoint(new V(0, 1.28f, -10.82f)) : Aim(Focus.Entrance);
-                    return (stairs, "ឡើងជណ្ដើរឈើ ហើយរុញបើកទ្វារផ្ទះ", "Climb the wooden stairs and open the house front doors");
+                    return (GuideTo(stairs),
+                        "ស៊ើបអង្កេតផ្ទះរោងការ — ឡើងជណ្ដើរ ហើយរុញបើកទ្វារផ្ទះ",
+                        "Investigate the wedding house — climb the stairs and open the front doors");
                 }
-                return (Aim(Focus.Case), "ពិនិត្យប្រអប់ខ្សែកក្រហមលើតុទទួលភ្ញៀវ", "Inspect the red necklace box on the living room gift table");
+                return (GuideTo(Aim(Focus.Case)),
+                    "ស៊ើបអង្កេតក្នុងផ្ទះ — ពិនិត្យប្រអប់ខ្សែកក្រហមលើតុទទួលភ្ញៀវ",
+                    "Investigate inside the house — inspect the red necklace box on the table");
             }
+
             if (bedroom < 0.5f)
-                return (Aim(Focus.Bedroom), "រុញបើកទ្វារបន្ទប់មង្គលរបស់បុប្ផា", "Open Bopha’s bridal bedroom door on the left");
-            return (Aim(Focus.Journal), "អានសៀវភៅកំណត់ហេតុរបស់បុប្ផានៅក្បាលគ្រែ", "Read Bopha’s diary beside her pillow");
+                return (GuideTo(Aim(Focus.Bedroom)),
+                    "ស៊ើបអង្កេតក្នុងផ្ទះ — រុញបើកទ្វារបន្ទប់មង្គលរបស់បុប្ផា",
+                    "Investigate inside the house — open Bopha’s bridal bedroom door");
+
+            return (GuideTo(Aim(Focus.Journal)),
+                "ស៊ើបអង្កេតបន្ទប់មង្គល — អានកំណត់ហេតុបុប្ផានៅក្បាលគ្រែ",
+                "Investigate the bridal room — read Bopha’s diary beside her pillow");
         }
 
         Texture2D dotCursor;
@@ -640,17 +721,17 @@ namespace ThatNight.ChapterTwo
             if (interviewing || showingLead || prayingAtShrine) return;
             V eye = view.transform.position;
             var (goal, kh, task) = Objective();
-            if (eye.z < -30 && !inForest)
+            if (task != lastObjectiveTask)
             {
-                float u = S.ClosestRoadProgress(new Vector2(eye.x, eye.z), out _);
-                Vector2 next = S.RoadCenter(u + .075f);
-                goal = RoadPoint(next.x, next.y);
-                kh = eye.z < -98 ? "ដើរឡើងតាមផ្លូវដីក្រហម កាត់សាលាសំណាក់" : "ឆ្លងខ្សែប៉ូលិស ចូលទៅក្នុងបរិវេណរោងការ";
-                task = eye.z < -98 ? "Walk up the red dirt road past the wayside save shelter" : "Pass the police barricade and enter the wedding yard";
+                lastObjectiveTask = task;
+                objectiveFlash = 1f;
             }
+            if (objectiveFlash > 0f && Event.current.type == EventType.Repaint)
+                objectiveFlash = Mathf.MoveTowards(objectiveFlash, 0f, Time.deltaTime * 1.25f);
+            Color taskTint = Color.Lerp(gold, Color.white, objectiveFlash * .65f);
             KhmerShapedTextRenderer.DrawPlate(new Vector2(Screen.width * .5f, Screen.height * .027f),
-                kh, KhmerFontRole.BodyAndSubtitle, 16, 820, gold, Color.white, 1, true);
-            Text(task, .076f, 16, gold);
+                kh, KhmerFontRole.BodyAndSubtitle, 16, 820, taskTint, Color.white, 1, true);
+            Text(task, .076f, 16, taskTint);
             V rel = view.transform.InverseTransformDirection(goal - eye);
             float angle = Mathf.Atan2(rel.x, rel.z) * Mathf.Rad2Deg;
             if (rel.magnitude > 1.75f && Mathf.Abs(angle) > 19)

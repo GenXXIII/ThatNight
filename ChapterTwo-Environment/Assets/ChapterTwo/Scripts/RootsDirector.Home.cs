@@ -644,7 +644,7 @@ namespace ThatNight.ChapterTwo
         IEnumerator CallHome()
         {
             // Player is NOT physically present at Aunt's house during phone call: lock camera completely (no glance!)
-            allowGlance=false;fade=0f;skip=false;
+            allowGlance=false;fade=1f;skip=false;
             Show(office,false);
             cast.HideAllOfficeCast();
             Show(village,true);
@@ -674,18 +674,21 @@ namespace ThatNight.ChapterTwo
                 Look(eye+angle*.36f,focus,close?48:37);
             }
             yield return Shot("15_Ring",2.35f,t=>{
+                fade=1f-Ease(t*3.2f);
                 aunt.phoneRaise=Ease((t-.21f)*1.75f);Phone(t);
             });
-            foreach(string id in new[]{"MC_CallAnswer","MC_CallHome","MC_CallRice","MC_CallCold",
-                "MC_CallAlone","MC_CallKnock","MC_CallTwice","MC_CallThree","MC_CallStay"})
+            fade=0f;
+            foreach(string id in new[]{"MC_Call01","MC_Call02","MC_Call03","MC_Call04",
+                "MC_Call05","MC_Call06","MC_Call07","MC_Call08","MC_Call09","MC_Call10","MC_Call11","MC_Call12"})
             {
-                bool flinch=id=="MC_CallKnock"||id=="MC_CallCold";
-                if(id=="MC_CallCold")close=true;
-                if(id=="MC_CallAlone")close=false;
-                if(id=="MC_CallKnock")close=true;
-                aunt.emotion=flinch?Mood.Shocked:id=="MC_CallStay"?Mood.Uneasy:Mood.Worried;
+                bool flinch=id=="MC_Call05"||id=="MC_Call09";
+                if(id=="MC_Call03")close=true;
+                if(id=="MC_Call06")close=false;
+                if(id=="MC_Call09")close=true;
+                if(id=="MC_Call10")close=false;
+                aunt.emotion=flinch?Mood.Shocked:(id=="MC_Call07"||id=="MC_Call11"||id=="MC_Call12")?Mood.Uneasy:Mood.Worried;
                 aunt.lookWorldPos=phoneSpot+new V(flinch?.65f:-.42f,flinch?1.5f:1.22f,-2.4f);
-                yield return Shot(id,2.9f,Phone,id);
+                yield return Shot(id,2.2f,Phone,id);
             }
             if(!skip)sound.PlayPhoneHangup(.34f);
             yield return Shot("26_HangUp",1.6f,t=>{

@@ -35,12 +35,6 @@ namespace ThatNight.ChapterTwo
             while(!discovered)
             {
                 if(showingLead || prayingAtShrine){yield return null;continue;}
-                if(inspecting)
-                {
-                    yield return Discovery();
-                    yield return null;
-                    continue;
-                }
                 if(fade>0f)fade=Mathf.MoveTowards(fade,0f,Time.deltaTime*2.1f);
                 if(panel!=Panel.None){yield return null;continue;}
                 if(diaryUI.IsOpen)
@@ -67,7 +61,7 @@ namespace ThatNight.ChapterTwo
                     bend=true; sound.SetDreadDrone(.085f);
                     checkpoint=RoadPoint(52,-99);yaw=-6;
                 }
-                if(!visitedGate && metAunt && p.z>-18 && p.x<8 && p.x>-25)
+                if(!visitedGate && metAunt && p.z>-18 && Mathf.Abs(p.x)<25)
                 {
                     visitedGate=true;Say("CH2_S07_Protag_01");
                     sound.SetDreadDrone(.135f);
@@ -223,27 +217,40 @@ namespace ThatNight.ChapterTwo
             yield return Record("44_Forest");
             for(int i=1;i<=8;i++)
             {
-                V p=i<=4?V.Lerp(ForestStart,Bank,i/4f):V.Lerp(Bank,jewel.position-V.forward*1.22f,(i-4)/4f);
+                V p=i<=4?V.Lerp(ForestStart,Bank,i/4f):V.Lerp(Bank,jewel.position-GroveAxis*1.22f,(i-4)/4f);
                 Walk(p);UpdateForest(p);
-                if(i==4)yield return Record("44_Path");
+                if(i==4)
+                {
+                    player.ReviewLook(worldTree.position+V.up*45f);
+                    yield return Record("44_Path");
+                }
+                if(i==7 && treePot)
+                {
+                    Walk(treePot.position-GroveAxis*1.25f);UpdateForest(view.transform.position);
+                    player.ReviewLook(Aim(Focus.TreePot));
+                    if(FindFocus()!=Focus.TreePot)Debug.LogError("Review could not inspect giant tree clay pot");
+                    else
+                    {
+                        Examine(Focus.TreePot);
+                        yield return Record("44_TreePot");
+                        story.ClearCinematicSubtitle();player.LockAction(false);
+                    }
+                }
             }
             story.ClearCinematicSubtitle();player.LockAction(false);
             player.ReviewLook(jewel.position);
             if(FindFocus()!=Focus.Necklace)Debug.LogError("Review could not inspect necklace on foot");
-            Examine(Focus.Necklace);
-            yield return Discovery();
-            if(!warned || !player.ControlEnabled)Debug.LogError("Review could not inspect after warning");
             var late=Snapshot();
             RestoreRecord(late);
             if(!metAunt||!readDiary||!foundLetter||!openedCase||entrance<1||bedroom<1)
                 Debug.LogError("Save mismatch for investigation");
-            player.EnableAt(jewel.position-V.forward*1.22f,Quaternion.identity);
+            player.EnableAt(jewel.position-GroveAxis*1.22f,Quaternion.LookRotation(GroveAxis));
             UpdateForest(view.transform.position);
             player.ReviewLook(jewel.position);
             if(FindFocus()!=Focus.Necklace)Debug.LogError("Review could not inspect necklace");
             story.ClearCinematicSubtitle();player.LockAction(false);
             yield return Record("44_Clearing");Examine(Focus.Necklace);
-            if(!discovered)Debug.LogError("Review could not inspect second pickup");
+            if(!discovered)Debug.LogError("Review could not inspect necklace pickup");
         }
     }
 }

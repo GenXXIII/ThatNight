@@ -7,16 +7,15 @@ namespace ThatNight.ChapterTwo
 {
     public sealed partial class RootsDirector
     {
-        bool inForest,interviewing,discovered,calledOut,inspecting,warned;
-        V earthStart;
+        bool inForest,interviewing,discovered,calledOut;
         Transform ledger,shrineIncenseBowl,shrinePlantedIncenseRoot;
         Material shrineIncenseStemMat,shrineIncenseStickMat,shrineIncenseEmberMat;
         int plantedIncenseBatches;
         V WoodLine=>RoadPoint(-14,35);
         ForestDetailCell[] cells;
         V lastCellEye;
-        V ForestStart=>RoadPoint(-973,909);
-        V Bank=>RoadPoint(-944,960);
+        V ForestStart=>DreamTrail(5);
+        V Bank=>DreamTrail(7);
         Texture2D openIcon,grabIcon;
 
         Transform Memorial(Transform sala)
@@ -291,7 +290,6 @@ namespace ThatNight.ChapterTwo
 
         void SetupTrail()
         {
-            earthStart=cover.position;
             DressGrove();
             var sala=System.Array.Find(yard.GetComponentsInChildren<Transform>(true),t=>t.name=="Wayside sala");
             ledger=Memorial(sala);
@@ -309,19 +307,7 @@ namespace ThatNight.ChapterTwo
             {
                 if(!tr)continue;
                 string n=tr.name;
-                if(n.Contains("SacredMoonlitWater")||n=="Sacred Moonlit Water Mirror")
-                {
-                    if(tr.TryGetComponent<Renderer>(out var water)&&water.sharedMaterial)
-                    {
-                        var wet=new Material(water.sharedMaterial);
-                        wet.SetFloat("_Glossiness",.46f);
-                        wet.SetFloat("_Metallic",.12f);
-                        wet.SetFloat("_GlossyReflections",0);
-                        wet.EnableKeyword("_GLOSSYREFLECTIONS_OFF");
-                        villageMats.Add(wet);water.sharedMaterial=wet;
-                    }
-                }
-                else if(n=="Painted foot")
+                if(n=="Painted foot")
                 {
                     // Sink limewash base cleanly into sloped bank and soften harsh white glow
                     V p=tr.position;
@@ -355,6 +341,32 @@ namespace ThatNight.ChapterTwo
             }
         }
 
+        Quaternion roadSun;
+        Color roadMoon;
+        float roadReflection;
+        FogMode roadFog;
+        UnityEngine.Rendering.AmbientMode roadAmbient;
+        // Match the original nightmare's silver moon, horizon and long sightline.
+        void EnterGlade()
+        {
+            roadSun=sun.transform.rotation;
+            roadMoon=sun.color;
+            roadReflection=RenderSettings.reflectionIntensity;
+            roadFog=RenderSettings.fogMode;
+            roadAmbient=RenderSettings.ambientMode;
+            RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.fogMode=FogMode.Exponential;
+            RenderSettings.reflectionIntensity=.10f;
+            sun.transform.rotation=Quaternion.Euler(19,211,0);
+            sun.color=new Color(.58f,.84f,.98f);
+            sun.intensity=.48f;
+            RenderSettings.ambientSkyColor=new Color(.095f,.155f,.205f);
+            RenderSettings.ambientEquatorColor=new Color(.052f,.088f,.112f);
+            RenderSettings.ambientGroundColor=new Color(.022f,.034f,.036f);
+            RenderSettings.fogColor=new Color(.068f,.122f,.152f);
+            cam.SetGrade(.26f,-.08f,1.16f);
+        }
+
         void UpdateForest(V p)
         {
             bool nowInForest=p.z>45f || p.x<-26f;
@@ -363,20 +375,15 @@ namespace ThatNight.ChapterTwo
                 inForest=nowInForest;
                 grade.forestMist=inForest?.32f:0;
                 ApplyZonePerformance(inForest?PerfZone.DeepForest:PerfZone.VillageRoad);
-                if(inForest)
-                {
-                    // Pitch-dark, oppressive midnight jungle so exploration truly relies on the player's flashlight!
-                    if(sun)sun.intensity=0.055f;
-                    RenderSettings.ambientSkyColor=new Color(.012f,.020f,.032f);
-                    RenderSettings.ambientEquatorColor=new Color(.007f,.012f,.020f);
-                    RenderSettings.ambientGroundColor=new Color(.003f,.005f,.009f);
-                    RenderSettings.fogColor=new Color(.021f,.036f,.058f);
-                    RenderSettings.fogDensity=.026f;
-                    cam.SetGrade(.32f,-.14f,.94f);
-                }
+                if(inForest)EnterGlade();
                 else
                 {
+                    RenderSettings.fogMode=roadFog;
+                    RenderSettings.ambientMode=roadAmbient;
+                    RenderSettings.reflectionIntensity=roadReflection;
                     SetDay(0f);
+                    sun.transform.rotation=roadSun;
+                    sun.color=roadMoon;
                     RenderSettings.fogDensity=.0095f;
                     cam.SetGrade(.21f,-.12f,1.33f);
                 }
@@ -388,7 +395,17 @@ namespace ThatNight.ChapterTwo
                 lastCellEye=p;
             }
             float range=V.Distance(p,jewel.position);
-            if(!sawTree && range<62f) sawTree=true;
+            if(inForest)
+            {
+                float distance=V.Distance(p,worldTree.position);
+                float woods=Ramp(distance,335,420);
+                view.farClipPlane=Mathf.Lerp(490f,160f,woods);
+                RenderSettings.fogDensity=Mathf.Lerp(Mathf.Lerp(.0018f,.0046f,Ramp(distance,305,340)),.041f,woods);
+                sun.intensity=Mathf.Lerp(.48f,.055f,woods);
+                RenderSettings.fogColor=Color.Lerp(new Color(.068f,.122f,.152f),new Color(.021f,.036f,.058f),woods);
+                cam.SetGrade(Mathf.Lerp(.26f,.32f,woods),Mathf.Lerp(-.08f,-.14f,woods),Mathf.Lerp(1.16f,.94f,woods));
+            }
+            if(!sawTree && (range<62f || (worldTree && V.Distance(p,worldTree.position)<115f))) sawTree=true;
             if(!sawJewel && range<10f) sawJewel=true;
             if(!calledOut && range<16f)
             {
@@ -400,12 +417,13 @@ namespace ThatNight.ChapterTwo
         // Skip long deep-forest walk straight onto the misty trail approaching the Giant Sacred World Tree
         void SkipToGiantTree()
         {
-            if(!playing || !inForest || warned) return;
-            V dest=RoadPoint(-928f,954f);
-            V lookDir=(jewel.position-dest);lookDir.y=0f;
+            if(!playing || !inForest) return;
+            V dest=DreamTrail(6);
+            V lookDir=worldTree.position+V.up*31-dest;
             Quaternion rot=lookDir.sqrMagnitude>.01f?Quaternion.LookRotation(lookDir.normalized):Quaternion.Euler(0,26,0);
             fade=0.85f;
             player.EnableAt(dest,rot,player.FlashlightOn);
+            UpdateForest(dest);
             if(cells!=null)
             {
                 foreach(var cell in cells)cell.SetVisible(dest);

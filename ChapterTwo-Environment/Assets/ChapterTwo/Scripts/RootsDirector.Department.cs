@@ -191,14 +191,16 @@ namespace ThatNight.ChapterTwo
             allowGlance=true;
             var dara=cast.Coworker1;
             var mom=cast.Coworker2;
+            dara.emotion=Mood.Neutral;
+            mom.emotion=Mood.Neutral;
             V eye=view.transform.position;
             stirring=true;
             var spoon=coffeeMug.Find("Spoon");
             var face=Target("Opharn at coffee",eye);
-            V pair=V.Lerp(Head(dara),Head(mom),.43f)-V.up*.12f;
+            V pair=V.Lerp(Head(dara),Head(mom),.48f)-V.up*.12f;
             V cup=coffeeMug.position+V.up*.12f;
             var start=view.transform.forward;
-            yield return Shot("05_Spoon",2.3f,t=>{
+            yield return Shot("05_Spoon",2.2f,t=>{
                 spoonWeight=Ramp(t,0,.19f)*(1-Ramp(t,.82f,1));
                 float phase=11*Ramp(t,.14f,.89f);
                 var radial=new V(Mathf.Cos(phase),0,Mathf.Sin(phase));
@@ -208,43 +210,130 @@ namespace ThatNight.ChapterTwo
                 Look(close,close+V.Slerp(start,(cup-close).normalized,Ease(t*3)),24);
             });
             stirring=false;
-            yield return Shot("06_Overheard",2.8f,t=>{
-                V close=eye+(V.forward*.096f+V.down*.105f)*(1-Ramp(t,.05f,.78f));
-                Look(close,close+V.Slerp((cup-close).normalized,(pair-close).normalized,Ramp(t,.10f,.83f)),Mathf.Lerp(24,26,Ease(t)));
-            },"MC_Bench",.76f);
-            yield return Shot("07_TwoPeople",2.6f,t=>Look(eye,pair,26),"MC_Chair");
+
+            // Part 1: Two coworkers talking nearby while Opharn finishes stirring coffee and overhears them
+            yield return Shot("06_Overheard",2.6f,t=>{
+                V close=eye+(V.forward*.096f+V.down*.105f)*(1-Ramp(t,.05f,.75f));
+                Look(close,close+V.Slerp((cup-close).normalized,(pair-close).normalized,Ramp(t,.08f,.80f)),Mathf.Lerp(24,27,Ease(t)));
+            },"MC_Off01",.76f);
+
             if(!skip)
             {
                 V last=pair;
-                float lastLens=26;
-                IEnumerator Talk(string id,ChapterTwoHumanAnimator who,float seconds)
+                float lastLens=27;
+                V curEye=eye;
+
+                IEnumerator Talk(string id,ChapterTwoHumanAnimator who,float seconds,float lensOverride=0f,bool turnToOpharn=false)
                 {
-                    float lens=who==mom?36:31;
-                    V next=Head(who)-V.up*.14f;
+                    float lens=lensOverride>0f?lensOverride:(who==mom?34f:30f);
+                    V next=V.Lerp(Head(who)-V.up*.14f,pair,.16f);
                     yield return Shot(id,seconds,t=>{
-                        if(id=="MC_Where")
+                        if(turnToOpharn)
                         {
-                            dara.transform.rotation=Quaternion.Euler(0,Mathf.LerpAngle(65,-68,Ease(t*1.6f)),0);
-                            mom.transform.rotation=Quaternion.Euler(0,-119+24*Ease(t*1.5f),0);
+                            dara.transform.rotation=Quaternion.Euler(0,Mathf.LerpAngle(65,-68,Ease(t*1.65f)),0);
+                            mom.transform.rotation=Quaternion.Euler(0,-119+24*Ease(t*1.55f),0);
                             if(t>.14f){dara.lookTarget=face;mom.lookTarget=face;}
                         }
-                        float turn=Ramp(t,0,.36f);
-                        next=V.Lerp(Head(who)-V.up*.14f,pair,.14f);
-                        Look(eye,V.Lerp(last,next,turn),Mathf.Lerp(lastLens,lens,turn));
+                        float turn=Ramp(t,0,.34f);
+                        next=V.Lerp(Head(who)-V.up*.14f,pair,.16f);
+                        Look(curEye,V.Lerp(last,next,turn),Mathf.Lerp(lastLens,lens,turn));
                     },id);
                     last=next;lastLens=lens;
                 }
-                yield return Talk("MC_Where",dara,2.5f);
-                mom.emotion=Mood.Worried;
-                yield return Talk("MC_Bend",mom,3);
-                sound.PlayMysteryScore(.14f);
-                yield return Talk("MC_Home",dara,3);
-                dara.emotion=Mood.Shocked;
-                yield return Talk("MC_Name",dara,2.5f);
+
+                yield return Talk("MC_Off02",mom,2.0f,29f);
                 dara.emotion=Mood.Worried;
-                yield return Talk("MC_Family",mom,3);
+                yield return Talk("MC_Off03",dara,2.6f,30f);
+                mom.emotion=Mood.Worried;
+                yield return Talk("MC_Off04",mom,2.8f,31f);
+                yield return Talk("MC_Off05",dara,2.0f,30f);
                 mom.emotion=Mood.Uneasy;
-                yield return Talk("MC_Photo",mom,3);
+                yield return Talk("MC_Off06",mom,4.2f,33f);
+                dara.emotion=Mood.Uneasy;
+                yield return Talk("MC_Off07",dara,2.6f,31f);
+                mom.emotion=Mood.Worried;
+                yield return Talk("MC_Off08",mom,2.6f,32f);
+                yield return Talk("MC_Off09",dara,2.3f,31f);
+                yield return Talk("MC_Off10",mom,2.0f,34f);
+
+                // Part 2: Opharn overhears "Svay Chrum", stops, turns and approaches both coworkers
+                sound.PlayMysteryScore(.14f);
+                V approachEye=new V(-0.88f,eye.y,6.06f);
+                V rightDir=V.Cross(V.up,(pair-eye).normalized).normalized;
+                float nextStep=0.22f;
+                yield return Shot("07B_ApproachCoworkers",1.15f,t=>{
+                    float u=Ease(t);
+                    float bob=Mathf.Abs(Mathf.Sin(u*Mathf.PI*2f))*0.022f;
+                    float sway=Mathf.Sin(u*Mathf.PI*2f)*0.010f;
+                    curEye=V.Lerp(eye,approachEye,u)+V.up*bob+rightDir*sway;
+                    face.position=curEye;
+                    if(!review && t*1.15f>=nextStep)
+                    {
+                        nextStep+=0.52f;
+                        if(steps&&shoes[0,0])steps.PlayOneShot(shoes[0,Random.Range(0,3)],.32f);
+                    }
+                    Look(curEye,V.Lerp(last,pair,u),Mathf.Lerp(lastLens,30f,u));
+                });
+                curEye=approachEye;face.position=curEye;last=pair;lastLens=30f;
+
+                yield return Talk("MC_Off11",mom,2.6f,33f,turnToOpharn:true);
+                mom.emotion=Mood.Curious;
+                yield return Talk("MC_Off12",mom,1.8f,34f);
+                yield return Talk("MC_Off13",mom,2.2f,35f);
+                mom.emotion=Mood.Uneasy;
+                yield return Talk("MC_Off14",mom,2.2f,36f);
+                yield return Talk("MC_Off15",mom,2.3f,38f);
+                mom.emotion=Mood.Worried;
+                dara.emotion=Mood.Worried;
+                yield return Talk("MC_Off16",mom,2.3f,38f);
+
+                // Part 3: Opharn slowly lowers his head in shock
+                V shockFwd=V.ProjectOnPlane(last-curEye,V.up).normalized;
+                V loweredEye=curEye+V.down*.055f;
+                V loweredLook=loweredEye+shockFwd*1.25f+V.down*.56f;
+                dara.emotion=Mood.Shocked;
+                mom.emotion=Mood.Worried;
+                yield return Shot("08_ShockLowerHead",1.35f,t=>{
+                    float u=Ease(t);
+                    V ePos=V.Lerp(curEye,loweredEye,u);
+                    Look(ePos,V.Lerp(last,loweredLook,u),Mathf.Lerp(lastLens,34f,u));
+                });
+                last=loweredLook;lastLens=34f;curEye=loweredEye;
+
+                // Coworker 1 asks how Opharn knows her; Opharn apologizes and quickly walks away to call his aunt
+                dara.emotion=Mood.Worried;
+                yield return Shot("MC_Off17",2.3f,t=>{
+                    float u=Ramp(t,0,.45f);
+                    V ePos=V.Lerp(loweredEye,approachEye,u);
+                    V target=V.Lerp(Head(dara)-V.up*.14f,pair,.14f);
+                    Look(ePos,V.Lerp(last,target,u),Mathf.Lerp(lastLens,31f,u));
+                },"MC_Off17");
+                curEye=approachEye;
+                last=V.Lerp(Head(dara)-V.up*.14f,pair,.14f);lastLens=31f;
+
+                yield return Talk("MC_Off18",dara,2.2f,29f);
+
+                // Opharn quickly walks away, reaching for his phone to call his aunt
+                V exitEye=new V(-2.38f,eye.y,4.45f);
+                V exitDir=(exitEye-curEye).normalized;
+                V exitRight=V.Cross(V.up,exitDir).normalized;
+                V startDir=(last-curEye).normalized;
+                float walkStep=0.18f;
+                yield return Shot("09_WalkAwayPhone",1.85f,t=>{
+                    float u=Ease(t);
+                    float bob=Mathf.Abs(Mathf.Sin(u*Mathf.PI*4f))*0.026f;
+                    float sway=Mathf.Sin(u*Mathf.PI*4f)*0.014f;
+                    V moveEye=V.Lerp(curEye,exitEye,u)+V.up*bob+exitRight*sway;
+                    V aimDir=V.Slerp(startDir,(exitDir+V.down*.18f).normalized,Ease(Mathf.Clamp01(t*1.55f)));
+                    face.position=moveEye;
+                    if(!review && t*1.85f>=walkStep)
+                    {
+                        walkStep+=0.38f;
+                        if(steps&&shoes[0,0])steps.PlayOneShot(shoes[0,Random.Range(0,3)],.34f);
+                    }
+                    fade=Ease((t-.52f)/.48f);
+                    Look(moveEye,moveEye+aimDir*2.5f,Mathf.Lerp(29f,24f,u));
+                });
             }
             stirring=false;
             story.ClearCinematicSubtitle();
