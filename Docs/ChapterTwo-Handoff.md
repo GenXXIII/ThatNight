@@ -1,7 +1,7 @@
 # THAT NIGHT · Chapter 2 · The Missing Cousin
 ## First-person investigation · 18 December 2026
 
-Use the [current controls and walkthrough](../ChapterTwo-Environment/README.md) and [Khmer recording sheet](../ChapterTwo-Environment/Tools/ChapterTwo/Opening-Recording-Script.md). The earlier shot list below predates this version. The road sequence follows the side of the car, cuts inside and rises overhead. Auntie lives in a separate village area within the same scene. The wedding road follows the interview. Walk behind the house after the diary to reach the playable forest. The veiled woman grabs Opharn from behind before he turns.
+Use the [current controls and walkthrough](../ChapterTwo-Environment/README.md) and [Khmer recording sheet](../ChapterTwo-Environment/Tools/ChapterTwo/Opening-Recording-Script.md). The earlier shot list below predates this version. The road sequence follows the side of the car, cuts inside and rises overhead. Auntie lives in a separate village area within the same scene. The wedding road follows the interview. Walk behind the house after the diary to reach the playable forest. Hold **B** to start beside the necklace. After a warning and a second reach, the woman approaches from the front and catches Opharn’s wrist.
 
 The active scene remains UnderTheRoots. The runtime director extends the existing IMGUI interface. The following files are under ChapterTwo-Environment/Assets/ChapterTwo/Scripts.
 
@@ -13,7 +13,7 @@ The active scene remains UnderTheRoots. The runtime director extends the existin
 | Route, equipment and final encounter | RootsDirector.Trail.cs, RootsDirector.Hands.cs, RootsDirector.Gestures.cs, RootsDirector.Finale.cs, RootsDirector.Sound.cs, Characters/ChapterTwoHumanAnimator.cs |
 | Acted voice playback | Core/ChapterTwoNarrative.cs |
 
-The new prefab lives in Resources/ChapterTwo/Prefabs/VeiledWoman.prefab. It references the existing Chapter One ghost meshes and materials. Both cursor PNGs are in Resources/ChapterTwo/Textures. The dialogue manifest in Resources/ChapterTwo/Audio/Voices matches Tools/ChapterTwo/ChapterTwoVoiceDialogue.json. The older synthetic voice generator is outside the playback path.
+The Big Tree uses Resources/ChapterTwo/Prefabs/RootBride.prefab. Its anatomy, torn dress, tangled hair and materials are separate Chapter 2 assets. Both cursor PNGs are in Resources/ChapterTwo/Textures. The dialogue manifest in Resources/ChapterTwo/Audio/Voices matches Tools/ChapterTwo/ChapterTwoVoiceDialogue.json. The older synthetic voice generator is outside the playback path.
 
 Run Tools/ChapterTwo/ReviewChapterTwo.ps1 after a Windows build. The accelerated review uses temporary save files. It does not overwrite player slots. In the Editor, check the actual Game view for the IMGUI overlay. The standalone review captures the camera and prepares separate diary text for inspection.
 

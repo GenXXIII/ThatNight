@@ -138,7 +138,7 @@ namespace ThatNight.ChapterTwo
                     QualitySettings.shadowCascades = lowPowerGpu ? 0 : 2;
                     QualitySettings.shadowDistance = lowPowerGpu ? 18f : 28f;
                     if (sun) sun.shadows = lowPowerGpu ? LightShadows.Hard : LightShadows.Soft;
-                    if (view) view.farClipPlane = 95f;
+                    if (view) view.farClipPlane = 125f;
                     ForestDetailCell.GlobalMaxDistance = 55f;
                     ForestFoliageCell.GlobalMaxDistance = 45f;
                     break;

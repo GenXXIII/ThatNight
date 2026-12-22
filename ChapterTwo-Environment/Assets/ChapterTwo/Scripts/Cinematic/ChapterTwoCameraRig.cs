@@ -154,6 +154,51 @@ namespace ThatNight.ChapterTwo
             return Mathf.Lerp(c, c * c * (3f - 2f * c), smooth);
         }
 
+        internal static void DrawFilmOverlay(string actBannerTitle, float fade = 0f)
+        {
+            const int w=1280, h=720;
+            GL.PushMatrix();
+            GL.LoadPixelMatrix(0f, w, h, 0f);
+            float barH = h * 0.072f;
+            Graphics.DrawTexture(new Rect(0f, 0f, w, barH), Texture2D.blackTexture);
+            Graphics.DrawTexture(new Rect(0f, h - barH, w, barH), Texture2D.blackTexture);
+
+            if (!string.IsNullOrEmpty(actBannerTitle))
+            {
+                var pAct = KhmerShapedTextRenderer.GetOrCreatePlate(
+                    actBannerTitle, KhmerFontRole.CeremonyHeader, 16, 700,
+                    new Color(1f, 0.92f, 0.68f, 1f), new Color(0.86f, 0.70f, 0.36f, 1f), false);
+                if (pAct.IsValid)
+                    Graphics.DrawTexture(new Rect(48f, barH + 16f, pAct.LogicalWidth, pAct.LogicalHeight), pAct.Texture);
+            }
+
+            var narr = ChapterTwoNarrative.Instance;
+            if (narr != null)
+            {
+                string kh = narr.GetActiveShapedKhmerSubtitle(out Color tint, out string eng);
+                if (!string.IsNullOrEmpty(kh))
+                {
+                    var pKh = KhmerShapedTextRenderer.GetOrCreatePlate(
+                        kh, KhmerFontRole.BodyAndSubtitle, 17, 1060,
+                        Color.Lerp(tint, Color.white, 0.35f), Color.white, true);
+                    if (pKh.IsValid)
+                        Graphics.DrawTexture(new Rect((w - pKh.LogicalWidth) * 0.5f, h - 122f, pKh.LogicalWidth, pKh.LogicalHeight), pKh.Texture);
+                }
+                if (!string.IsNullOrEmpty(eng))
+                {
+                    var pEng = KhmerShapedTextRenderer.GetOrCreatePlate(
+                        eng, KhmerFontRole.BodyAndSubtitle, 13, 1040,
+                        Color.white, new Color(0.92f, 0.90f, 0.85f, 1f), true);
+                    if (pEng.IsValid)
+                        Graphics.DrawTexture(new Rect((w - pEng.LogicalWidth) * 0.5f, h - 82f, pEng.LogicalWidth, pEng.LogicalHeight), pEng.Texture);
+                }
+            }
+            if(fade>0)
+                Graphics.DrawTexture(new Rect(0,0,w,h),Texture2D.blackTexture,new Rect(0,0,1,1),
+                    0,0,0,0,new Color(0,0,0,Mathf.Clamp01(fade)*.5f));
+            GL.PopMatrix();
+        }
+
         public void CaptureFrameNow(string shotId, bool letterboxActive, string actBannerTitle = null)
         {
             if (!Cam || string.IsNullOrEmpty(CaptureOutputDir)) return;
@@ -173,43 +218,7 @@ namespace ThatNight.ChapterTwo
 
                     if (letterboxActive)
                     {
-                        GL.PushMatrix();
-                        GL.LoadPixelMatrix(0f, w, h, 0f);
-                        float barH = h * 0.072f;
-                        Graphics.DrawTexture(new Rect(0f, 0f, w, barH), Texture2D.blackTexture);
-                        Graphics.DrawTexture(new Rect(0f, h - barH, w, barH), Texture2D.blackTexture);
-
-                        if (!string.IsNullOrEmpty(actBannerTitle))
-                        {
-                            var pAct = KhmerShapedTextRenderer.GetOrCreatePlate(
-                                actBannerTitle, KhmerFontRole.CeremonyHeader, 16, 700,
-                                new Color(1f, 0.92f, 0.68f, 1f), new Color(0.86f, 0.70f, 0.36f, 1f), false);
-                            if (pAct.IsValid)
-                                Graphics.DrawTexture(new Rect(48f, barH + 16f, pAct.LogicalWidth, pAct.LogicalHeight), pAct.Texture);
-                        }
-
-                        var narr = ChapterTwoNarrative.Instance;
-                        if (narr != null)
-                        {
-                            string kh = narr.GetActiveShapedKhmerSubtitle(out Color tint, out string eng);
-                            if (!string.IsNullOrEmpty(kh))
-                            {
-                                var pKh = KhmerShapedTextRenderer.GetOrCreatePlate(
-                                    kh, KhmerFontRole.BodyAndSubtitle, 17, 1060,
-                                    Color.Lerp(tint, Color.white, 0.35f), Color.white, true);
-                                if (pKh.IsValid)
-                                    Graphics.DrawTexture(new Rect((w - pKh.LogicalWidth) * 0.5f, h - 122f, pKh.LogicalWidth, pKh.LogicalHeight), pKh.Texture);
-                            }
-                            if (!string.IsNullOrEmpty(eng))
-                            {
-                                var pEng = KhmerShapedTextRenderer.GetOrCreatePlate(
-                                    eng, KhmerFontRole.BodyAndSubtitle, 13, 1040,
-                                    Color.white, new Color(0.92f, 0.90f, 0.85f, 1f), true);
-                                if (pEng.IsValid)
-                                    Graphics.DrawTexture(new Rect((w - pEng.LogicalWidth) * 0.5f, h - 82f, pEng.LogicalWidth, pEng.LogicalHeight), pEng.Texture);
-                            }
-                        }
-                        GL.PopMatrix();
+                        DrawFilmOverlay(actBannerTitle);
                     }
 
                     tex = new Texture2D(w, h, TextureFormat.RGB24, false);

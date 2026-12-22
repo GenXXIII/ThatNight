@@ -1,343 +1,380 @@
 using System.Collections;
 using UnityEngine;
-using V=UnityEngine.Vector3;
-using Mode=ThatNight.ChapterTwo.Ch2AnimMode;
-using Mood=ThatNight.ChapterTwo.Ch2Emotion;
+using V = UnityEngine.Vector3;
+using Mode = ThatNight.ChapterTwo.Ch2AnimMode;
+using Mood = ThatNight.ChapterTwo.Ch2Emotion;
 
 namespace ThatNight.ChapterTwo
 {
     public sealed partial class RootsDirector
     {
         string taskHint;
-        bool typing,officeWalk,coffeePrompt;
+        bool typing;
         float typingBeat;
-        static readonly V CupSpot=new(-1.46f,0,6.34f);
-        static readonly V StandSpot=new(-3.58f,0,-.79f);
-        V DeskPoint(float x,float y,float z)=>screen.parent.TransformPoint(x,y,z);
-        void Afternoon()
+        static readonly V CupSpot = new(5.45f, 0f, 2.24f);
+        V DeskPoint(float x, float y, float z) => screen.parent.TransformPoint(x, y, z);
+
+        void Afternoon(bool exterior = false)
         {
-            SetDay(.39f);
-            RenderSettings.fogDensity=.006f;
-            cam.SetGrade(.05f,.06f,1.09f);
+            SetDay(exterior ? .76f : .64f);
+            if (sun) sun.transform.rotation = Quaternion.Euler(24f, -48f, 0f);
+            RenderSettings.fogDensity = exterior ? .0095f : .0030f;
+            cam.SetGrade(exterior ? .13f : .19f, exterior ? .12f : -.09f, exterior ? .95f : .89f);
         }
 
         IEnumerator MissingCousin()
         {
-            Show(road,false);Show(office,false);
+            Show(road, false); Show(office, false);
             CaptureFamilyPrint();
-            Show(yard,false);Show(office,true);
-            office.position=V.zero;
+            Show(yard, false); Show(office, true);
+            office.position = V.zero;
+            FitHeadquarters();
             ApplyZonePerformance(PerfZone.Office);
-            Afternoon();
-            cast.SetHeldProps(false,false,false);
-            Place(cast.SecurityGuard,new V(-8,-.63f,-24),148,Mode.IdleOffice);
-            Show(cast.TeamLeader.transform,false);
-            Place(man,DeskPoint(0,0,0),-90,Mode.DeskTyping,Mood.Focused);
-            man.lookWorldPos=screen.position;
-            foreach(var staff in cast.OfficeStaff)Show(staff.transform,false);
-            var dara=cast.Coworker1;
-            var mom=cast.Coworker2;
-            Place(dara,new V(.13f,0,5.63f),65,Mode.StandingConverse,Mood.Worried);
-            Place(mom,new V(1.32f,0,6.25f),-119,Mode.StandingConverse,Mood.Uneasy);
-            dara.lookTarget=mom.HeadBone;mom.lookTarget=dara.HeadBone;
-            Show(man.transform,false);
-            Cursor.lockState=CursorLockMode.Locked;
-            taskHint="PHNOM PENH     /     2006";
+            Afternoon(exterior: true);
+            cast.SetHeldProps(false, false, false);
+            Place(cast.SecurityGuard, new V(-3.8f, -.63f, -27.4f), 156f, Mode.IdleOffice);
+            Show(cast.TeamLeader.transform, false);
+            Place(man, DeskPoint(0f, 0f, 0f), -90f, Mode.DeskTyping, Mood.Focused);
+            man.lookWorldPos = screen.position;
+            foreach (var staff in cast.OfficeStaff) Show(staff.transform, false);
+
+            // Keep a clear sight line to both speakers from the end of the counter.
+            var dara = cast.Coworker1;
+            var mom = cast.Coworker2;
+            Place(dara, new V(7.48f, 0f, .94f), 33f, Mode.StandingConverse, Mood.Worried);
+            Place(mom, new V(8.22f, 0f, 2.23f), -150f, Mode.StandingConverse, Mood.Uneasy);
+            dara.lookTarget = mom.HeadBone; mom.lookTarget = dara.HeadBone;
+            Show(man.transform, false);
+            Cursor.lockState = CursorLockMode.Locked;
+            taskHint = "PHNOM PENH     /     2006";
             sound.PlayOfficeAmbience(.24f);
-            surface=Surface.Wood;
+            surface = Surface.Wood;
+
             yield return CaseLog();
-            if(pendingLoad==null)yield return Veranda();
-            if(pendingLoad==null)yield return CallHome();
-            if(pendingLoad==null)yield return AskManager();
-            if(pendingLoad==null)yield return HighwayDrive();
-            if(pendingLoad==null)yield return VillageVisit();
+            if (pendingLoad == null) yield return CoffeeLounge();
+            if (pendingLoad == null) yield return CallHome();
+            if (pendingLoad == null) yield return AskManager();
+            if (pendingLoad == null) yield return HighwayDrive();
+            if (openingFilm)
+            {
+                Debug.Log($"OPENING_END {filmFrame}");
+                openingFilm=false;
+                Application.Quit();
+                yield break;
+            }
+            if (pendingLoad == null) yield return VillageVisit();
             yield return HillRoad();
         }
 
         IEnumerator CaseLog()
         {
-            allowGlance=false;
-            const string header="FIELD UNIT     /     06-118\n________________________\n\nWitness notes      filed\nSite plan          filed\n\n";
-            const string note="Case summary       filed\nStatus             complete";
-            report.text=header+"_";
-            Show(man.transform,false);
+            allowGlance = true;
+            const string header = "CO-MANAGER     /     06-118\n________________________\n\nWitness notes      filed\nSite plan          filed\n\n";
+            const string note = "Case summary       filed\nStatus             complete";
+            report.text = header + "_";
+            Show(man.transform, false);
 
-            // Opening establishing shot in front of the Phnom Penh Investigation Department building
-            V extStart=new(-3.2f,3.3f,-37.5f);
-            V extEnd=new(1.4f,3.9f,-29.2f);
-            V extTarget=new(1.2f,4.5f,-18.5f);
-            yield return Shot("00_InvestigationBuilding",3.8f,t=>{
-                float u=Ease(t);
-                fade=t<.18f?(1f-Ease(t/.18f)):(t>.84f?Ease((t-.84f)/.16f):0f);
-                Look(ChapterTwoCameraRig.EvalBezier(extStart,new V(-.76f,3.28f,-32f),extEnd,u),
-                    V.Lerp(extTarget,new V(.5f,3.8f,-18.5f),u),Mathf.Lerp(24f,28f,u));
-            },null,.24f);
+            // Two employees crossing the forecourt give the building scale before the cut inside.
+            V a = new(6.64f,-.615f,-25.36f), b = new(7.58f,-.615f,-25.82f);
+            V walk = new(3.46f,0,4.78f);
+            if (cast.OfficeStaff.Count >= 2)
+            {
+                for(int i=0;i<2;i++)
+                {
+                    var actor=cast.OfficeStaff[i];
+                    Show(actor.transform,true);
+                    Place(actor,i==0?a:b,36f,Mode.WalkNatural,Mood.Focused);
+                    actor.PrimeWalk(i==0?.17f:.62f);
+                }
+                cast.SecurityGuard.lookTarget=cast.OfficeStaff[0].HeadBone;
+            }
+            void Arrivals(float t)
+            {
+                if(cast.OfficeStaff.Count<2)return;
+                cast.OfficeStaff[0].transform.position=a+walk*t;
+                cast.OfficeStaff[1].transform.position=b+walk*(t*.965f);
+            }
+            // Walk in behind the afternoon shift, looking up from the entrance to the facade.
+            allowGlance=true;
+            void Arrival(float t)
+            {
+                Arrivals(t);
+                V eye=new V(4.56f,.99f,-28.42f)+new V(3.92f,0,5.12f)*t;
+                eye+=new V(.018f*Mathf.Sin(t*29),.014f*Mathf.Sin(t*58),0);
+                V target=V.Lerp(new V(5.5f,5.3f,-15.8f),a+walk*t+new V(.49f,1.39f,.14f),Ramp(t,.12f,.73f));
+                Look(eye,target,20);
+                fade=1-Ramp(t,0,.13f)+Ramp(t,.91f,1);
+            }
+            yield return Shot("00_InvestigationBuilding",3.45f,t=>Arrival(.61f*t));
+            taskHint=null;
+            yield return Shot("00B_Arrivals",2.25f,t=>Arrival(.61f+.39f*t));
+            cast.SecurityGuard.lookTarget=null;
+            foreach (var staff in cast.OfficeStaff) Show(staff.transform, false);
+            Afternoon(exterior: false);
+
+            V seated=DeskPoint(.004f,1.22f,.015f);
+            V keys=DeskPoint(.024f,.913f,.53f);
+            V photo=frame.position;
+            fade=0;
+            yield return Shot("01_FamilyPrint",4.2f,t=>{
+                float settle=Ramp(t,.41f,1);
+                fade=1-Ramp(t,0,.15f);
+                V eye=V.Lerp(DeskPoint(.085f,1.18f,.095f),seated,settle);
+                Look(eye,V.Lerp(photo,keys,settle),Mathf.Lerp(28,22,settle));
+                grade.focusRange=.42f;
+                grade.bokehStrength=.68f;
+            },null,.22f);
 
             allowGlance=true;
-            V seated=DeskPoint(.004f,1.22f,.015f);
-            V photo=frame.position;
-            if(!skip)
-            {
-                yield return Shot("01_FamilyPrint",3.6f,t=>{
-                    fade=1-Ease(t*4.5f);
-                    Look(seated,V.Lerp(photo,DeskPoint(.024f,.965f,.62f),Ease((t-.44f)/.56f)),Mathf.Lerp(35,26,Ease(t)));
-                },null,.32f);
-            }
-            // If player held Space during opening shot, land directly at Typing gameplay!
-            skip=false;fade=0f;
-            taskHint=null;
-            cam.ForceSnapNextFrame();
-            typing=true;
+            fade=0;
+            typing=!skip;
             Cursor.lockState=CursorLockMode.Locked;
-            float progress=0;
-            int chars=0,lastReportChars=-1;
-            bool caret=false;
-            while(chars<note.Length)
+            float progress = 0f;
+            int chars = 0, lastReportChars = -1;
+            bool caret = false;
+            while (!skip && chars < note.Length)
             {
-                taskHint="HOLD LEFT-CLICK   Finish typing the case report";
-                if((review||Input.GetMouseButton(0))&&typeRaise>.8f)
+                taskHint = TypeHeld ? null : "Hold E or left mouse to finish the report";
+                if (TypeHeld && typeRaise > .8f)
                 {
-                    progress+=Time.deltaTime*(review?25:10);
-                    typingBeat=progress;
+                    progress += Time.deltaTime * (review ? 25f : 10f + 2.4f*Mathf.Sin(Time.time*4.7f));
+                    typingBeat = progress;
                 }
-                int nextChars=Mathf.Min(note.Length,(int)progress);
-                if(nextChars>chars)
+                int nextChars = Mathf.Min(note.Length, (int)progress);
+                if (nextChars > chars)
                 {
-                    if(!review)PlayKeyTap(nextChars>=note.Length);
-                    chars=nextChars;
+                    if (!review) PlayKeyTap(nextChars >= note.Length);
+                    chars = nextChars;
                 }
-                bool blink=Time.time%1<.52f;
-                if(chars!=lastReportChars||blink!=caret)
+                bool blink = Time.time % 1f < .52f;
+                if (chars != lastReportChars || blink != caret)
                 {
-                    lastReportChars=chars;caret=blink;
-                    report.text=header+note.Substring(0,chars)+(blink?"_":"");
+                    lastReportChars = chars; caret = blink;
+                    report.text = header + note.Substring(0, chars) + (blink ? "_" : "");
                 }
-                Look(seated,DeskPoint(.024f,.913f,.53f),22);
+                Look(seated, keys, 22f);
                 yield return null;
             }
-            if(review){yield return new WaitForEndOfFrame();cam.CaptureFrameNow("01B_Keyboard",true);}
-            typing=false;taskHint=null;
-            report.text=header+note;
-            yield return Shot("02_CaseLog",2.5f,t=>Look(seated,V.Lerp(DeskPoint(.024f,.965f,.62f),DeskPoint(.099f,.964f,.628f),Ease(t)),26),"MC_Desk");
-            yield return Shot("03_Rise",2.02f,t=>{
-                V end=StandSpot+V.up*1.66f;
-                V eye=V.Lerp(seated,end,Ease(t))+new V(0,.21f*Mathf.Sin(t*Mathf.PI),-.21f*Mathf.Sin(t*Mathf.PI));
-                var from=(DeskPoint(.099f,.964f,.628f)-seated).normalized;
-                var toward=(CupSpot+V.up*1.4f-end).normalized;
-                Look(eye,eye+V.Slerp(from,toward,Ease(t)),Mathf.Lerp(26,19.96f,Ease(t)));
-            });
-            // If player held Space during stand-up cutscene, land directly at Office Walk gameplay!
-            skip=false;fade=0f;
-            officeWalk=true;player.useSceneGround=true;
-            grade.bokehStrength=0;
-            player.EnableAt(StandSpot,Quaternion.Euler(3,17,0),false);
-            view.fieldOfView=62;
-            Physics.SyncTransforms();
-            if(review)
-            {
-                yield return new WaitForEndOfFrame();
-                cam.CaptureFrameNow("04_VerandaDoor",true);
-                if(!player.ReviewWalk(CupSpot))Debug.LogError("Blocked office path to coffee");
-                player.ReviewLook(coffeeMug.position);
-            }
-            while(true)
-            {
-                V delta=view.transform.position-coffeeMug.position;delta.y=0;
-                // Allow clicking from comfortable veranda distance (~2.45m); auto-walks smoothly right up to the cup!
-                bool near=delta.sqrMagnitude<6.0f && view.transform.position.z>4.65f;
-                coffeePrompt=near;
-                taskHint=near?"LEFT-CLICK   Stir coffee":"W A S D   Walk to the coffee on the veranda";
-                if(near && (review||Input.GetMouseButtonDown(0)))break;
-                if(review){Debug.LogError("Coffee interaction out of reach");break;}
-                yield return null;
-            }
-            coffeePrompt=false;
-            taskHint=null;
+            if (review) { yield return new WaitForEndOfFrame(); cam.CaptureFrameNow("01B_Keyboard", true); }
+            typing = false; taskHint = null;
+            report.text = header + note;
 
-            // Smoothly auto-walk Opharn at calm, normal indoor gameplay walking pace (~1.05 m/s) right up to the veranda
-            // counter at exact arm-length from the coffee cup (never rushing and never stretching his arm!).
-            V idealEye=CupSpot+V.up*ChapterTwoFirstPersonController.EyeHeight;
-            V cupLook=coffeeMug.position+V.up*.10f;
-            float walkDist=V.Distance(new V(view.transform.position.x,0f,view.transform.position.z),new V(CupSpot.x,0f,CupSpot.z));
-            player.DisableControl();player.useSceneGround=false;
-            if(!review && walkDist>0.12f)
-            {
-                V fromEye=view.transform.position;
-                V fromFwd=view.transform.forward;
-                V toFwd=(cupLook-idealEye).normalized;
-                float moveDur=Mathf.Clamp(walkDist/1.05f,0.75f,2.65f);
-                float strideCount=Mathf.Max(2f,Mathf.Round(walkDist/0.58f));
-                float nextStep=0.34f;
-                for(float t=0f;t<moveDur;t+=Time.deltaTime)
-                {
-                    float u=Ease(t/moveDur);
-                    float bob=Mathf.Abs(Mathf.Sin(u*Mathf.PI*strideCount))*0.026f;
-                    float sway=Mathf.Sin(u*Mathf.PI*strideCount)*0.012f;
-                    V rightDir=V.Cross(V.up,toFwd).normalized;
-                    V curEye=V.Lerp(fromEye,idealEye,u)+V.up*bob+rightDir*sway;
-                    V curFwd=V.Slerp(fromFwd,toFwd,Ease(Mathf.Clamp01(u*1.15f)));
-                    view.transform.SetPositionAndRotation(curEye,Quaternion.LookRotation(curFwd,V.up));
-                    if(t>=nextStep){nextStep+=0.54f;if(steps&&shoes[0,0])steps.PlayOneShot(shoes[0,Random.Range(0,3)],.30f);}
-                    yield return null;
-                }
-                view.transform.SetPositionAndRotation(idealEye,Quaternion.LookRotation(toFwd,V.up));
-            }
-            officeWalk=false;
+            V finish=DeskPoint(.024f,.969f,.62f);
+            yield return Shot("02_CaseLog",2.5f,t=>
+                Look(seated,V.Lerp(keys,finish,Ramp(t,.14f,.72f)),22f), "MC_Desk");
+
+            allowGlance=true;
+            V standing=new(-7.72f,ChapterTwoFirstPersonController.EyeHeight,-1.79f);
+            V lookOffice=new(-6.3f,1.48f,-4.27f);
+            var chair=screen.parent.Find("Executive chair");
+            var chairOrigin=chair?chair.position:V.zero;
+            yield return Shot("03_Stand",2.14f,t=>{
+                float push=Ramp(t,0,.41f), rise=Ramp(t,.23f,.76f), pivot=Ramp(t,.32f,1);
+                if(chair)chair.position=chairOrigin+V.right*(push*.37f);
+                V p=seated+V.right*(.37f*push)+V.down*(.058f*Mathf.Sin(Mathf.PI*push));
+                p.y=Mathf.Lerp(p.y,standing.y,rise);
+                p=V.Lerp(p,standing,pivot);
+                V dir=V.Slerp((finish-seated).normalized,(lookOffice-standing).normalized,Ramp(t,.14f,.94f));
+                Look(p,p+dir*2f,22f-pivot);
+            });
+            if(!skip)yield return CrossOffice(standing,lookOffice);
+            skip=false;
         }
 
+        bool TypeHeld => review || openingFilm || Input.GetKey(KeyCode.E) || Input.GetMouseButton(0);
         float spoonWeight;
-        IEnumerator Veranda()
+
+        IEnumerator CoffeeLounge()
         {
-            allowGlance=true;
-            var dara=cast.Coworker1;
-            var mom=cast.Coworker2;
-            dara.emotion=Mood.Neutral;
-            mom.emotion=Mood.Neutral;
-            V eye=view.transform.position;
-            stirring=true;
-            var spoon=coffeeMug.Find("Spoon");
-            var face=Target("Opharn at coffee",eye);
-            V pair=V.Lerp(Head(dara),Head(mom),.48f)-V.up*.12f;
-            V cup=coffeeMug.position+V.up*.12f;
-            var start=view.transform.forward;
-            yield return Shot("05_Spoon",2.2f,t=>{
-                spoonWeight=Ramp(t,0,.19f)*(1-Ramp(t,.82f,1));
-                float phase=11*Ramp(t,.14f,.89f);
-                var radial=new V(Mathf.Cos(phase),0,Mathf.Sin(phase));
-                spoon.position=coffeeMug.position+V.up*.146f+radial*.019f;
-                spoon.rotation=Quaternion.FromToRotation(V.up,V.up+radial*.24f);
-                V close=eye+(V.forward*.096f+V.down*.105f)*Ramp(t,0,.26f);
-                Look(close,close+V.Slerp(start,(cup-close).normalized,Ease(t*3)),24);
-            });
-            stirring=false;
+            allowGlance = true;
+            var dara = cast.Coworker1;
+            var mom = cast.Coworker2;
+            dara.emotion = Mood.Neutral;
+            mom.emotion = Mood.Neutral;
 
-            // Part 1: Two coworkers talking nearby while Opharn finishes stirring coffee and overhears them
-            yield return Shot("06_Overheard",2.6f,t=>{
-                V close=eye+(V.forward*.096f+V.down*.105f)*(1-Ramp(t,.05f,.75f));
-                Look(close,close+V.Slerp((cup-close).normalized,(pair-close).normalized,Ramp(t,.08f,.80f)),Mathf.Lerp(24,27,Ease(t)));
-            },"MC_Off01",.76f);
+            V eye = CupSpot + V.up * ChapterTwoFirstPersonController.EyeHeight;
+            V cup = coffeeMug.position + V.up * .12f;
+            V pair = V.Lerp(Head(dara), Head(mom), .48f) - V.up * .12f;
+            var spoon = coffeeMug.Find("Spoon");
+            var face = Target("Opharn at indoor coffee bar", eye);
 
-            if(!skip)
+            // The hand stays anchored to the cup as the player listens.
+            stirring = true;
+            float stirPhase = 0f;
+            V closeEye = eye + V.forward * .085f + V.down * .095f;
+            void UpdateStir(float speed, float weight)
             {
-                V last=pair;
-                float lastLens=27;
-                V curEye=eye;
+                stirPhase += Time.deltaTime * speed;
+                spoonWeight = weight;
+                var radial = new V(Mathf.Cos(stirPhase), 0f, Mathf.Sin(stirPhase));
+                spoon.position = coffeeMug.position + V.up * .146f + radial * .019f;
+                spoon.rotation = Quaternion.FromToRotation(V.up, V.up + radial * .24f);
+            }
 
-                IEnumerator Talk(string id,ChapterTwoHumanAnimator who,float seconds,float lensOverride=0f,bool turnToOpharn=false)
+            yield return Shot("05_Spoon", 2.2f, t => {
+                fade = 0;
+                UpdateStir(4.4f, Ramp(t, .06f, .32f));
+                V ePos = V.Lerp(eye, closeEye, Ramp(t, 0f, .28f));
+                Look(ePos, cup, 24f);
+            }, null, .55f);
+            fade = 0f;
+
+            yield return Shot("MC_Off01",2.4f,t=>{
+                UpdateStir(4.3f,1);
+                Look(closeEye,cup+V.up*(.028f*Ease(t)),24);
+            },"MC_Off01");
+            V freezeLook=cup+V.up*.038f;
+            V previous=cup+V.up*.028f;
+            for(int n=2;n<=9 && !skip;n++)
+            {
+                string id=$"MC_Off{n:00}";
+                if(n==3)dara.emotion=Mood.Worried;
+                if(n==4)mom.emotion=Mood.Uneasy;
+                if(n==6)mom.emotion=Mood.Worried;
+                if(n==7)dara.emotion=Mood.Uneasy;
+                V focus=n==3||n==6||n==8 ? new V(5.87f,1.39f,3.71f) : n==9?freezeLook:cup+V.up*.035f;
+                yield return Shot(id,2.4f,t=>{
+                    float pause=n==6 ? Ramp(t,.26f,.46f)*(1-Ramp(t,.65f,.91f)):0;
+                    UpdateStir((4.5f-.31f*n)*(1-.89f*pause),1);
+                    V aim=V.Lerp(previous,focus,Ramp(t,.07f,.55f));
+                    // Listen across the counter, then let the cup draw the gaze back.
+                    float listen=n==6?Ramp(t,.24f,.38f)*(1-Ramp(t,.75f,.91f)):0;
+                    V sight=V.Slerp((aim-closeEye).normalized,(pair-closeEye).normalized,listen*.92f);
+                    Look(closeEye,closeEye+sight*Mathf.Lerp(V.Distance(closeEye,aim),V.Distance(closeEye,pair),listen),24);
+
+                },id);
+                previous=focus;
+            }
+            // MC_Off10 ("In Svay Chrum.") — Opharn's stirring slows to a complete freeze!
+
+            yield return Shot("MC_Off10", 2.0f, t => {
+                float slow = Mathf.Lerp(1.2f, 0f, Ramp(t, .15f, .65f));
+                UpdateStir(slow, 1f);
+                Look(closeEye, V.Lerp(freezeLook, cup, Ease(t)), Mathf.Lerp(24f, 25f, Ease(t)));
+            }, "MC_Off10");
+
+            if (!skip)
+            {
+                // Part 2: Right after hearing "Svay Chrum", Opharn releases his spoon and glances sharply over to the 2 workers!
+                sound.PlayMysteryScore(.14f);
+                V glanceFromDir = (cup - closeEye).normalized;
+                yield return Shot("06_Overheard", 1.15f, t => {
+                    float u = Ramp(t,.22f,.96f);
+                    spoonWeight = 1f - Ramp(t, 0f, .27f);
+                    V ePos = V.Lerp(closeEye, eye, u);
+                    Look(ePos, ePos + V.Slerp(glanceFromDir, (pair - ePos).normalized, u), Mathf.Lerp(25f, 26f, u));
+                }, null, .80f);
+                stirring = false;
+                spoonWeight = 0f;
+
+                V last = pair;
+                float lastLens = 26f;
+                V curEye = eye;
+
+                IEnumerator Talk(string id, ChapterTwoHumanAnimator who, float seconds, float lensOverride = 0f, bool turnToOpharn = false)
                 {
-                    float lens=lensOverride>0f?lensOverride:(who==mom?34f:30f);
-                    V next=V.Lerp(Head(who)-V.up*.14f,pair,.16f);
-                    yield return Shot(id,seconds,t=>{
-                        if(turnToOpharn)
+                    float lens = Mathf.Min(30f, lensOverride > 0f ? lensOverride : 28f);
+                    V next = V.Lerp(Head(who) - V.up * .14f, pair, .16f);
+                    yield return Shot(id, seconds, t => {
+                        if (turnToOpharn)
                         {
-                            dara.transform.rotation=Quaternion.Euler(0,Mathf.LerpAngle(65,-68,Ease(t*1.65f)),0);
-                            mom.transform.rotation=Quaternion.Euler(0,-119+24*Ease(t*1.55f),0);
-                            if(t>.14f){dara.lookTarget=face;mom.lookTarget=face;}
+                            if(t>.07f)mom.lookTarget=face;
+                            if(t>.16f)dara.lookTarget=face;
+                            mom.transform.rotation=Quaternion.Euler(0,Mathf.LerpAngle(-150,-100,Ramp(t,.13f,.54f)),0);
+                            dara.transform.rotation=Quaternion.Euler(0,Mathf.LerpAngle(33,-48,Ramp(t,.21f,.68f)),0);
                         }
-                        float turn=Ramp(t,0,.34f);
-                        next=V.Lerp(Head(who)-V.up*.14f,pair,.16f);
-                        Look(curEye,V.Lerp(last,next,turn),Mathf.Lerp(lastLens,lens,turn));
-                    },id);
-                    last=next;lastLens=lens;
+                        if(id=="MC_Off14")dara.lookTarget=t<.71f?mom.HeadBone:face;
+                        if(id=="MC_Off16")mom.lookTarget=t>.64f?dara.HeadBone:face;
+                        if(id=="MC_Off18")mom.lookTarget=face;
+                        float turn = Ramp(t, 0f, .34f);
+                        next = V.Lerp(Head(who) - V.up * .14f, pair, .16f);
+                        Look(curEye, V.Lerp(last, next, turn), Mathf.Lerp(lastLens, lens, turn));
+                    }, id);
+                    last = next; lastLens = lens;
                 }
 
-                yield return Talk("MC_Off02",mom,2.0f,29f);
-                dara.emotion=Mood.Worried;
-                yield return Talk("MC_Off03",dara,2.6f,30f);
-                mom.emotion=Mood.Worried;
-                yield return Talk("MC_Off04",mom,2.8f,31f);
-                yield return Talk("MC_Off05",dara,2.0f,30f);
-                mom.emotion=Mood.Uneasy;
-                yield return Talk("MC_Off06",mom,4.2f,33f);
-                dara.emotion=Mood.Uneasy;
-                yield return Talk("MC_Off07",dara,2.6f,31f);
-                mom.emotion=Mood.Worried;
-                yield return Talk("MC_Off08",mom,2.6f,32f);
-                yield return Talk("MC_Off09",dara,2.3f,31f);
-                yield return Talk("MC_Off10",mom,2.0f,34f);
-
-                // Part 2: Opharn overhears "Svay Chrum", stops, turns and approaches both coworkers
-                sound.PlayMysteryScore(.14f);
-                V approachEye=new V(-0.88f,eye.y,6.06f);
-                V rightDir=V.Cross(V.up,(pair-eye).normalized).normalized;
-                float nextStep=0.22f;
-                yield return Shot("07B_ApproachCoworkers",1.15f,t=>{
-                    float u=Ease(t);
-                    float bob=Mathf.Abs(Mathf.Sin(u*Mathf.PI*2f))*0.022f;
-                    float sway=Mathf.Sin(u*Mathf.PI*2f)*0.010f;
-                    curEye=V.Lerp(eye,approachEye,u)+V.up*bob+rightDir*sway;
-                    face.position=curEye;
-                    if(!review && t*1.15f>=nextStep)
+                // Steps over to both coworkers inside the coffee lounge and asks them for details!
+                V approachEye = new V(6.21f, eye.y, 1.68f);
+                V rightDir = V.Cross(V.up, (pair - eye).normalized).normalized;
+                float nextStep = 0.22f;
+                yield return Shot("07B_ApproachCoworkers", 1.15f, t => {
+                    float u = Ease(t);
+                    float bob = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 2f)) * 0.022f;
+                    float sway = Mathf.Sin(u * Mathf.PI * 2f) * 0.010f;
+                    curEye = V.Lerp(eye, approachEye, u) + V.up * bob + rightDir * sway;
+                    face.position = curEye;
+                    if (!review && t * 1.15f >= nextStep)
                     {
-                        nextStep+=0.52f;
-                        if(steps&&shoes[0,0])steps.PlayOneShot(shoes[0,Random.Range(0,3)],.32f);
+                        nextStep += 0.52f;
+                        if (steps && shoes[(int)Surface.Wood, 0]) steps.PlayOneShot(shoes[(int)Surface.Wood, Random.Range(0, 4)], .32f);
                     }
-                    Look(curEye,V.Lerp(last,pair,u),Mathf.Lerp(lastLens,30f,u));
+                    Look(curEye, V.Lerp(last, pair, u), Mathf.Lerp(lastLens, 28f, u));
                 });
-                curEye=approachEye;face.position=curEye;last=pair;lastLens=30f;
+                curEye = approachEye; face.position = curEye; last = pair; lastLens = 28f;
 
-                yield return Talk("MC_Off11",mom,2.6f,33f,turnToOpharn:true);
-                mom.emotion=Mood.Curious;
-                yield return Talk("MC_Off12",mom,1.8f,34f);
-                yield return Talk("MC_Off13",mom,2.2f,35f);
-                mom.emotion=Mood.Uneasy;
-                yield return Talk("MC_Off14",mom,2.2f,36f);
-                yield return Talk("MC_Off15",mom,2.3f,38f);
-                mom.emotion=Mood.Worried;
-                dara.emotion=Mood.Worried;
-                yield return Talk("MC_Off16",mom,2.3f,38f);
+                yield return Talk("MC_Off11", mom, 3.2f, 33f, turnToOpharn: true);
+                mom.emotion = Mood.Curious;
+                yield return Talk("MC_Off12", mom, 2.3f, 34f);
+                yield return Talk("MC_Off13", mom, 2.4f, 35f);
+                mom.emotion = Mood.Uneasy;
+                yield return Talk("MC_Off14", mom, 2.6f, 36f);
+                // Keep both the question and the answer in the player's eyeline.
+                yield return Talk("MC_Off15",mom,2.3f,32f);
+                mom.emotion = Mood.Worried;
+                dara.emotion = Mood.Worried;
+                yield return Talk("MC_Off16", mom, 3.2f, 38f);
 
-                // Part 3: Opharn slowly lowers his head in shock
-                V shockFwd=V.ProjectOnPlane(last-curEye,V.up).normalized;
-                V loweredEye=curEye+V.down*.055f;
-                V loweredLook=loweredEye+shockFwd*1.25f+V.down*.56f;
-                dara.emotion=Mood.Shocked;
-                mom.emotion=Mood.Worried;
-                yield return Shot("08_ShockLowerHead",1.35f,t=>{
-                    float u=Ease(t);
-                    V ePos=V.Lerp(curEye,loweredEye,u);
-                    Look(ePos,V.Lerp(last,loweredLook,u),Mathf.Lerp(lastLens,34f,u));
+                // Part 3: Shocked, Opharn lowers his head, excuses himself and hurries away to call his aunt
+                V shockFwd = V.ProjectOnPlane(last - curEye, V.up).normalized;
+                V loweredEye = curEye + V.down * .055f;
+                V loweredLook = loweredEye + shockFwd * 1.25f + V.down * .56f;
+                dara.emotion = Mood.Shocked;
+                mom.emotion = Mood.Worried;
+                yield return Shot("08_ShockLowerHead", 1.35f, t => {
+                    float u = Ease(t);
+                    V ePos = V.Lerp(curEye, loweredEye, u);
+                    Look(ePos, V.Lerp(last, loweredLook, u), Mathf.Lerp(lastLens, 34f, u));
                 });
-                last=loweredLook;lastLens=34f;curEye=loweredEye;
+                last = loweredLook; lastLens = 34f; curEye = loweredEye;
 
-                // Coworker 1 asks how Opharn knows her; Opharn apologizes and quickly walks away to call his aunt
-                dara.emotion=Mood.Worried;
-                yield return Shot("MC_Off17",2.3f,t=>{
-                    float u=Ramp(t,0,.45f);
-                    V ePos=V.Lerp(loweredEye,approachEye,u);
-                    V target=V.Lerp(Head(dara)-V.up*.14f,pair,.14f);
-                    Look(ePos,V.Lerp(last,target,u),Mathf.Lerp(lastLens,31f,u));
-                },"MC_Off17");
-                curEye=approachEye;
-                last=V.Lerp(Head(dara)-V.up*.14f,pair,.14f);lastLens=31f;
+                dara.emotion = Mood.Worried;
+                yield return Shot("MC_Off17", 2.8f, t => {
+                    float u = Ramp(t, 0f, .45f);
+                    V ePos = V.Lerp(loweredEye, approachEye, u);
+                    V target = V.Lerp(Head(dara) - V.up * .14f, pair, .14f);
+                    Look(ePos, V.Lerp(last, target, u), Mathf.Lerp(lastLens, 31f, u));
+                }, "MC_Off17");
+                curEye = approachEye;
+                last = V.Lerp(Head(dara) - V.up * .14f, pair, .14f); lastLens = 31f;
 
-                yield return Talk("MC_Off18",dara,2.2f,29f);
+                yield return Talk("MC_Off18", dara, 3.0f, 29f);
 
-                // Opharn quickly walks away, reaching for his phone to call his aunt
-                V exitEye=new V(-2.38f,eye.y,4.45f);
-                V exitDir=(exitEye-curEye).normalized;
-                V exitRight=V.Cross(V.up,exitDir).normalized;
-                V startDir=(last-curEye).normalized;
-                float walkStep=0.18f;
-                yield return Shot("09_WalkAwayPhone",1.85f,t=>{
-                    float u=Ease(t);
-                    float bob=Mathf.Abs(Mathf.Sin(u*Mathf.PI*4f))*0.026f;
-                    float sway=Mathf.Sin(u*Mathf.PI*4f)*0.014f;
-                    V moveEye=V.Lerp(curEye,exitEye,u)+V.up*bob+exitRight*sway;
-                    V aimDir=V.Slerp(startDir,(exitDir+V.down*.18f).normalized,Ease(Mathf.Clamp01(t*1.55f)));
-                    face.position=moveEye;
-                    if(!review && t*1.85f>=walkStep)
+                // Hurry away across the indoor coffee lounge toward the corridor to call Auntie
+                V exitEye = new V(4.25f, eye.y, .25f);
+                V exitDir = (exitEye - curEye).normalized;
+                V exitRight = V.Cross(V.up, exitDir).normalized;
+                V startDir = (last - curEye).normalized;
+                float walkStep = 0.56f;
+                yield return Shot("09_WalkAwayPhone", 1.85f, t => {
+                    float u = Ramp(t,.21f,1);
+                    float bob = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 4f)) * 0.026f;
+                    float sway = Mathf.Sin(u * Mathf.PI * 4f) * 0.014f;
+                    V moveEye = V.Lerp(curEye, exitEye, u) + V.up * bob + exitRight * sway;
+                    V aimDir = V.Slerp(startDir, (exitDir + V.down * .16f).normalized, Ramp(t,0,.56f));
+                    face.position = moveEye;
+                    if (!review && t * 1.85f >= walkStep)
                     {
-                        walkStep+=0.38f;
-                        if(steps&&shoes[0,0])steps.PlayOneShot(shoes[0,Random.Range(0,3)],.34f);
+                        walkStep += 0.38f;
+                        if (steps && shoes[(int)Surface.Wood, 0]) steps.PlayOneShot(shoes[(int)Surface.Wood, Random.Range(0, 4)], .34f);
                     }
-                    fade=Ease((t-.52f)/.48f);
-                    Look(moveEye,moveEye+aimDir*2.5f,Mathf.Lerp(29f,24f,u));
+
+                    Look(moveEye, moveEye + aimDir * 2.5f, Mathf.Lerp(29f, 24f, u));
                 });
             }
-            stirring=false;
+            stirring = false;
+            spoonWeight = 0f;
             story.ClearCinematicSubtitle();
-            skip=false;
+            skip = false;
             Destroy(face.gameObject);
         }
 
@@ -345,41 +382,49 @@ namespace ThatNight.ChapterTwo
         {
             allowGlance=true;
             var leader=cast.TeamLeader;
-            Show(office,true);
             Show(leader.transform,true);
-            ApplyZonePerformance(PerfZone.Office);
-            Afternoon();
-            var furniture=VillageMotorbike.Node(office,"Manager's desk",new V(5.42f,0,.85f));
-            var timber=screen.parent.Find("Writing surface").GetComponent<Renderer>().sharedMaterial;
-            void Panel(float x,float y,float z,float w,float h,float l,Material m)
-                =>VillageMotorbike.Box(furniture,new V(x,y,z),new V(w,h,l),m);
-            Panel(.03f,.45f,0,.49f,.08f,.5f,velvet);
-            Panel(.28f,.79f,0,.076f,.7f,.51f,timber);
-            Panel(-.65f,.74f,0,.74f,.065f,1.8f,timber);
-            Panel(-.68f,.78f,.21f,.32f,.022f,.255f,paper);
-            Panel(-.52f,.79f,-.43f,.28f,.05f,.32f,velvet);
-            for(int i=-1;i<=1;i+=2)
-            {
-                Panel(-.64f,.36f,.79f*i,.68f,.72f,.055f,timber);
-                Panel(.02f,.22f,.2f*i,.37f,.44f,.045f,timber);
-            }
-            Place(leader,new V(5.42f,0,.85f),-90,Mode.SeatedExecutive,Mood.Focused);
-            V eye=new(3.48f,1.62f,.85f);
-            leader.lookWorldPos=eye;
-            sound.PlayOfficeAmbience(.22f);
+            Place(leader,new V(8.55f,0,-9.05f),-90,Mode.SeatedExecutive,Mood.Focused);
+            V file=new(7.89f,.80f,-9.06f);
+            leader.lookWorldPos=file;
+            leader.SnapPoseImmediate();
+            V start=new(.02f,1.62f,-9.2f), stop=new(6.44f,1.62f,-9.08f);
+            var fill=Practical(new V(7.36f,2.22f,-9.89f),new Color(1,.83f,.65f),.91f,3.2f);
+            fill.transform.SetParent(office,true);
+            sound.PlayDoorKnock(.28f);
+            float step=.31f;
+            yield return Shot("26B_DirectorOffice",4.92f,t=>{
+                fade=1-Ramp(t,0,.15f);
+                float u=t<.8f?t/.9f:1-(1-t)*(1-t)/.36f;
+                float d=V.Distance(start,stop)*u;
+                float phase=d*Mathf.PI/.71f;
+                V eye=V.Lerp(start,stop,u)+new V(0,.015f*Mathf.Sin(phase*2),.016f*Mathf.Cos(phase))*(1-Ramp(t,.81f,1));
+                if(t>.23f) leader.lookWorldPos=eye;
+                if(d>=step)
+                {
+                    step+=.71f;
+                    var clip=shoes[(int)(eye.x<1.5f?Surface.Tile:Surface.Wood),shoeIndex++%4];
+                    if(clip&&!review)steps.PlayOneShot(clip,.42f);
+                }
+                Look(eye,Head(leader)-V.up*.16f,21+5*Ease(t));
+            });
+            fade=0;
             foreach(var id in new[]{"MC_Mgr1","MC_Mgr2","MC_Mgr3","MC_Mgr4"})
             {
-                leader.emotion=id=="MC_Mgr2"?Mood.Curious:id=="MC_Mgr3"?Mood.Worried:Mood.Focused;
-                yield return Shot(id,3,t=>{
-                    if(id=="MC_Mgr1")fade=1-Ease(t*4);
-                    if(id=="MC_Mgr4")fade=Ease((t-.8f)*5);
-                    float emphasis=id=="MC_Mgr1"?Ease(t):id=="MC_Mgr4"?1-Ease(t):1;
-                    Look(eye+V.right*(.1f*emphasis),Head(leader)-V.up*.19f,33+4*emphasis);
+                leader.emotion=id=="MC_Mgr2"?Mood.Curious:id=="MC_Mgr1"?Mood.Focused:Mood.Worried;
+                yield return Shot(id,3.2f,t=>{
+                    float down=id=="MC_Mgr3"?Ramp(t,.12f,.31f)*(1-Ramp(t,.44f,.68f)):0;
+                    float lean=id=="MC_Mgr4"?Ramp(t,.15f,.65f):0;
+                    V eye=stop+new V(.052f*lean,-.034f*down,.018f*Mathf.Sin(Time.time*1.3f));
+                    leader.lookWorldPos=id=="MC_Mgr2"&&t>.25f&&t<.53f ? file : eye;
+                    Look(eye,V.Lerp(Head(leader)-V.up*.16f,file,.66f*down),26+2*lean);
+                    if(id=="MC_Mgr4")fade=Ramp(t,.88f,1);
                 },id);
             }
             story.ClearCinematicSubtitle();
             skip=false;
-            Show(leader.transform,false);Show(office,false);
+            Destroy(fill.gameObject);
+            Show(leader.transform,false);
+            Show(office,false);
         }
     }
 }

@@ -9,9 +9,8 @@ namespace ThatNight.ChapterTwo
     {
         Transform heldSpoon;
         bool showingLead,sawTree,sawJewel,reviewAim,stirring;
-        bool receivingIncense,incenseTakenByOpharn,prayingAtShrine,prayPlantedSticks;
+        bool receivingIncense,prayingAtShrine;
         float aim,gestureClock,incenseReceiveT,prayElapsed;
-        V incenseHandoffWorld,prayBowlWorld;
         Focus handling;
         AudioSource hingeAudio;
         AudioClip doorStop,doorCreak;
@@ -114,8 +113,7 @@ namespace ThatNight.ChapterTwo
 
         void DeskHands()
         {
-            // Keep real rigged typing arms completely hidden until the player holds Left Mouse Button to type
-            bool holding=typing&&(review||Input.GetMouseButton(0));
+            bool holding=typing&&TypeHeld;
             typeRaise=Mathf.MoveTowards(typeRaise,holding?1f:0f,Time.deltaTime*(holding?7.2f:8.0f));
             bool visible=typeRaise>0.01f;
             if(!visible)return;
@@ -138,8 +136,8 @@ namespace ThatNight.ChapterTwo
                 // Wrist position right at the laptop palm-rest so real sculpted fingers land cleanly on the black keys!
                 V wristPos=DeskPoint(
                     side*(0.088f+0.018f*colShift),
-                    0.907f-0.011f*keyStrike-dropOffset,
-                    0.298f+0.016f*rowShift-dropOffset*0.55f);
+                    0.890f-0.009f*keyStrike-dropOffset,
+                    0.322f+0.022f*rowShift-dropOffset*0.55f);
                 V fDir=(deskFwd-deskRight*(side*0.14f)-deskUp*(0.16f+0.08f*keyStrike)).normalized;
                 V bDir=(deskUp+deskRight*(side*0.12f)).normalized;
                 Quaternion rot=BipHandRotation(fDir,bDir);
@@ -248,7 +246,6 @@ namespace ThatNight.ChapterTwo
                     contactPose=FingerPose.OpenPalm;
                     contactPoint+=view.transform.right*(.065f*Mathf.Sin(gestureClock*8));
                 }
-                if(handling==Focus.Save)contactPose=FingerPose.Hook;
             }
 
             bool extend=door&&!panelReleased||(handling!=Focus.None&&gestureClock<.55f);
@@ -313,7 +310,7 @@ namespace ThatNight.ChapterTwo
 
 
         bool picking,necklaceHeld;
-        float liftChain,grip,struggle,turnBack,smother;
+        float liftChain,torchRaise,ward,struggle,clutch;
         V clasp;
         static readonly V PinchOffset=new V(-.091f,.033f,.009f);
 
@@ -321,9 +318,8 @@ namespace ThatNight.ChapterTwo
         {
             if(!rHand)return;
             V pinch=rHand.TransformPoint(PinchOffset);
-            float swing=.035f*Mathf.Sin(Time.time*7)+struggle*.13f;
-            V up=V.up+V.Cross(V.up,forward)*swing;
-            var hang=Quaternion.LookRotation(-forward,up);
+            float swing=.045f*Mathf.Sin(Time.time*6)+struggle*.31f;
+            var hang=Quaternion.LookRotation(-forward,V.up+V.Cross(V.up,forward)*swing);
             var q=Quaternion.Slerp(chainRest,hang,liftChain);
             DrapeChain(liftChain);
             chain.SetPositionAndRotation(pinch-q*V.up*(.105f+.019f*liftChain),q);
@@ -331,31 +327,41 @@ namespace ThatNight.ChapterTwo
 
         void NecklaceHands()
         {
-            if(!picking||reachAmount<=0)return;
+            if(!picking)return;
             var eye=view.transform;
             V right=V.Cross(V.up,forward);
-            V home=eye.position+forward*.34f+right*(.045f-.06f*grip)
-                +V.up*(-.054f-.17f*grip+.036f*struggle);
+            if(torchRaise>0||ward>0)
+            {
+                // The torch goes below frame before the empty hand comes back to shield his face.
+                leftArmActive=true;
+                V hip=eye.TransformPoint(-.25f,-.49f,.14f);
+                V lamp=eye.TransformPoint(-.188f,-.135f,.305f);
+                V guard=eye.TransformPoint(-.155f+.05f*struggle,-.102f+.043f*struggle,.33f-.12f*clutch);
+                leftHandTargetW=V.Lerp(V.Lerp(hip,lamp,torchRaise),guard,ward);
+                leftElbowHintW=eye.TransformPoint(-.39f,-.39f,.055f);
+                V ray=V.Lerp(clasp,eye.position+eye.forward*3,liftChain);
+                var beam=Quaternion.LookRotation(ray-leftHandTargetW,eye.up);
+                leftHandRotW=ward>0?BipHandRotation(eye.up+eye.right*.22f,-eye.forward+eye.right*.32f)
+                    :Quaternion.Slerp(eye.rotation,beam,reachAmount)*TorchWrist(true);
+                leftFingerPose=ward>0?FingerPose.OpenPalm:FingerPose.TorchFist;
+            }
+            if(reachAmount<=0)return;
+            V display=eye.TransformPoint(.058f,.074f,.39f);
+            V trapped=eye.TransformPoint(.133f+.04f*struggle,-.07f+.055f*struggle,.353f-.075f*clutch);
+            V home=V.Lerp(display,trapped,catchWrist);
             var down=BipHandRotation(forward*.76f-right*.32f-V.up*.44f,V.up+right*.33f);
-            var closed=BipHandRotation(-right+V.up*.28f+forward*.36f,-forward-V.up*.25f);
+            var closed=BipHandRotation(-right+V.up*(.28f+.21f*struggle)+forward*.36f,-forward-V.up*.25f);
             rightArmActive=true;
             rightHandRotW=Quaternion.Slerp(down,closed,liftChain);
-            V contact=V.Lerp(clasp,home,liftChain)+V.up*(.109f*Mathf.Sin(liftChain*Mathf.PI));
+            V contact=V.Lerp(clasp,home,liftChain)+V.up*(.085f*Mathf.Sin(liftChain*Mathf.PI));
             V wrist=contact-rightHandRotW*PinchOffset*1.04f;
             rightElbowHintW=eye.position+right*.38f-V.up*.4f;
             rightShoulderCam=eye.InverseTransformPoint(eye.position+right*.18f-V.up*.17f+forward*.055f);
             V extension=eye.InverseTransformPoint(wrist)-rightShoulderCam;
             rightShoulderCam+=extension.normalized*Mathf.Clamp(extension.magnitude-.45f,0,.19f);
-            rightHandTargetW=V.Lerp(eye.TransformPoint(.26f,-.45f,.16f),wrist,reachAmount);
-            rightFingerPose=reachAmount<.84f?FingerPose.OpenPalm:FingerPose.Pinch;
-
-            if(grip<=0)return;
-            leftArmActive=true;
-            leftShoulderCam=eye.InverseTransformPoint(eye.position-right*.18f-V.up*.19f);
-            leftElbowHintW=eye.position-right*.38f-V.up*.38f;
-            leftHandTargetW=eye.position-right*.14f+forward*.21f+V.up*Mathf.Lerp(-.46f,-.16f+.032f*struggle,grip);
-            leftHandRotW=BipHandRotation(V.up+right*.41f,forward);
-            leftFingerPose=FingerPose.OpenPalm;
+            rightHandTargetW=V.Lerp(eye.TransformPoint(.26f,-.45f,.16f),wrist,reachAmount)
+                +(V.up*.063f+right*.035f)*Mathf.Sin(reachAmount*Mathf.PI);
+            rightFingerPose=reachAmount<.45f?FingerPose.Relaxed:reachAmount<.94f?FingerPose.OpenPalm:FingerPose.Pinch;
         }
 
         void Gesture()
@@ -384,7 +390,8 @@ namespace ThatNight.ChapterTwo
                 V pinch=spoon.position+spoon.up*.066f-rightHandRotW*new V(-.118f,.031f,.025f);
                 rightHandTargetW=V.Lerp(view.transform.TransformPoint(.25f,-.45f,.15f),pinch,spoonWeight);
                 rightElbowHintW=view.transform.TransformPoint(new V(.28f,-.36f,.06f));
-                rightShoulderCam=new V(.19f,-.20f,.048f);
+                // The torso remains square to the counter even when the head turns.
+                rightShoulderCam=view.transform.InverseTransformPoint(CupSpot+new V(.19f,1.33f,.06f));
                 rightFingerPose=spoonWeight>.65f?FingerPose.CoffeePinch:FingerPose.Relaxed;
                 return;
             }
@@ -396,229 +403,233 @@ namespace ThatNight.ChapterTwo
             if(!diaryUI.IsOpen&&panel==Panel.None)NecklaceHands();
         }
 
-        // First-person hand animation: Opharn reaches out to accept the Khmer incense pack (ធូប ១ ដុំ) from Aunt
+        V incenseCarryPosition;
+        Quaternion incenseCarryRotation;
+        static readonly Quaternion AuntPacketGrip=BipHandRotation(V.back+V.right*.62f,V.left-V.forward*.62f);
+        static readonly V AuntPalm=new V(-.084f,.034f,0);
+        const float AuntGripHeight=.042f;
+
+        static V IncenseOfferPoint(Transform aunt,float t)
+        {
+            float lift=Ramp(t,.02f,.205f);
+            float extend=Ramp(t,.145f,.33f);
+            return aunt.position+aunt.right*Mathf.Lerp(.21f,.055f,lift)
+                +V.up*(.925f+.307f*lift+.036f*Mathf.Sin(extend*Mathf.PI))
+                +aunt.forward*(.16f+.104f*lift+.19f*extend);
+        }
+
+        // The director runs after the character animator. Solve both wrists against
+        // separate grip points on the same sleeve, with a brief two-person hold.
         void IncenseReceiveHands()
         {
-            var eye=view.transform;
-            float t=Mathf.Clamp01(incenseReceiveT);
-            float reachIn=Ramp(t,.18f,.48f);
-            float pullBack=Ramp(t,.52f,.78f);
-            float stowDown=Ramp(t,.82f,.99f);
-            if(reachIn<=.001f || stowDown>=.999f) return;
-
-            V hipStart=eye.TransformPoint(.25f,-.46f,.14f);
-            V viewHold=eye.TransformPoint(.09f,-.11f,.34f);
-            V target=incenseHandoffWorld;
-            // Smoothly reach from hip -> Aunt's outstretched hand -> inspect pack in view -> lower into pocket
-            V handW=t<.50f
-                ? V.Lerp(hipStart,target,reachIn)
-                : V.Lerp(V.Lerp(target,viewHold,pullBack),hipStart,stowDown);
-
-            Quaternion reachRot=BipHandRotation(
-                (target-eye.position).normalized-eye.right*.12f,
-                eye.right*.72f+eye.up*.68f);
-            Quaternion holdRot=BipHandRotation(
-                eye.forward*.72f-eye.right*.45f+eye.up*.24f,
-                eye.right*.65f+eye.up*.55f-eye.forward*.30f);
-
-            rightArmActive=true;
-            rightShoulderCam=new V(.19f,-.21f,.02f);
-            rightElbowHintW=eye.TransformPoint(.33f,-.39f,.08f);
-            rightHandTargetW=handW-reachRot*new V(-.085f,.022f,.01f);
-            rightHandRotW=Quaternion.Slerp(reachRot,holdRot,pullBack);
-            rightFingerPose=t>=.45f?FingerPose.CoffeePinch:FingerPose.OpenPalm;
-
-            if(incensePackModel && incenseTakenByOpharn)
+            float t=incenseReceiveT;
+            var aunt=cast.AuntMother;
+            if(t<0)
             {
-                V packPos=handW+rightHandRotW*new V(-.010f,.008f,.006f);
-                Quaternion packRot=Quaternion.LookRotation(
-                    V.ProjectOnPlane(eye.forward,V.up).sqrMagnitude>.01f?V.ProjectOnPlane(eye.forward,V.up).normalized:eye.forward,
-                    (V.up-eye.right*.14f).normalized);
-                incensePackModel.SetPositionAndRotation(packPos,packRot);
+                // She already has the packet at her side on the walk from the porch.
+                Transform wrist=aunt.RightHandBone;
+                Quaternion rotation=wrist.rotation*Quaternion.Inverse(AuntPacketGrip);
+                incensePackModel.SetPositionAndRotation(wrist.TransformPoint(AuntPalm)-rotation*V.up*AuntGripHeight,rotation);
+                if(!incensePackModel.gameObject.activeSelf)Show(incensePackModel,true);
+                aunt.PosePacketGrip(rotation,0,0);
+                return;
             }
+            var eye=view.transform;
+            V right=-aunt.transform.right,forward=-aunt.transform.forward;
+            float take=Ramp(t,.235f,.412f);
+            float release=Ramp(t,.444f,.52f);
+            float pull=Ramp(t,.49f,.665f);
+            float pocket=Ramp(t,.754f,.917f);
+            float lift=Ramp(t,0,.155f);
+            V offer=V.Lerp(incenseCarryPosition,IncenseOfferPoint(aunt.transform,t),lift);
+            V inspect=eye.position+forward*.397f+right*.046f-V.up*.268f;
+            V hip=eye.position+right*.268f+forward*.125f-V.up*.68f;
+            V pack=V.Lerp(V.Lerp(offer,inspect,pull)+V.up*(.036f*Mathf.Sin(pull*Mathf.PI)),hip,pocket);
+            Quaternion facing=Quaternion.LookRotation(forward);
+            Quaternion present=Quaternion.Slerp(incenseCarryRotation,facing*Quaternion.Euler(-8,6,7),lift);
+            Quaternion orientation=Quaternion.Slerp(present,facing*Quaternion.Euler(-9,-18,12),pull)
+                *Quaternion.Euler(24*pocket,0,-16*pocket);
+            if(incensePackModel.gameObject.activeSelf!=(t<.918f))Show(incensePackModel,t<.918f);
+            incensePackModel.SetPositionAndRotation(pack,orientation);
+
+            if(t<.68f)
+            {
+                var hand=aunt.RightHandBone;
+                var fore=hand.parent;
+                var upper=fore.parent;
+                float back=Ramp(t,.483f,.677f);
+                Quaternion offerGrip=present*AuntPacketGrip;
+                Quaternion relaxed=BipHandRotation(V.down-forward*.35f,-right);
+                V wrist=offer+present*V.up*AuntGripHeight-offerGrip*V.Scale(AuntPalm,hand.lossyScale);
+                wrist+=release*(-right*.071f+forward*.043f);
+                V rest=aunt.transform.position-right*.21f+V.up*.945f-forward*.105f;
+                V elbow=upper.position-right*.215f-V.up*.34f;
+                SolveRealArmIK(upper,fore,hand,upper.position,V.Lerp(wrist,rest,back),
+                    Quaternion.Slerp(offerGrip,relaxed,back),elbow);
+                aunt.PosePacketGrip(present,release,back);
+            }
+
+            if(take<=0||pocket>=1)return;
+            Quaternion hold=orientation*BipHandRotation(V.forward-V.right*.62f,V.right+V.forward*.62f);
+            Quaternion restPose=BipHandRotation(forward-V.up*.53f,right);
+            V baseGrip=pack-orientation*V.up*.048f;
+            V grasp=baseGrip-hold*new V(-.075f,.039f,0)*1.04f;
+            rightArmActive=true;
+            rightHandRotW=Quaternion.Slerp(restPose,hold,take);
+            rightHandTargetW=V.Lerp(hip,grasp,take)+right*(.085f*Mathf.Sin(take*Mathf.PI));
+            rightShoulderCam=new V(.19f,-.2f,.035f);
+            V reach=eye.InverseTransformPoint(rightHandTargetW)-rightShoulderCam;
+            rightShoulderCam+=reach.normalized*Mathf.Clamp(reach.magnitude-.448f,0,.19f);
+            rightElbowHintW=eye.TransformPoint(.33f,-.37f,.05f);
+            rightFingerPose=t<.385f?FingerPose.OpenPalm:FingerPose.IncenseGrip;
+
+            // Opharn supports the red bamboo ends with an open palm as he checks the packet.
+            float support=Ramp(t,.496f,.638f)*(1-Ramp(t,.735f,.832f));
+            if(support<=0)return;
+            leftArmActive=true;
+            Quaternion cradle=BipHandRotation(forward*.55f+right,-V.up);
+            V below=pack-orientation*V.up*.118f-cradle*new V(-.09f,.018f,0);
+            leftHandTargetW=V.Lerp(eye.TransformPoint(-.27f,-.46f,.125f),below,support);
+            leftHandRotW=Quaternion.Slerp(BipHandRotation(forward,-right),cradle,support);
+            leftShoulderCam=new V(-.19f,-.22f,.025f);
+            leftElbowHintW=eye.TransformPoint(-.32f,-.39f,.06f);
+            leftFingerPose=FingerPose.Relaxed;
         }
 
-        // First-person animation after saving & exiting Save UI:
-        // 1) Raise 3 lit Khmer incense sticks (ធូប ៣ សរសៃ) in traditional Sampeah prayer hold & bow respectfully
-        // 2) Extend right hand forward and press the 3 lit sticks cleanly into the Spirit House bronze incense bowl
-        // 3) Withdraw respectfully while the 3 lit sticks remain glowing in the shrine!
+        const float PlantTime=4.18f;
+        static readonly V AshDepth=V.down*.015f;
+
+        // The bundle stays intact from the first grip to the final placement and on reload.
+        void SetShrineOffering(bool offered)
+        {
+            shrineOffered=offered;
+            threeIncenseModel.SetParent(offered?shrinePlantedIncenseRoot:transform,false);
+            threeIncenseModel.SetLocalPositionAndRotation(AshDepth,Quaternion.identity);
+            Show(threeIncenseModel,offered);
+        }
+
         IEnumerator PrayAtSpiritHouse()
         {
-            if(review || prayingAtShrine || !shrineIncenseBowl) yield break;
             prayingAtShrine=true;
-            prayElapsed=0f;
-            prayPlantedSticks=false;
-            prayBowlWorld=shrineIncenseBowl.position;
+            prayElapsed=0;
             player.LockAction(true);
-            usingHand=false;
-            handTravel=stow=0f;
-
-            // Step smoothly within natural arm reach (~0.78m) of the bronze incense bowl if standing slightly back
-            float approachTimer=0f;
-            while(approachTimer<.75f)
+            var eye=view.transform;
+            V bowl=shrinePlantedIncenseRoot.position;
+            try
             {
-                V flat=prayBowlWorld-view.transform.position;flat.y=0f;
-                if(flat.magnitude<=.82f)break;
-                approachTimer+=Time.deltaTime;
-                if(player.StepTowardPoint(prayBowlWorld,.76f,Time.deltaTime))break;
-                yield return null;
-            }
-
-            Quaternion startRot=view.transform.rotation;
-            V lookTarget=prayBowlWorld+V.up*.11f;
-            V toAltar=lookTarget-view.transform.position;
-            Quaternion altarRot=toAltar.sqrMagnitude>.01f?Quaternion.LookRotation(toAltar.normalized,V.up):startRot;
-
-            if(threeIncenseModel) Show(threeIncenseModel,true);
-            Fx("BedsheetRustle",.14f);
-
-            const float totalDuration=3.45f;
-            while(prayElapsed<totalDuration)
-            {
-                prayElapsed+=Time.deltaTime;
-                float t=prayElapsed;
-
-                // Gentle respectful head bow during Sampeah prayer (0.65s..1.45s), then steady gaze on the incense bowl
-                float align=Ramp(t,0f,.42f);
-                float bowWave=Ramp(t,.58f,.98f)*(1f-Ramp(t,1.15f,1.58f));
-                Quaternion baseRot=Quaternion.Slerp(startRot,altarRot,align);
-                view.transform.rotation=baseRot*Quaternion.Euler(bowWave*6.5f,0f,0f);
-
-                // Plant the 3 persistent glowing incense sticks in the Spirit House bowl at the exact insertion beat!
-                if(!prayPlantedSticks && t>=2.36f)
+                // Walk to the road-facing side of the bowl while keeping it in view.
+                V stance=bowl-shrinePlantedIncenseRoot.forward*.55f;
+                for(float elapsed=0;elapsed<3.8f;elapsed+=Time.deltaTime)
                 {
-                    prayPlantedSticks=true;
-                    if(threeIncenseModel) Show(threeIncenseModel,false);
-                    PlantThreeIncenseSticksInBowl();
-                    Fx("BedsheetRustle",.18f);
-                    if(effects && doorStop)
-                    {
-                        effects.pitch=1.32f;
-                        effects.PlayOneShot(doorStop,.18f);
-                        effects.pitch=1f;
-                    }
+                    bool arrived=player.StepTowardPoint(stance,.045f,Time.deltaTime,bowl+V.up*.11f);
+                    if(arrived&&elapsed>.4f&&switchT>=1)break;
+                    yield return null;
                 }
-                yield return null;
-            }
 
-            if(!prayPlantedSticks)
-            {
-                prayPlantedSticks=true;
-                PlantThreeIncenseSticksInBowl();
+                V upright=eye.position;
+                Quaternion start=eye.rotation;
+                Quaternion facing=Quaternion.LookRotation(bowl+V.up*.112f-upright);
+                V forward=V.ProjectOnPlane(bowl-upright,V.up).normalized;
+                Show(threeIncenseModel,true);
+                Fx("BedsheetRustle",.14f);
+                while(prayElapsed<5.35f)
+                {
+                    prayElapsed+=Time.deltaTime;
+                    float t=prayElapsed;
+                    float bow=PrayerBow(t);
+                    float lean=Ramp(t,2.85f,3.9f)*(1-Ramp(t,4.36f,5.28f));
+                    V dip=forward*(.044f*bow+.06f*lean)-V.up*(.058f*bow+.025f*lean);
+                    eye.SetPositionAndRotation(upright+dip,Quaternion.Slerp(start,facing,Ramp(t,0,.58f))
+                        *Quaternion.Euler(10*bow+2*lean,0,0));
+                    if(!shrineOffered&&t>=PlantTime)
+                    {
+                        SetShrineOffering(true);
+                        Fx("BedsheetRustle",.12f);
+                    }
+                    yield return null;
+                }
             }
-            if(threeIncenseModel) Show(threeIncenseModel,false);
-            player.SyncView();
-            prayingAtShrine=false;
-            player.LockAction(false);
+            finally
+            {
+                prayingAtShrine=false;
+                if(player)
+                {
+                    player.SyncView();
+                    player.LockAction(false);
+                }
+            }
         }
+
+        static float PrayerBow(float t)=>Ramp(t,1.22f,1.84f)*(1-Ramp(t,2.08f,2.78f));
 
         void ShrinePrayerHands()
         {
-            var eye=view.transform;
             float t=prayElapsed;
+            if(t<=0)return;
+            var eye=view.transform;
+            V right=eye.right,forward=V.Cross(right,V.up);
+            float rise=Ramp(t,0,.96f);
+            float join=Ramp(t,.12f,1.03f);
+            float bow=PrayerBow(t);
+            float part=Ramp(t,2.76f,3.38f);
+            float carry=Ramp(t,2.95f,3.82f);
+            float press=Ramp(t,3.82f,PlantTime);
+            float release=Ramp(t,PlantTime,4.43f);
+            float lower=Ramp(t,4.3f,5.26f);
 
-            // Phase timelines (in seconds):
-            // 0.00..0.55: Raise both hands to Sampeah prayer hold in front of chest/eyes
-            // 0.55..1.45: Bow hands gently together in prayer with 3 lit sticks held upright
-            // 1.45..2.36: Left hand lowers; right hand carries 3 sticks over the bronze incense bowl & presses them into ash
-            // 2.36..3.45: Right hand releases & withdraws cleanly down
-            float raise=Ramp(t,0f,.55f);
-            float bow=Ramp(t,.58f,.98f)*(1f-Ramp(t,1.15f,1.55f));
-            float leftDrop=Ramp(t,1.38f,1.90f);
-            float moveOverBowl=Ramp(t,1.45f,2.05f);
-            float pressIntoAsh=Ramp(t,2.02f,2.36f);
-            float withdraw=Ramp(t,2.48f,3.35f);
-
-            V leftRest=eye.TransformPoint(-.24f,-.48f,.14f);
-            V rightRest=eye.TransformPoint(.24f,-.48f,.14f);
-
-            // Sampeah prayer center point in front of Opharn's chest/face (slightly bowed during prayer beat)
-            V prayCenter=eye.TransformPoint(0f,-.115f-.024f*bow,.345f+.018f*bow);
-            V leftPray=prayCenter-eye.right*.028f;
-            V rightPray=prayCenter+eye.right*.028f;
-
-            // Left hand active during raise + prayer, lowers cleanly as right hand plants the 3 sticks
-            float leftWeight=raise*(1f-leftDrop);
-            if(leftWeight>.005f)
+            // Meet palm to palm with the stems between them. Both wrists follow one grip.
+            V prayer=eye.TransformPoint(0,-.127f-.012f*bow,.35f);
+            V axis=(V.up+forward*(.22f+.18f*bow)).normalized;
+            Quaternion hold=Quaternion.LookRotation(V.Cross(right,axis),axis)*Quaternion.Euler(0,58,0);
+            Quaternion leftPose=BipHandRotation(axis+right*.021f,-right);
+            Quaternion rightPose=BipHandRotation(axis-right*.021f,right);
+            V leftRest=eye.TransformPoint(-.25f,-.48f,.13f);
+            V rightRest=eye.TransformPoint(.25f,-.48f,.13f);
+            float leftWeight=join*(1-part);
+            if(leftWeight>.001f)
             {
                 leftArmActive=true;
                 leftShoulderCam=new V(-.19f,-.21f,.02f);
-                leftElbowHintW=eye.TransformPoint(-.32f,-.38f,.10f);
-                leftHandTargetW=V.Lerp(leftRest,leftPray,leftWeight);
-                Quaternion lRestRot=BipHandRotation(eye.forward-eye.up*.5f,eye.right);
-                Quaternion lPrayRot=BipHandRotation(
-                    (eye.up*.74f+eye.forward*.60f+eye.right*.18f).normalized,
-                    (-eye.right*.90f-eye.forward*.28f+eye.up*.12f).normalized);
-                leftHandRotW=Quaternion.Slerp(lRestRot,lPrayRot,leftWeight);
-                leftFingerPose=leftWeight>.45f?FingerPose.OpenPalm:FingerPose.Relaxed;
+                leftElbowHintW=eye.TransformPoint(-.33f,-.38f,.09f);
+                leftHandTargetW=V.Lerp(leftRest,prayer-right*.0225f-axis*.028f,leftWeight);
+                leftHandRotW=Quaternion.Slerp(BipHandRotation(forward,-right),leftPose,leftWeight);
+                leftFingerPose=leftWeight>.3f?FingerPose.Sampeah:FingerPose.Relaxed;
             }
 
-            // Right hand: hip -> Sampeah prayer -> hover above incense bowl -> press sticks into ash -> withdraw
-            V stickBaseTarget=prayBowlWorld+V.up*Mathf.Lerp(.115f,.005f,pressIntoAsh);
-            V rightPlantPos=stickBaseTarget+V.up*.060f+eye.right*.030f-eye.forward*.025f;
-            V rightPos=t<1.45f
-                ? V.Lerp(rightRest,rightPray,raise)
-                : (t<2.48f
-                    ? V.Lerp(rightPray,rightPlantPos,moveOverBowl)
-                    : V.Lerp(rightPlantPos,rightRest,withdraw));
+            // Roll into a pinch, lift clear of the rim, then press straight down into the ash.
+            Quaternion bundle=Quaternion.Slerp(hold,shrinePlantedIncenseRoot.rotation,carry);
+            V ash=shrinePlantedIncenseRoot.TransformPoint(AshDepth);
+            V stem=V.Lerp(rightRest,prayer-axis*.028f,rise);
+            stem=V.Lerp(stem,ash+V.up*(.113f*(1-press)),carry)
+                +(right*.06f+V.up*.052f)*Mathf.Sin(Mathf.PI*carry);
+            if(!shrineOffered)threeIncenseModel.SetPositionAndRotation(stem,bundle);
 
-            Quaternion rRestRot=BipHandRotation(eye.forward-eye.up*.5f,-eye.right);
-            Quaternion rPrayRot=BipHandRotation(
-                (eye.up*.74f+eye.forward*.60f-eye.right*.18f).normalized,
-                (eye.right*.90f-eye.forward*.28f+eye.up*.12f).normalized);
-            Quaternion rPlantRot=BipHandRotation(
-                (eye.forward*.84f-eye.up*.32f-eye.right*.16f).normalized,
-                (eye.right*.72f+eye.up*.64f).normalized);
+            if(lower>=1)return;
+            Quaternion pinch=BipHandRotation(forward-right*.33f-V.up*.18f,right+V.up*.48f);
+            Quaternion rest=BipHandRotation(forward-V.up*.52f,right);
+            float grip=Mathf.Max(1-rise,part);
+            rightArmActive=true;
+            rightHandRotW=Quaternion.Slerp(Quaternion.Slerp(rightPose,pinch,grip),rest,lower);
+            V wrist=V.Lerp(stem+right*.0225f,stem+bundle*V.up*.066f-pinch*PinchOffset*1.04f,grip);
+            wrist+=release*(right*.055f-forward*.025f);
+            rightHandTargetW=V.Lerp(wrist,rightRest,lower);
+            rightShoulderCam=new V(.19f,-.21f,.025f);
+            V stretch=eye.InverseTransformPoint(rightHandTargetW)-rightShoulderCam;
+            rightShoulderCam+=stretch.normalized*Mathf.Clamp(stretch.magnitude-.45f,0,.19f);
+            rightElbowHintW=eye.TransformPoint(.34f,-.38f,.09f);
+            rightFingerPose=release>.05f?FingerPose.Relaxed:grip>.42f?FingerPose.CoffeePinch:FingerPose.Sampeah;
+        }
 
-            rightArmActive=raise>.005f && withdraw<.995f;
-            if(rightArmActive)
+        void TickIncenseSmoke()
+        {
+            for(int p=0;p<incenseSmokePuffs.Length;p++)
             {
-                rightShoulderCam=new V(.19f,-.21f,.025f);
-                rightElbowHintW=eye.TransformPoint(.33f,-.37f,.10f);
-                rightHandTargetW=rightPos;
-                Quaternion rRot=t<1.45f
-                    ? Quaternion.Slerp(rRestRot,rPrayRot,raise)
-                    : (t<2.48f
-                        ? Quaternion.Slerp(rPrayRot,rPlantRot,moveOverBowl)
-                        : Quaternion.Slerp(rPlantRot,rRestRot,withdraw));
-                rightHandRotW=rRot;
-                rightFingerPose=t>2.45f?FingerPose.OpenPalm:(t>.35f?FingerPose.Pinch:FingerPose.Relaxed);
-            }
-
-            // Drive the 3 lit incense sticks & gently drifting smoke wisps while held before planting!
-            if(threeIncenseModel && threeIncenseModel.gameObject.activeSelf && !prayPlantedSticks)
-            {
-                V sticksBase;
-                Quaternion sticksRot;
-                if(t<1.45f)
-                {
-                    sticksBase=V.Lerp(rightRest,prayCenter-V.up*.045f,raise);
-                    V tiltUp=(V.up*.88f+eye.forward*(.22f+.14f*bow)).normalized;
-                    sticksRot=Quaternion.LookRotation(V.ProjectOnPlane(eye.forward,tiltUp).normalized,tiltUp);
-                }
-                else
-                {
-                    V fromBase=prayCenter-V.up*.045f;
-                    sticksBase=V.Lerp(fromBase,stickBaseTarget,moveOverBowl);
-                    V upDir=V.Slerp((V.up*.88f+eye.forward*.22f).normalized,V.up,moveOverBowl);
-                    sticksRot=Quaternion.LookRotation(V.ProjectOnPlane(eye.forward,upDir).normalized,upDir);
-                }
-                threeIncenseModel.SetPositionAndRotation(sticksBase,sticksRot);
-
-                if(incenseSmokePuffs!=null)
-                {
-                    for(int p=0;p<incenseSmokePuffs.Length;p++)
-                    {
-                        var puff=incenseSmokePuffs[p];
-                        if(!puff)continue;
-                        float cycle=Mathf.Repeat(Time.time*.85f+p/(float)incenseSmokePuffs.Length,1f);
-                        float swayX=Mathf.Sin(Time.time*2.6f+p*1.7f)*.016f*cycle;
-                        float swayZ=Mathf.Cos(Time.time*2.1f+p*2.3f)*.012f*cycle;
-                        puff.localPosition=new V(swayX,.245f+cycle*.18f,swayZ);
-                        float sc=Mathf.Lerp(.009f,.028f,cycle)*Mathf.Sin(cycle*Mathf.PI);
-                        puff.localScale=V.one*Mathf.Max(.002f,sc);
-                    }
-                }
+                var puff=incenseSmokePuffs[p];
+                float cycle=Mathf.Repeat(Time.time*.8f+p/(float)incenseSmokePuffs.Length,1);
+                float sway=Mathf.Sin(Time.time*2.6f-cycle*5)*.015f*cycle;
+                puff.localPosition=new V((p%3-1)*.019f+sway,.24f+cycle*.16f,0);
+                float width=Mathf.Lerp(.002f,.009f,cycle)*Mathf.Sin(cycle*Mathf.PI);
+                puff.localScale=new V(width,width*5.2f,width);
             }
         }
     }

@@ -9,9 +9,9 @@ namespace ThatNight.ChapterTwo
 {
     public sealed partial class RootsDirector
     {
-        enum Focus { None, Letter, Entrance, Case, Bedroom, Mirror, Journal, Save, TreePot, Necklace, Opening }
+        enum Focus { None, Letter, Entrance, Case, Bedroom, Mirror, Journal, Save, Necklace, Opening }
         Focus focus, dragging;
-        bool foundLetter, openedCase, readDiary, investigatedTree;
+        bool foundLetter, openedCase, readDiary;
         string lastObjectiveTask;
         float objectiveFlash;
         Transform leftDoor, rightDoor, roomDoor, lid, envelope, box;
@@ -71,7 +71,6 @@ namespace ThatNight.ChapterTwo
         {
             Focus.Letter=>.49f,
             Focus.Case=>.66f,
-            Focus.TreePot=>1.20f,
             Focus.Necklace=>1.25f,
             _=>.79f
         };
@@ -86,7 +85,6 @@ namespace ThatNight.ChapterTwo
         V Aim(Focus item) => item switch
         {
             Focus.Save => ledger ? ledger.position : V.zero,
-            Focus.TreePot => treePot ? treePot.position + V.up * .14f : V.zero,
             Focus.Necklace => jewel ? jewel.position : V.zero,
             Focus.Letter => envelope ? envelope.position : V.zero,
             Focus.Entrance => entranceOpening != null ? entranceOpening.WorldCenter() : S.HousePoint(new V(0, 3.55f, -6.25f)),
@@ -251,7 +249,7 @@ namespace ThatNight.ChapterTwo
             Physics.SyncTransforms();
         }
 
-        static readonly Focus[] propItems={Focus.Letter,Focus.Case,Focus.Mirror,Focus.Journal,Focus.Save,Focus.TreePot,Focus.Necklace};
+        static readonly Focus[] propItems={Focus.Letter,Focus.Case,Focus.Mirror,Focus.Journal,Focus.Save,Focus.Necklace};
 
         Focus FindFocus()
         {
@@ -264,7 +262,7 @@ namespace ThatNight.ChapterTwo
             // 1. Check story/clue props first (extended 4.2m detect range; clicking out-of-reach smoothly walks closer!)
             foreach (var item in propItems)
             {
-                if (item == Focus.TreePot && (!inForest || !treePot)) continue;
+                if (item == Focus.Save && (shrineOffered || prayingAtShrine)) continue;
                 if (item == Focus.Necklace && !inForest) continue;
                 V d = Aim(item) - eye;
                 float range = d.magnitude;
@@ -438,13 +436,6 @@ namespace ThatNight.ChapterTwo
             switch (item)
             {
                 case Focus.Save: OpenPanel(Panel.Save); break;
-                case Focus.TreePot:
-                    investigatedTree = true;
-                    sawTree = true;
-                    Fx("BedsheetRustle", .28f);
-                    sound.SetDreadDrone(.26f);
-                    Say("Clue_TreePot");
-                    break;
                 case Focus.Necklace:
                     discovered = true;
                     break;
@@ -572,6 +563,8 @@ namespace ThatNight.ChapterTwo
             }
             else if (Input.GetMouseButtonDown(0) && focus != Focus.None && hoveredOpening == null)
             {
+                // The save page opens on the click. Only a completed save moves the player.
+                if (focus == Focus.Save) { Examine(focus); return; }
                 V d = Aim(focus) - view.transform.position;
                 d.y = 0f;
                 if (d.magnitude > ApproachDistance(focus)+.05f || switchT<1)
@@ -594,7 +587,7 @@ namespace ThatNight.ChapterTwo
         // 1. Road first -> Go to the wedding place
         // 2. Investigate the wedding place (tent letter -> front doors -> necklace box -> bedroom -> diary)
         // 3. Find the giant tree (leave house into forest -> search forest trail)
-        // 4. Investigate the giant tree (search around the massive roots / inspect half-buried clay pot)
+        // 4. Investigate the giant tree (search around the massive roots)
         // 5. Pick up Bopha's necklace beside the root
         (V point, string kh, string task) Objective()
         {
@@ -616,14 +609,9 @@ namespace ThatNight.ChapterTwo
             // Stage 4: Investigate around the giant tree roots after finding the giant tree
             if (inForest && sawTree)
             {
-                if (investigatedTree)
-                    return (jewel.position,
-                        "ស៊ើបអង្កេតដើមឈើធំ — ក្អមដីទទេ រកមើលខ្សែកបុប្ផានៅក្បែរឫសឈើ",
-                        "Investigate the giant tree — the clay pot is empty; search the roots for the necklace");
-                V rootGoal = treePot ? treePot.position : jewel.position;
-                return (rootGoal,
+                return (jewel.position,
                     "ស៊ើបអង្កេតដើមឈើធំ — ពិនិត្យជុំវិញគល់ និងឫសឈើធំរកតម្រុយ",
-                    "Investigate the giant tree — search around its massive roots for clues");
+                    "Search the roots for Bopha's necklace");
             }
 
             // Stage 3: Find the giant tree (leave behind the house -> follow the dark forest trail)

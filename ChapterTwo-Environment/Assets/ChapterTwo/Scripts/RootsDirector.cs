@@ -42,8 +42,25 @@ namespace ThatNight.ChapterTwo
         bool review,skip,playing,ending,waitSpaceRelease;
         float fade=1,elapsed,scareFlash,spaceHold,forestSkipHold;
         const float HoldSkipSeconds=1.15f;
-        bool CanHoldSkip=>!playing&&!typing&&!officeWalk&&!inCar&&!ending&&!review&&!prayingAtShrine&&panel==Panel.None&&!diaryUI.IsOpen;
-        bool CanSkipForest=>playing&&inForest&&!sawTree&&!showingLead&&!prayingAtShrine&&!review&&panel==Panel.None&&!diaryUI.IsOpen;
+        bool CanHoldSkip=>!openingFilm&&!playing&&!typing&&!inCar&&!ending&&!review&&!prayingAtShrine&&panel==Panel.None&&!diaryUI.IsOpen;
+        static bool treeRequested,launchChecked;
+        float treeHold;
+        bool CanJumpToTree=>!openingFilm&&!review&&!ending&&!discovered&&!showingLead&&!prayingAtShrine
+            &&panel==Panel.None&&!diaryUI.IsOpen&&!treeRequested
+            &&(!inForest||(!player.Busy&&!sawJewel&&V.Distance(view.transform.position,jewel.position)>10));
+        bool CanSkipForest=>playing&&inForest&&CanJumpToTree;
+
+        void JumpToTree()
+        {
+            if(playing&&inForest)
+            {
+                SkipToGiantTree();
+                return;
+            }
+            // Reload once so an office, driving or dialogue coroutine cannot resume over the grove.
+            treeRequested=true;
+            SceneManager.LoadScene(gameObject.scene.name);
+        }
         V Y(float x,float y,float z)=>glade.position+new V(x,y,z);
         static float Ease(float t)=>Mathf.SmoothStep(0,1,t);
         static void Show(Transform t,bool active){ if(t) t.gameObject.SetActive(active); }
@@ -57,7 +74,7 @@ namespace ThatNight.ChapterTwo
         bool allowGlance;
         void Look(V from,V at,float mm=32,float tilt=0,float vibration=0)
         {
-            if(allowGlance && !playing && !inCar && !review && Cursor.lockState==CursorLockMode.Locked)
+            if(allowGlance && !playing && !inCar && !review && !openingFilm && Cursor.lockState==CursorLockMode.Locked)
             {
                 var dir=at-from;
                 if(dir.sqrMagnitude>.001f)
@@ -79,6 +96,8 @@ namespace ThatNight.ChapterTwo
         IEnumerator Start()
         {
             review=Array.IndexOf(Environment.GetCommandLineArgs(),"-chapter2Review")>=0;
+            openingFilm=!review&&Array.IndexOf(Environment.GetCommandLineArgs(),"-openingFilm")>=0;
+            if(openingFilm) StartCoroutine(RecordOpening());
             Cursor.visible=false;
             RenderSettings.skybox=sky=new Material(RenderSettings.skybox);
             grade.gradeMaterial=new Material(grade.gradeMaterial);
@@ -106,8 +125,17 @@ namespace ThatNight.ChapterTwo
             PrepareFootfalls();PrepareDoors();
             PrepareNeighbour();BuildHands();FinishSedan();
             InitPerformance();
-            yield return MissingCousin();
-            yield return Explore();
+            bool direct=!review&&(treeRequested||(!launchChecked&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bigTree")>=0));
+            launchChecked=true;
+            treeRequested=false;
+            if(direct)
+            {
+                skip=true;
+                yield return HillRoad();
+            }
+            else yield return MissingCousin();
+            if(filmFrame>0)yield break;
+            yield return Explore(direct);
             yield return TakeNecklace();
             yield return Attack();
             ending=true;elapsed=0;
@@ -123,7 +151,7 @@ namespace ThatNight.ChapterTwo
         void Update()
         {
             elapsed+=Time.deltaTime;
-            if(allowGlance && !playing && !officeWalk && !inCar && !review && !ending && Cursor.lockState==CursorLockMode.Locked)
+            if(allowGlance && !playing && !inCar && !review && !openingFilm && !ending && Cursor.lockState==CursorLockMode.Locked)
             {
                 glance.x=Mathf.Clamp(glance.x+Input.GetAxisRaw("Mouse X")*1.1f,-8,8);
                 glance.y=Mathf.Clamp(glance.y-Input.GetAxisRaw("Mouse Y")*1.1f,-5,5);
@@ -151,24 +179,15 @@ namespace ThatNight.ChapterTwo
             }
             else spaceHold=0f;
 
-            // Hold Space while exploring the long deep forest to skip ahead near the Giant Sacred World Tree
-            if(CanSkipForest)
+            treeHold=CanJumpToTree&&Input.GetKey(KeyCode.B)?treeHold+Time.deltaTime:0;
+            forestSkipHold=CanSkipForest&&!waitSpaceRelease&&Input.GetKey(KeyCode.Space)?forestSkipHold+Time.deltaTime:0;
+            if(Mathf.Max(treeHold,forestSkipHold)>=HoldSkipSeconds)
             {
-                if(Input.GetKey(KeyCode.Space))
-                {
-                    forestSkipHold+=Time.deltaTime;
-                    if(forestSkipHold>=HoldSkipSeconds)
-                    {
-                        forestSkipHold=0f;
-                        SkipToGiantTree();
-                    }
-                }
-                else
-                {
-                    forestSkipHold=Mathf.MoveTowards(forestSkipHold,0f,Time.deltaTime*2.6f);
-                }
+                waitSpaceRelease=Input.GetKey(KeyCode.Space);
+                treeHold=forestSkipHold=0;
+                JumpToTree();
+                return;
             }
-            else forestSkipHold=0f;
 
             TickVitals(Time.deltaTime);
             if(ending&&Input.GetKeyDown(KeyCode.Return))
@@ -192,6 +211,7 @@ namespace ThatNight.ChapterTwo
         IEnumerator Shot(string name,float seconds,Action<float> move,string voice=null,float still=.5f)
         {
             if(skip)yield break;
+            if(openingFilm)Debug.Log($"OPENING_SHOT {filmFrame} {name}");
             cam.ForceSnapNextFrame();
             Line pendingLine=null;
             ChapterTwoSpeaker pendingRole=default;
@@ -217,6 +237,7 @@ namespace ThatNight.ChapterTwo
                 if(pendingLine!=null&&!spoke&&t*seconds>=voiceLead)
                 {
                     spoke=true;
+                    if(openingFilm)Debug.Log($"OPENING_VOICE {filmFrame} {voice}");
                     story.SetCinematicSubtitle(pendingRole,pendingWho,pendingLine.english,pendingLine.id);
                 }
                 move(t);
@@ -293,31 +314,32 @@ namespace ThatNight.ChapterTwo
             }
             else if(!atVillage || inCar)
             {
-                if(coffeePrompt || (typing && !Input.GetMouseButton(0)))
+                if(typing && !TypeHeld)
                 {
-                    var icon=Input.GetMouseButton(0)?grabIcon:openIcon;
+                    var icon=openIcon;
                     if(icon)
                     {
                         float size=Mathf.Clamp(h*.026f,18f,26f);
                         GUI.DrawTexture(new Rect((w-size)/2,(h-size)/2,size,size),icon);
                     }
                 }
-                else if(officeWalk && Cursor.lockState==CursorLockMode.Locked)
-                {
-                    var dot=EnsureDotCursor();
-                    GUI.DrawTexture(new Rect(w*.5f-5f,h*.5f-5f,10f,10f),dot);
-                }
                 if(!string.IsNullOrEmpty(taskHint)) Text(taskHint,.937f,17,gold);
                 else if(elapsed<7) Text("CHAPTER  II      /      THE MISSING COUSIN",.937f,17,gold);
             }
-            // Chapter 1's circular Hold-Space Skip UI shown during skippable cutscenes AND long deep-forest exploration
-            if(CanHoldSkip && fade<.92f)
+            if(CanJumpToTree&&fade<.92f&&(playing&&!inForest||treeHold>0))
+            {
+                var hint=new Rect(22,h-49,162,27);
+                Fill(hint,new Color(.02f,.025f,.03f,.72f));
+                GUI.Label(hint,"    Hold B   /   Big Tree");
+                Fill(new Rect(hint.x,hint.yMax-2,hint.width*treeHold/HoldSkipSeconds,2),gold);
+            }
+            if(CanHoldSkip && fade<.92f && (atVillage || spaceHold>0))
             {
                 CircleSkipUI.Draw(w-224f,h-56f,Mathf.Clamp01(spaceHold/HoldSkipSeconds),"Hold Space: Skip Scene");
             }
             else if(CanSkipForest && fade<.92f)
             {
-                CircleSkipUI.Draw(w-232f,h-56f,Mathf.Clamp01(forestSkipHold/HoldSkipSeconds),"Hold Space: Giant Tree");
+                CircleSkipUI.Draw(w-232f,h-56f,Mathf.Clamp01(forestSkipHold/HoldSkipSeconds),"Hold Space: Big Tree");
             }
         }
     }

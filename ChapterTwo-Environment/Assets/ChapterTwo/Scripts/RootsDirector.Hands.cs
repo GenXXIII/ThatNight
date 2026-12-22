@@ -8,9 +8,9 @@ namespace ThatNight.ChapterTwo
     public sealed partial class RootsDirector
     {
         enum EquipPose { Empty, TorchOnly, GunOnly, GunAndTorch }
-        enum FingerPose { Relaxed, TypingHover, TypingTap, TorchFist, PistolGrip, SupportWrap, CoffeePinch, OpenPalm, Pinch, Hook, Wheel }
+        enum FingerPose { Relaxed, TypingHover, TypingTap, TorchFist, PistolGrip, SupportWrap, CoffeePinch, OpenPalm, Pinch, Hook, Wheel, Sampeah, IncenseGrip }
 
-        // Real high-poly 3D rigged FPS arms cloned from MaleBase.prefab (real skin, real sleeves, 30 articulated finger bones!)
+        // First-person skin uses the articulated MaleBase skeleton, independent of the uniform.
         GameObject fpsRig;
         SkinnedMeshRenderer fpsSmr;
         Mesh fpsArmsMesh;
@@ -121,6 +121,20 @@ namespace ThatNight.ChapterTwo
                 }
                 dst.SetTriangles(dstTris,sub);
             }
+            // GuestM4 packs the hands into the two lower corners. The rest of this
+            // atlas is clothing. Map it to the bare wrist strip on the clone only.
+            var uv=src.uv;
+            for(int i=0;i<uv.Length;i++)
+            {
+                if(!keepVert[i])continue;
+                float u=uv[i].x, v=uv[i].y;
+                float edge=Mathf.Min(u,1-u);
+                if(v<.203f && edge<.213f)continue;
+                float skinU=.054f+.135f*Mathf.PingPong(edge*6f,1);
+                float skinV=.123f+.067f*Mathf.PingPong(v*7f,1);
+                uv[i]=new Vector2(u<.5f?skinU:1-skinU,skinV);
+            }
+            dst.uv=uv;
             dst.bounds=new Bounds(V.zero,V.one*3.2f);
             return dst;
         }
@@ -206,7 +220,9 @@ namespace ThatNight.ChapterTwo
                 fpsSmr.updateWhenOffscreen=true;
                 fpsSmr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 var baseMat=manSmr?manSmr.sharedMaterial:fpsSmr.sharedMaterial;
-                fpsSkinMat=new Material(baseMat);
+                fpsSkinMat=new Material(Shader.Find("Standard")){
+                    name="Opharn bare hands", mainTexture=baseMat.mainTexture
+                };
                 fpsSkinMat.SetFloat("_Glossiness",.14f);
                 fpsSkinMat.DisableKeyword("_EMISSION");
                 fpsSmr.sharedMaterial=fpsSkinMat;
@@ -322,27 +338,6 @@ namespace ThatNight.ChapterTwo
             lr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             torchLens=lensRing.transform;
 
-            // Subtle Resident Evil 7 style wristwatch on Opharn's real left forearm wrist!
-            if(lFore)
-            {
-                var watch=Node(lFore,"Wristwatch",new V(-.225f,0f,0f));
-                watch.localRotation=Quaternion.Euler(0f,0f,90f);
-                var strap=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                strap.GetComponent<Collider>().enabled=false;
-                strap.transform.SetParent(watch,false);
-                strap.transform.localScale=new V(.064f,.011f,.052f);
-                strap.GetComponent<Renderer>().sharedMaterial=rubber;
-                var dial=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                dial.GetComponent<Collider>().enabled=false;
-                dial.transform.SetParent(watch,false);
-                dial.transform.localPosition=new V(0f,0f,-.026f);
-                dial.transform.localRotation=Quaternion.Euler(90f,0f,0f);
-                dial.transform.localScale=new V(.032f,.005f,.032f);
-                dial.GetComponent<Renderer>().sharedMaterial=steel;
-                foreach(var wr in watch.GetComponentsInChildren<Renderer>(true))
-                    wr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
-
             BatchRigidParts(gunModel);
             BatchRigidParts(torchModel);
             BuildIncenseProps();
@@ -366,8 +361,8 @@ namespace ThatNight.ChapterTwo
             incenseBodyMat.SetFloat("_Glossiness",.08f);
             incenseEmberMat=new Material(Shader.Find("Standard")){color=new Color(1f,.32f,.08f)};
             incenseEmberMat.EnableKeyword("_EMISSION");
-            incenseEmberMat.SetColor("_EmissionColor",new Color(1f,.30f,.06f)*4.2f);
-            incenseSmokeMat=new Material(Shader.Find("Standard")){color=new Color(.82f,.84f,.88f,.28f)};
+            incenseEmberMat.SetColor("_EmissionColor",new Color(1f,.13f,.025f)*3.6f);
+            incenseSmokeMat=new Material(Shader.Find("Standard")){color=new Color(.82f,.84f,.88f,.055f)};
             incenseSmokeMat.SetFloat("_Mode",3f);
             incenseSmokeMat.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
             incenseSmokeMat.SetInt("_DstBlend",(int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
@@ -377,18 +372,38 @@ namespace ThatNight.ChapterTwo
             incenseSmokeMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
             incenseSmokeMat.renderQueue=3000;
 
-            // 1. Pack of Khmer Incense Sticks (traditional crimson paper sleeve with gold ceremonial band + bundle of sticks inside)
-            incensePackModel=Node(transform,"KhmerIncensePack",V.zero);
-            Box(incensePackModel,new V(0f,0f,0f),new V(.044f,.175f,.024f),incenseWrapMat);
-            Box(incensePackModel,new V(0f,.015f,0f),new V(.046f,.038f,.026f),incenseGoldMat);
-            Box(incensePackModel,new V(0f,-.078f,0f),new V(.045f,.012f,.025f),incenseGoldMat);
-            // Bundle of incense stick shafts & red bamboo stems peeking out top/bottom of the open pack
-            for(int ix=-2;ix<=2;ix++)
-            for(int iz=-1;iz<=1;iz++)
+            // Folded red paper with narrow foil borders and a gold lotus on the front.
+            var wrap=incensePackModel=Node(transform,"KhmerIncensePack",V.zero);
+            Box(wrap,V.zero,new V(.047f,.168f,.024f),incenseWrapMat);
+            for(int side=-1;side<=1;side+=2)
             {
-                if(Mathf.Abs(ix)==2 && iz!=0)continue;
-                Box(incensePackModel,new V(ix*.0072f,.116f,iz*.0065f),new V(.0046f,.068f,.0046f),incenseBodyMat);
-                Box(incensePackModel,new V(ix*.0072f,-.102f,iz*.0065f),new V(.0038f,.038f,.0038f),incenseStemMat);
+                Box(wrap,new V(0,side*.079f,0),new V(.0478f,.0034f,.0248f),incenseGoldMat);
+                Box(wrap,new V(0,side*.074f,0),new V(.0477f,.0009f,.0247f),incenseGoldMat);
+                Box(wrap,new V(side*.021f,0,-.0122f),new V(.0008f,.146f,.0005f),incenseGoldMat);
+            }
+            Box(wrap,new V(.011f,0,.0124f),new V(.006f,.167f,.001f),incenseWrapMat);
+            void Foil(float x,float y,float length,float angle)
+            {
+                var strip=Box(wrap,new V(x,y,-.0126f),new V(.0016f,length,.0007f),incenseGoldMat);
+                strip.localRotation=Quaternion.Euler(0,0,angle);
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                Foil(side*.003f,.011f,.015f,side*24);
+                Foil(side*.003f,-.002f,.015f,-side*24);
+                Foil(side*.011f,.0008f,.014f,side*48);
+                Foil(side*.014f,-.004f,.015f,side*16);
+                Foil(side*.006f,-.01f,.013f,-side*79);
+                Foil(side*.008f,-.016f,.014f,side*86);
+            }
+            // Stagger the unlit sandalwood tips and the dyed bamboo ends.
+            for(int x=-3;x<=3;x++)
+            for(int z=-1;z<=1;z++)
+            {
+                float offset=((x*7+z*3)%5)*.0011f;
+                var stick=Node(wrap,"Unlit incense",new V(x*.0062f,0,z*.0062f));
+                Shaft(stick,.082f,.122f+offset,.0041f,incenseBodyMat);
+                Shaft(stick,-.117f+offset,-.082f,.0032f,incenseStemMat);
             }
             foreach(var r in incensePackModel.GetComponentsInChildren<Renderer>(true))
                 r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -397,17 +412,25 @@ namespace ThatNight.ChapterTwo
 
             // 2. Three Lit Khmer Incense Sticks (ធូប ៣ សរសៃ) held during prayer & planted into the Spirit House ash bowl
             threeIncenseModel=Node(transform,"ThreeLitIncenseSticks",V.zero);
-            incenseSmokePuffs=new Transform[6];
+            // Cylinders are two units high.
+            void Shaft(Transform parent,float bottom,float top,float diameter,Material mat)
+            {
+                var shaft=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                shaft.GetComponent<Collider>().enabled=false;
+                shaft.transform.SetParent(parent,false);
+                shaft.transform.localPosition=V.up*((top+bottom)*.5f);
+                shaft.transform.localScale=new V(diameter,(top-bottom)*.5f,diameter);
+                shaft.GetComponent<Renderer>().sharedMaterial=mat;
+            }
+            incenseSmokePuffs=new Transform[12];
             for(int s=-1;s<=1;s++)
             {
-                var st=Node(threeIncenseModel,"Stick_"+(s+1),new V(s*.009f,0f,Mathf.Abs(s)*.002f));
-                st.localEulerAngles=new V(0f,0f,-s*3.5f);
-                // Red-dyed bamboo lower stem (y = 0 to 0.095)
-                Box(st,new V(0f,.047f,0f),new V(.0040f,.095f,.0040f),incenseStemMat);
-                // Tan sandalwood incense shaft (y = 0.095 to 0.225)
-                Box(st,new V(0f,.160f,0f),new V(.0052f,.132f,.0052f),incenseBodyMat);
-                // Glowing lit orange-red ember tip
-                Box(st,new V(0f,.230f,0f),new V(.0076f,.011f,.0076f),incenseEmberMat);
+                var st=Node(threeIncenseModel,"Stick_"+(s+1),new V(s*.0042f,0f,Mathf.Abs(s)*.002f));
+                st.localEulerAngles=new V(0f,0f,-s*3.7f);
+                float tip=.229f+s*.002f;
+                Shaft(st,0,.095f,.0032f,incenseStemMat);
+                Shaft(st,.095f,tip,.0041f,incenseBodyMat);
+                Shaft(st,tip,tip+.0045f,.0044f,incenseEmberMat);
             }
             foreach(var r in threeIncenseModel.GetComponentsInChildren<Renderer>(true))
                 r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -449,7 +472,7 @@ namespace ThatNight.ChapterTwo
                 parts.Add(new CombineInstance
                 {
                     mesh=filter.sharedMesh,
-                    transform=Matrix4x4.TRS(tr.localPosition,tr.localRotation,tr.localScale)
+                    transform=root.worldToLocalMatrix*tr.localToWorldMatrix
                 });
                 renderer.enabled=false;
                 if(tr!=torchLens)Destroy(tr.gameObject);
@@ -485,8 +508,8 @@ namespace ThatNight.ChapterTwo
             var thumbRest=isLeft?lThumbRests:rThumbRests;
             Vector4 curls=pose switch
             {
-                FingerPose.TypingHover=>new Vector4(13,11,12,8),
-                FingerPose.TypingTap=>new Vector4(11+tapPulse*18,11+Mathf.Max(-tapPulse,0)*34,12,9),
+                FingerPose.TypingHover=>new Vector4(-9,-10,-12,-16),
+                FingerPose.TypingTap=>new Vector4(-9+Mathf.Max(tapPulse,0)*16,-10+Mathf.Max(-tapPulse,0)*15,-12,-16),
                 FingerPose.Wheel=>new Vector4(46,52,50,44),
                 FingerPose.TorchFist=>new Vector4(47,52,51,43),
                 FingerPose.PistolGrip=>new Vector4(-5,51,51,44),
@@ -512,11 +535,30 @@ namespace ThatNight.ChapterTwo
                 if(pose==FingerPose.PistolGrip&&f==0)curl=j==0?-10f:j==1?-6f:2f;
                 if(pose==FingerPose.PistolGrip&&f>0)curl+=f==3?9:5;
                 if(pose==FingerPose.Hook&&j==1)curl+=23;
-                float spread=j==0&&pose==FingerPose.OpenPalm?(1.5f-f)*(isLeft?-3:3):0;
+                float spread=j==0&&(pose==FingerPose.OpenPalm||pose==FingerPose.TypingTap||pose==FingerPose.TypingHover)?(1.5f-f)*(isLeft?-3:3):0;
                 // The imported grip fingers have up to 23 degrees of roll in the bind pose.
                 // Flatten the curl plane so the middle finger settles below the guard.
                 float roll=pose==FingerPose.PistolGrip&&j==0&&f>0?(f==3?-21:-15):0;
                 Quaternion target=rests[f,j]*Quaternion.AngleAxis(roll,V.right)*Quaternion.Euler(0,spread,-curl);
+                if(pose==FingerPose.Sampeah)
+                {
+                    // The bind pose curls progressively toward the little finger. Align each
+                    // phalanx in palm space so opposing fingertips meet without crossing.
+                    var hand=isLeft?lHand:rHand;
+                    float inward=f==3?-.075f:f==2?.012f:.07f;
+                    V axis=hand.TransformDirection(new V(-1,inward,0));
+                    V local=bone.parent.InverseTransformDirection(axis);
+                    target=Quaternion.FromToRotation(rests[f,j]*V.left,local)*rests[f,j];
+                }
+                else if(pose==FingerPose.IncenseGrip)
+                {
+                    // Fingers lie across the back of the packet and hook around its far edge.
+                    // The little finger starts nearer the sleeve than the index finger.
+                    V direction=j==0?new V(-1,0,Mathf.Lerp(-.25f,.42f,f/3f)):
+                        j==1?new V(-1,.04f,-.15f):new V(-.57f,.08f,-1);
+                    V local=bone.parent.InverseTransformDirection(incensePackModel.TransformDirection(direction));
+                    target=Quaternion.FromToRotation(rests[f,j]*V.left,local)*rests[f,j];
+                }
                 bone.localRotation=Quaternion.Slerp(bone.localRotation,target,blend);
             }
             for(int j=0;j<3;j++)
@@ -524,7 +566,20 @@ namespace ThatNight.ChapterTwo
                 if(!thumb[j])continue;
                 float bend=thumbCurl*(j==0?1f:j==1?.8f:.54f);
                 Quaternion target=thumbRest[j]*Quaternion.Euler(0,0,-bend);
-                if(pose==FingerPose.PistolGrip||pose==FingerPose.TorchFist)
+                if(pose==FingerPose.Sampeah)
+                {
+                    var hand=isLeft?lHand:rHand;
+                    V axis=hand.TransformDirection(new V(-1,.02f,(isLeft?-1:1)*(j==0?.39f:.045f)));
+                    V local=thumb[j].parent.InverseTransformDirection(axis);
+                    target=Quaternion.FromToRotation(thumbRest[j]*V.left,local)*thumbRest[j];
+                }
+                else if(pose==FingerPose.IncenseGrip)
+                {
+                    V axis=incensePackModel.TransformDirection(-1,-.22f,j==0?.1f:0);
+                    V local=thumb[j].parent.InverseTransformDirection(axis);
+                    target=Quaternion.FromToRotation(thumbRest[j]*V.left,local)*thumbRest[j];
+                }
+                else if(pose==FingerPose.PistolGrip||pose==FingerPose.TorchFist)
                 {
                     // Route the thumb around the backstrap or over the tail switch.
                     // These directions are local to the prop or the mirrored hand.
@@ -658,6 +713,8 @@ namespace ThatNight.ChapterTwo
         void LateUpdate()
         {
             if(!fpsRig)return;
+            if(threeIncenseModel && threeIncenseModel.gameObject.activeSelf)TickIncenseSmoke();
+            if(panel==Panel.Save)return;
             leftArmActive=rightArmActive=false;
             leftShoulderCam=new V(-.20f,-.23f,-.045f);
             rightShoulderCam=new V(.20f,-.23f,-.045f);
@@ -704,15 +761,17 @@ namespace ThatNight.ChapterTwo
             motion=motion*(1-u*.95f)+new V(.0016f*Mathf.Cos(breath),.0026f*Mathf.Sin(breath-.46f),0)*(1-u*.8f);
             bool gun=false,light=false;
             float leftShare=0;
-            if(hasGear) CarryEquipment(motion,run,u,out gun,out light,out leftShare);
+            if(hasGear||((picking||prayingAtShrine)&&switchT<1)) CarryEquipment(motion,run,u,out gun,out light,out leftShare);
             Gesture();
+            if(callPhone) PhoneHand();
+            if(picking&&torchRaise>0){light=true;leftShare=1;}
             UpdateRealRiggedArms();
             if(necklaceHeld&&rightArmActive)FollowClasp();
-            if(grabber)PoseRearGrab();
+            if(grabber)PoseApparition();
             if(gunModel.gameObject.activeSelf!=gun)Show(gunModel,gun);
             if(torchModel.gameObject.activeSelf!=light)Show(torchModel,light);
             if(light)PlaceTorch(leftShare);
-            else if(player.FlashlightOn)player.AlignBeam(new V(-.02f,-.14f,.24f),V.zero,hasGear?0:cinematicBeam);
+            else if(player.FlashlightOn)player.AlignBeam(V.zero,V.forward,0);
 
             if(fpsSkinMat&&fpsRig.activeSelf)
             {

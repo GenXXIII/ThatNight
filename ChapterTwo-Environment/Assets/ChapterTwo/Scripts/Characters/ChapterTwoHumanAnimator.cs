@@ -929,6 +929,22 @@ namespace ThatNight.ChapterTwo
 
         internal void PoseGrip(float curl)=>BlendHandFingers(false,curl,1);
 
+        internal void PosePacketGrip(Quaternion packet,float release,float retract)
+        {
+            BlendHandFingers(false,Mathf.Lerp(37,3,release)+11*retract,1);
+            // Keep the thumb on the back of the paper, clear of the exposed incense.
+            if(rThumbs==null||release>=1)return;
+            for(int j=0;j<rThumbs.Length;j++)
+            {
+                var thumb=rThumbs[j];
+                if(!thumb)continue;
+                Vector3 axis=packet*new Vector3(1,-.17f,j==0?-.09f:0);
+                Vector3 local=thumb.parent.InverseTransformDirection(axis);
+                Quaternion grip=Quaternion.FromToRotation(rThumbRests[j]*Vector3.left,local)*rThumbRests[j];
+                thumb.localRotation=Quaternion.Slerp(grip,thumb.localRotation,release);
+            }
+        }
+
         void BlendHandFingers(bool isLeft, float curlDeg, float damp)
         {
             var fingers = isLeft ? lFingers : rFingers;

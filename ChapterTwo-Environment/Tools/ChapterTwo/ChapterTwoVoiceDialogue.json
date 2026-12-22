@@ -92,32 +92,32 @@
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_alarmed",
-    "text": "សុំទោស… មិញនេះនិយាយថាភូមិស្វាយជ្រំមែនទេ?",
-    "english": "Excuse me. Did you say Svay Chrum?"
+    "text": "សុំសួរមួយ… មិញនេះអ្នកទាំងពីរនិយាយថាភូមិស្វាយជ្រំមែនទេ?",
+    "english": "Wait a moment… did you two just say Svay Chrum?"
   },
   {
     "id": "MC_Off12",
     "scene": "The Missing Cousin",
     "speaker": "Coworker2",
     "role_voice": "coworker2_concerned",
-    "text": "ចាស មានអីមែនទេ?",
-    "english": "Yeah. Why?"
+    "text": "ចាស លោកអនុប្រធាន មានការអ្វីមែនទេ?",
+    "english": "Yes, sir. Is something wrong?"
   },
   {
     "id": "MC_Off13",
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_urgent",
-    "text": "កូនក្រមុំឈ្មោះអី?",
-    "english": "What was the bride's name?"
+    "text": "កូនក្រមុំដែលបាត់ខ្លួននោះឈ្មោះអី?",
+    "english": "What is the missing bride's name?"
   },
   {
     "id": "MC_Off14",
     "scene": "The Missing Cousin",
     "speaker": "Coworker2",
     "role_voice": "coworker2_concerned",
-    "text": "ដូចជាឈ្មោះ បុប្ផា។",
-    "english": "I think her name is Bopha."
+    "text": "ចាស លោកអនុប្រធាន ដូចជាឈ្មោះ បុប្ផា។",
+    "english": "I believe her name is Bopha, sir."
   },
   {
     "id": "MC_Off15",
@@ -132,24 +132,24 @@
     "scene": "The Missing Cousin",
     "speaker": "Coworker2",
     "role_voice": "coworker2_concerned",
-    "text": "ចាស ខ្ញុំឮគេថាអ៊ីចឹងមែន។",
-    "english": "Yes, that's what I heard."
+    "text": "ចាស លោកអនុប្រធាន ខ្ញុំឮខាងក្រុមស៊ើបអង្កេតថាអ៊ីចឹងមែន។",
+    "english": "Yes, sir. That's what the investigation team said."
   },
   {
     "id": "MC_Off17",
     "scene": "The Missing Cousin",
     "speaker": "Coworker1",
     "role_voice": "coworker1_serious",
-    "text": "ចាំសិន ម៉េចបានឯងស្គាល់គាត់?",
-    "english": "Wait, how do you know her?"
+    "text": "សុំទោសលោកអនុប្រធាន… តើលោកស្គាល់គាត់មែនទេ?",
+    "english": "Excuse me, sir… do you know her?"
   },
   {
     "id": "MC_Off18",
     "scene": "The Missing Cousin",
     "speaker": "Protagonist",
     "role_voice": "protag_urgent",
-    "text": "សុំទោស ខ្ញុំត្រូវទៅសិនហើយ។ សុំទោស។",
-    "english": "Sorry, I have to go. Sorry."
+    "text": "អរគុណអ្នកទាំងពីរហើយ… ខ្ញុំមានការបន្ទាន់ ត្រូវទៅសិនហើយ។",
+    "english": "Thank you both… I have an urgent matter to take care of."
   },
   {
     "id": "MC_Call01",

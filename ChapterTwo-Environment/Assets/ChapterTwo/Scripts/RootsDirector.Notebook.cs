@@ -14,15 +14,15 @@ namespace ThatNight.ChapterTwo
         {
             public int version;
             public string date,task;
-            public bool aunt,incensePack,letter,box,diary,torch,gun,gateVisited,treePot;
+            public bool aunt,incensePack,letter,box,diary,torch,gun,gateVisited,shrineOffered;
             public float front,room,energy,life;
         }
         Record pendingLoad;
         readonly Record[] slots=new Record[5];
-        int selected,confirm=-1;
+        int selected,confirm=-1,panelOpenedFrame;
         string notice;
         float health=1,prevHealth=1,healthHurtCooldown,healthFullHold,healthBarAlpha;
-        bool visitedGate,hasIncensePack,savedInSession;
+        bool visitedGate,hasIncensePack,shrineOffered;
 
         void TickVitals(float dt)
         {
@@ -63,12 +63,13 @@ namespace ThatNight.ChapterTwo
         Record Snapshot()=>new Record {
             version=1,date=DateTime.Now.ToString("dd MMM yyyy   HH:mm"),task=Objective().task,
             aunt=metAunt,incensePack=hasIncensePack,letter=foundLetter,box=openedCase,diary=readDiary,front=entrance,room=bedroom,
-            torch=player.FlashlightOn,gun=player.Sidearm,energy=player.Stamina,life=health,gateVisited=visitedGate,treePot=investigatedTree
+            torch=player.FlashlightOn,gun=player.Sidearm,energy=player.Stamina,life=health,gateVisited=visitedGate,shrineOffered=this.shrineOffered
         };
 
         void RestoreRecord(Record r)
         {
-            metAunt=true;hasIncensePack=true;studied.Clear();foundLetter=r.letter;openedCase=r.box;readDiary=r.diary;visitedGate=r.gateVisited;investigatedTree=r.treePot;
+            metAunt=true;hasIncensePack=true;studied.Clear();foundLetter=r.letter;openedCase=r.box;readDiary=r.diary;visitedGate=r.gateVisited;
+            SetShrineOffering(r.shrineOffered);
             entrance=bedroom=0;
             Push(Focus.Entrance,.63f*r.front);Push(Focus.Bedroom,.58f*r.room);
             lidAngle=r.box?1:0;lid.localEulerAngles=V.right*(108*lidAngle);
@@ -103,16 +104,11 @@ namespace ThatNight.ChapterTwo
         }
         void OpenPanel(Panel next)
         {
-            bool triggerShrinePrayer=panel==Panel.Save && next==Panel.None && savedInSession && !review && !visiting;
+            if(next==Panel.Save&&(shrineOffered||prayingAtShrine))return;
             panel=next;confirm=-1;notice=null;
-            if(next==Panel.Save || next==Panel.None) savedInSession=false;
+            panelOpenedFrame=Time.frameCount;
             player.SetReading(next!=Panel.None);
-            if(triggerShrinePrayer)
-            {
-                StartCoroutine(PrayAtSpiritHouse());
-                return;
-            }
-            if(next!=Panel.Save&&next!=Panel.Load)return;
+            if(review||next!=Panel.Save&&next!=Panel.Load)return;
             for(int i=0;i<slots.Length;i++)
             {
                 try{slots[i]=ReadSlot(SlotPath(i));}
@@ -121,6 +117,7 @@ namespace ThatNight.ChapterTwo
         }
         void UseSlot(int i)
         {
+            if(panel!=Panel.Save&&panel!=Panel.Load)return;
             selected=i;
             if(panel==Panel.Load)
             {
@@ -130,17 +127,24 @@ namespace ThatNight.ChapterTwo
                 else RestoreRecord(slots[i]);
                 return;
             }
-            if(File.Exists(SlotPath(i))&&confirm!=i)
+            SaveAtShrine(i,SlotPath(i));
+        }
+        void SaveAtShrine(int i,string path)
+        {
+            if(panel!=Panel.Save||prayingAtShrine||shrineOffered)return;
+            if(File.Exists(path)&&confirm!=i)
             {
                 confirm=i;notice="Select slot "+(i+1)+" again to replace it.";return;
             }
-            try
-            {
-                var data=Snapshot();
-                WriteSlot(SlotPath(i),data);
-                slots[i]=data;savedInSession=true;notice="Saved in slot "+(i+1)+"   —   Close to offer 3 incense sticks";confirm=-1;
-            }
-            catch(Exception){notice="Could not write this save. Check available disk space.";}
+            var data=Snapshot();
+            // Loading this slot resumes after the offering, even if the player quit mid-bow.
+            data.shrineOffered=true;
+            try{WriteSlot(path,data);}
+            catch(Exception){notice="Could not write this save. Check available disk space.";return;}
+            slots[i]=data;
+            focus=Focus.None;
+            OpenPanel(Panel.None);
+            StartCoroutine(PrayAtSpiritHouse());
         }
         void TickMenu()
         {
@@ -157,8 +161,8 @@ namespace ThatNight.ChapterTwo
             if(panel==Panel.Map)return;
             if(Input.GetKeyDown(KeyCode.UpArrow))selected=(selected+4)%5;
             if(Input.GetKeyDown(KeyCode.DownArrow))selected=(selected+1)%5;
-            if(Input.GetKeyDown(KeyCode.Return))UseSlot(selected);
-            for(int i=0;i<5;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))UseSlot(i);
+            if(Input.GetKeyDown(KeyCode.Return)){UseSlot(selected);return;}
+            for(int i=0;i<5;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))){UseSlot(i);return;}
         }
 
         static void Fill(Rect rect,Color c)
@@ -321,6 +325,8 @@ namespace ThatNight.ChapterTwo
 
         void DrawPanel()
         {
+            // Do not route the click that opened the journal to a slot under the cursor.
+            if(Time.frameCount==panelOpenedFrame&&Event.current.isMouse)return;
             var old=GUI.matrix;
             float scale=Mathf.Min(Screen.width/940f,Screen.height/640f);
             Fill(new Rect(0,0,Screen.width,Screen.height),new Color(0,0,0,.68f));
@@ -362,7 +368,7 @@ namespace ThatNight.ChapterTwo
                     Note(slot?.date??"—   No record saved",112,y+34,12,new Color(.68f,.66f,.58f),500);
                     if(GUI.Button(row,GUIContent.none,GUIStyle.none))UseSlot(i);
                 }
-                Note(notice??"Click a slot or press 1 – 5 to confirm",32,520,15,amber,680);
+                Note(notice??(panel==Panel.Save?"Click a slot or press 1-5 to save. This shrine can be used once.":"Click a slot or press 1 – 5 to confirm"),32,520,15,amber,680);
             }
             GUI.matrix=old;
         }
@@ -494,7 +500,7 @@ namespace ThatNight.ChapterTwo
                 DrawRoadRibbon(new[]{Map(SiteLayout.HousePosition),Map(WoodLine)},3.2f,roadCasing,forestTrail,true);
 
                 DrawLandmark(Trailhead,"Parked Car",new Color(.88f,.90f,.92f),3,14f,-8f);
-                if(ledger) DrawLandmark(ledger.position,"Spirit House (Save)",amber,1,14f,-10f);
+                if(ledger) DrawLandmark(ledger.position,shrineOffered?"Spirit House":"Spirit House (Save)",amber,1,14f,-10f);
                 V tentPos=envelope?envelope.position:SiteLayout.HousePosition+new V(2f,0f,-22f);
                 DrawLandmark(tentPos,"Wedding Tent",new Color(.92f,.86f,.74f),2,14f,-8f);
                 DrawLandmark(SiteLayout.HousePosition,"Wedding House",new Color(.94f,.94f,.90f),2,14f,-14f);
@@ -568,7 +574,7 @@ namespace ThatNight.ChapterTwo
                 (visitedGate || foundLetter,"1. Go up the road to the wedding place"),
                 (readDiary,"2. Investigate the wedding place"),
                 (sawTree,"3. Find the giant tree in the forest"),
-                (investigatedTree || sawJewel,"4. Investigate around the giant tree"),
+                (sawJewel,"4. Investigate around the giant tree"),
                 (discovered,"5. Pick up Bopha's necklace")
             };
             for(int i=0;i<clues.Length;i++)

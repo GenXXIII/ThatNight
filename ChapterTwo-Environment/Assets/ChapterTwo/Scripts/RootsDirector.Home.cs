@@ -419,6 +419,8 @@ namespace ThatNight.ChapterTwo
 
             var aunt=cast.AuntMother;
             Show(aunt.transform,true);
+            receivingIncense=!skipped;
+            incenseReceiveT=-1;
             V auntStart=AuntSpot+new V(0.55f,0f,1.85f);
             V auntMeetSpot=AuntSpot+new V(0.25f,0f,-0.25f);
             Place(aunt,auntStart,184f,Mode.StandingConverse,Mood.Worried);
@@ -451,15 +453,15 @@ namespace ThatNight.ChapterTwo
             V carStartPos=VillageCentre+new V(-26.5f,.055f,-4.85f);
             V carStopPos=VillageCentre+new V(-1.85f,.055f,-4.55f);
 
-            // 1. Cinematic FRONT-EDGE OF CAR camera shot as the sedan drives in from the side of Aunt's house
-            //    along the red dirt road and brakes neatly outside her open bamboo gate! (Fixed camera: no glance!)
+            // Stay behind the wheel as the car slows at the gate.
             if(!skipped && !skip)
             {
-                allowGlance=false;
+                allowGlance=true;
+                wheelInView=sedan.Find("Steering"); wheelRelease=0;
                 sound.PlayCarDirtStop(.62f);
                 aunt.mode=Mode.WalkNatural;
                 aunt.PrimeWalk(0.65f);
-                yield return Shot("26I_ArrivalCarFrontEdge",4.8f,t=>{
+                yield return Shot("26I_ArrivalDriver",4.8f,t=>{
                     fade=1f-Ease(t*3.2f);
                     // Smooth deceleration curve as the car pulls up alongside Aunt's house from the left side
                     float drive=1f-Mathf.Pow(1f-Mathf.Clamp01(t/0.86f),2.4f);
@@ -481,17 +483,14 @@ namespace ThatNight.ChapterTwo
                         aunt.transform.rotation=Quaternion.Slerp(aunt.transform.rotation,Quaternion.LookRotation(faceCar),Time.deltaTime*5f);
                     aunt.lookWorldPos=cPos+V.up*1.1f;
 
-                    // Camera positioned at the BEHIND-RIGHT EDGE of the car (just behind the rear-right corner & taillights),
-                    // looking past the sleek right side of the sedan across the road toward Aunt's Cambodian stilt house & gate!
-                    float pull=Ease(t);
-                    V camLocal=new V(Mathf.Lerp(2.05f,2.48f,pull),Mathf.Lerp(1.34f,1.56f,pull),Mathf.Lerp(-4.35f,-3.75f,pull));
-                    V camEye=sedan.TransformPoint(camLocal);
-                    V lookAhead=sedan.TransformPoint(new V(-0.45f,1.02f,6.5f));
-                    V lookHouseAndAunt=V.Lerp(VillageCentre+new V(1.1f,2.45f,9.2f),aPos+V.up*1.25f,0.55f);
-                    Look(camEye,V.Lerp(lookAhead,lookHouseAndAunt,0.35f+0.48f*pull),27f,0f,.0018f*(1f-pull));
-                },null,0.55f);
-
-                // Snap car parked parallel along the roadside outside the gate; switch to player first-person POV!
+                    V eye=sedan.TransformPoint(-.374f,1.234f,-.258f);
+                    V ahead=sedan.forward*8-V.up*1.03f;
+                    V target=aPos+V.up*1.37f-eye;
+                    Look(eye,eye+V.Slerp(ahead,target,.72f*Ramp(t,.42f,.91f)),20,0,.0016f*(1-drive));
+                    wheelRelease=Ramp(t,.81f,1);
+                    fade=Mathf.Max(fade,Ramp(t,.9f,1));
+                },null,.55f);
+                wheelInView=null;
                 sedan.SetPositionAndRotation(carStopPos,Quaternion.Euler(0f,84f,0f));
                 aunt.transform.position=auntMeetSpot;
                 aunt.mode=Mode.StandingConverse;
@@ -502,6 +501,7 @@ namespace ThatNight.ChapterTwo
                 V walkMeet=auntMeetSpot+new V(-0.28f,1.62f,-2.05f);
                 float walkLength=V.Distance(walkFrom,walkMeet),lastWalk=0;
                 yield return Shot("26J_ApproachAunt",3.0f,t=>{
+                    fade=1-Ramp(t,0,.19f);
                     float u=Ease(t);
                     float bobY=-Mathf.Cos(u*walkLength*Mathf.PI*2/.72f)*.016f*(1f-Ease((t-0.82f)/0.18f));
                     float swayX=Mathf.Sin(u*walkLength*Mathf.PI/.72f)*.012f*(1f-Ease((t-0.82f)/0.18f));
@@ -571,62 +571,52 @@ namespace ThatNight.ChapterTwo
                     Look(eye,Head(aunt)-V.up*.14f,35+3*Ease(t));
                 },"MC_Porch5");
 
-                // Aunt hands Opharn a pack of Khmer incense sticks (ធូប ១ ដុំ) and tells him to light 3 sticks & pray at the spirit house
+                // The conversation starts nearly two metres apart. Step into reach before the exchange.
+                V approach=V.ProjectOnPlane(aunt.transform.position-talkEyeEnd,V.up).normalized;
                 if(!skip)
                 {
-                    V handGoal=V.Lerp(aunt.transform.position+V.up*1.12f,talkEyeEnd+V.down*.32f,0.60f);
-                    var offerTarget=Target("AuntIncenseOffer",handGoal);
-                    aunt.emotion=Mood.Worried;
-                    aunt.rightHandIkTarget=offerTarget;
-                    receivingIncense=true;
-                    incenseTakenByOpharn=false;
-                    incenseReceiveT=0f;
-                    if(incensePackModel) Show(incensePackModel,true);
+                    bool glanceBefore=allowGlance;
+                    allowGlance=false;
+                    incenseCarryPosition=incensePackModel.position;
+                    incenseCarryRotation=incensePackModel.rotation;
+                    incenseReceiveT=0;
+                    try
+                    {
+                        yield return Shot("MC_Porch6_Incense",6.8f,t=>{
+                            float previous=incenseReceiveT;
+                            incenseReceiveT=t;
+                            float step=Ramp(t,.055f,.305f);
+                            float retreat=Ramp(t,.63f,.86f);
+                            float nod=Ramp(t,.79f,.84f)*(1-Ramp(t,.84f,.91f));
+                            float travel=.93f*step-.42f*retreat;
+                            float dip=.038f*step-.038f*retreat+.017f*nod;
+                            V eye=talkEyeEnd+approach*travel-V.up*(dip+.017f*Mathf.Sin(step*Mathf.PI*2));
+                            V right=V.Cross(V.up,approach);
+                            eye+=right*(.018f*Mathf.Sin(step*Mathf.PI)-.012f*Mathf.Sin(retreat*Mathf.PI));
+                            if(t>previous)StepAudio(.93f*(step-Ramp(previous,.055f,.305f))
+                                +.42f*(retreat-Ramp(previous,.63f,.86f)));
+                            if(!skip&&previous<.436f&&t>=.436f)Fx("BedsheetRustle",.19f);
 
-                    yield return Shot("MC_Porch6_Incense",5.8f,t=>{
-                        float u=Ease(t);
-                        V eye=talkEyeEnd+new V(0f,Mathf.Sin(t*2.0f)*0.004f,0f);
-                        V faceDir=V.ProjectOnPlane(eye-aunt.transform.position,V.up);
-                        if(faceDir.sqrMagnitude>.001f)
-                            aunt.transform.rotation=Quaternion.Slerp(aunt.transform.rotation,Quaternion.LookRotation(faceDir),Time.deltaTime*5f);
-
-                        // Aunt holds the Khmer incense pack out cleanly toward Opharn, then lowers her arm after he takes it
-                        float offerOut=Ramp(t,.06f,.28f)*(1f-Ramp(t,.56f,.82f));
-                        V restOffer=aunt.transform.position+V.up*1.02f+aunt.transform.forward*.24f+aunt.transform.right*.12f;
-                        V extOffer=V.Lerp(aunt.transform.position+V.up*1.15f,eye+V.down*.32f,0.62f);
-                        offerTarget.position=V.Lerp(restOffer,extOffer,offerOut);
-                        aunt.rightHandIkTarget=offerOut>.02f?offerTarget:null;
-
-                        V auntPalm=aunt.RightHandBone?aunt.RightHandBone.position:offerTarget.position;
-                        incenseHandoffWorld=auntPalm+V.up*.02f;
-                        incenseReceiveT=t;
-
-                        if(!incenseTakenByOpharn && t>=.50f)
-                        {
-                            incenseTakenByOpharn=true;
-                            Fx("BedsheetRustle",.22f);
-                        }
-                        if(incensePackModel && !incenseTakenByOpharn)
-                        {
-                            V packUp=(V.up+(eye-auntPalm).normalized*.28f).normalized;
-                            incensePackModel.SetPositionAndRotation(auntPalm+V.up*.015f,
-                                Quaternion.LookRotation(V.ProjectOnPlane(eye-auntPalm,V.up).normalized,packUp));
-                        }
-
-                        // Subtle gaze dip toward the incense pack during handoff, then back up to Aunt's eyes
-                        float glancePack=Ramp(t,.18f,.44f)*(1f-Ramp(t,.70f,.94f));
-                        V lookTarget=V.Lerp(Head(aunt)-V.up*.14f,incenseHandoffWorld,glancePack*.72f);
-                        aunt.lookWorldPos=V.Lerp(eye,incenseHandoffWorld,glancePack*.65f);
-                        Look(eye,lookTarget,Mathf.Lerp(35f,31f,u));
-                    },"MC_Porch6_Incense",0.52f);
-
-                    aunt.rightHandIkTarget=null;
-                    receivingIncense=false;
-                    incenseTakenByOpharn=false;
-                    if(incensePackModel) Show(incensePackModel,false);
-                    Destroy(offerTarget.gameObject);
+                            V offered=IncenseOfferPoint(aunt.transform,t);
+                            float inspect=Ramp(t,.5f,.67f);
+                            V attention=V.Lerp(offered,eye+approach*.39f+right*.045f-V.up*.245f,inspect);
+                            float lookDown=Ramp(t,.115f,.37f)*(1-Ramp(t,.68f,.855f));
+                            V face=Head(aunt)-V.up*(.14f+.04f*nod);
+                            V look=V.Slerp((face-eye).normalized,(attention-eye).normalized,lookDown*Mathf.Lerp(.68f,1.02f,inspect));
+                            aunt.lookWorldPos=V.Lerp(eye,offered,Ramp(t,.015f,.16f)*(1-Ramp(t,.44f,.62f))*.78f);
+                            Look(eye,eye+look,38f-15.5f*step+10.5f*retreat);
+                        },"MC_Porch6_Incense",.435f);
+                    }
+                    finally
+                    {
+                        allowGlance=glanceBefore;
+                    }
+                    talkEyeEnd+=approach*.51f;
                 }
 
+                // Also clean up if the player skipped during the earlier conversation.
+                receivingIncense=false;
+                Show(incensePackModel,false);
                 yield return Shot("26K_Depart",1.25f,t=>{
                     fade=Ease(t);
                     Look(talkEyeEnd,Head(aunt)-V.up*.145f,33);
@@ -641,63 +631,155 @@ namespace ThatNight.ChapterTwo
             skip=pendingLoad!=null;
         }
 
+        Transform callPhone;
+        float phoneLift,phoneEar,dialTap;
+
+        void PhoneHand()
+        {
+            var camera=view.transform;
+            float ear=Ease(phoneEar);
+            V check=V.Lerp(new V(.18f,-.52f,.18f),new V(.044f,-.026f,.372f),Ease(phoneLift));
+            V local=V.Lerp(check,new V(.154f,-.03f,-.076f),ear);
+            local.x+=.124f*Mathf.Sin(Mathf.PI*ear);
+            local.y+=.006f*Mathf.Sin(Time.time*2)-dialTap*.004f;
+            var rotation=camera.rotation*Quaternion.Euler(7,-172f+83*ear,-6-8*ear);
+            V center=camera.TransformPoint(local);
+            callPhone.SetPositionAndRotation(center,rotation);
+            V up=callPhone.up, screenNormal=callPhone.forward;
+            V outwards=-callPhone.right;
+            rightArmActive=true;
+            rightHandRotW=BipHandRotation(up*.92f-outwards*.38f-screenNormal*.09f,outwards*.86f-screenNormal*.50f);
+            rightHandTargetW=center-up*.106f+outwards*.060f-screenNormal*.042f;
+            rightElbowHintW=camera.TransformPoint(.32f,-.39f,.13f);
+            rightFingerPose=FingerPose.Hook;
+            if(dialTap<=0)return;
+            leftArmActive=true;
+            V reach=(outwards*.74f+up*.45f-screenNormal*.47f).normalized;
+            leftHandRotW=BipHandRotation(reach,up*.59f+screenNormal*.81f);
+            V key=center+up*.010f-outwards*.019f+screenNormal*.026f;
+            leftHandTargetW=V.Lerp(camera.TransformPoint(-.22f,-.43f,.15f),key-reach*.17f,Mathf.Sqrt(dialTap));
+            leftElbowHintW=camera.TransformPoint(-.29f,-.39f,.14f);
+            leftFingerPose=FingerPose.PistolGrip;
+        }
+
         IEnumerator CallHome()
         {
-            // Player is NOT physically present at Aunt's house during phone call: lock camera completely (no glance!)
-            allowGlance=false;fade=1f;skip=false;
-            Show(office,false);
-            cast.HideAllOfficeCast();
-            Show(village,true);
-            ApplyZonePerformance(PerfZone.AuntHouse);
-            SetDay(.18f);RenderSettings.fogDensity=.012f;
-            cam.SetGrade(.10f,-.05f,1.04f);
-            var aunt=cast.AuntMother;
-            Show(aunt.transform,true);
-            Place(aunt,AuntSpot+new V(.5f,0f,2.2f),178,Mode.HoldPhoneCall,Mood.Worried);
-            aunt.phoneRaise=0;
-            aunt.phoneDialing=false;
-            var receiver=Instantiate(cast.HeldPhone,aunt.RightHandBone,false);
-            receiver.transform.localScale=V.one*1.1f;
-            receiver.SetActive(true);
-            aunt.handset=receiver.transform;
-            aunt.SnapPoseImmediate();
-            sound.PlayPhoneDial(.36f);
-            V phoneSpot=AuntSpot+new V(.5f,0f,2.2f);
-            V eye=phoneSpot+new V(-.76f,1.59f,-.98f);
-            V centre=Head(aunt)-V.up*.155f;
-            // Locked camera positions. Cut to the listening side at the change in her story.
-            bool close=false;
-            void Phone(float t)
-            {
-                V angle=close?new V(-.68f,.035f,.27f):V.zero;
-                V focus=centre+(close?V.up*.052f:V.zero);
-                Look(eye+angle*.36f,focus,close?48:37);
-            }
-            yield return Shot("15_Ring",2.35f,t=>{
-                fade=1f-Ease(t*3.2f);
-                aunt.phoneRaise=Ease((t-.21f)*1.75f);Phone(t);
+            allowGlance=true; fade=0;
+            var phone=Instantiate(cast.HeldPhone,view.transform,false);
+            callPhone=phone.transform;
+            callPhone.localScale=V.one*1.12f;
+            phone.SetActive(true);
+            var label=new GameObject("Call status").AddComponent<TextMesh>();
+            label.transform.SetParent(callPhone,false);
+            label.transform.localPosition=new V(0,.022f,.012f);
+            label.transform.localRotation=Quaternion.Euler(0,180,0);
+            label.fontSize=56;
+            label.characterSize=.00088f;
+            label.lineSpacing=.84f;
+            label.anchor=TextAnchor.MiddleCenter;
+            label.alignment=TextAlignment.Center;
+            label.color=new Color(.026f,.084f,.05f);
+            label.text="Aunt";
+            V start=new(4.25f,1.62f,.25f);
+            V forward=new V(-1f,-.16f,-.72f);
+            bool dialed=false;
+            yield return Shot("14_Dial",2.65f,t=>{
+                phoneLift=Ramp(t,0,.31f);
+                dialTap=Ramp(t,.27f,.45f)*(1-Ramp(t,.49f,.63f));
+                if(t>=.46f&&!dialed)
+                {
+                    dialed=true;
+                    label.text="Aunt\nCalling";
+                    sound.PlayPhoneDial(.32f);
+                }
+                phoneEar=Ramp(t,.63f,.98f);
+                float down=Ramp(t,.02f,.36f)*(1-Ramp(t,.61f,.99f));
+                Look(start,start+forward-V.up*.61f*down,24);
+                grade.focusDist=Mathf.Lerp(2.9f,.38f,down);
+                grade.focusRange=.46f;
+                grade.bokehStrength=.58f;
             });
-            fade=0f;
-            foreach(string id in new[]{"MC_Call01","MC_Call02","MC_Call03","MC_Call04",
-                "MC_Call05","MC_Call06","MC_Call07","MC_Call08","MC_Call09","MC_Call10","MC_Call11","MC_Call12"})
+            dialTap=0;
+            phoneEar=1;
+            phoneLift=1;
+            V hall=new(.06f,1.62f,-.49f);
+            V turn=new(.06f,1.62f,-3.55f);
+            V officeDoor=new(-1.5f,1.62f,-3.55f);
+            V deskSide=new(-7.49f,1.62f,-3.55f);
+            V desk=new(-7.89f,1.62f,-1.18f);
+            V[] route={start,hall,turn,officeDoor,deskSide,desk};
+            float[] distance=new float[route.Length];
+            for(int i=1;i<route.Length;i++)distance[i]=distance[i-1]+V.Distance(route[i-1],route[i]);
+            float length=distance[^1];
+            V PathAt(float d)
             {
-                bool flinch=id=="MC_Call05"||id=="MC_Call09";
-                if(id=="MC_Call03")close=true;
-                if(id=="MC_Call06")close=false;
-                if(id=="MC_Call09")close=true;
-                if(id=="MC_Call10")close=false;
-                aunt.emotion=flinch?Mood.Shocked:(id=="MC_Call07"||id=="MC_Call11"||id=="MC_Call12")?Mood.Uneasy:Mood.Worried;
-                aunt.lookWorldPos=phoneSpot+new V(flinch?.65f:-.42f,flinch?1.5f:1.22f,-2.4f);
-                yield return Shot(id,2.2f,Phone,id);
+                for(int i=1;i<route.Length;i++)
+                    if(d<=distance[i])return V.Lerp(route[i-1],route[i],Mathf.InverseLerp(distance[i-1],distance[i],d));
+                return desk;
+            }
+            V Walk(float d)=>(PathAt(d-.52f)+PathAt(d)*2+PathAt(d+.52f))*.25f;
+            float foot=.37f;
+            void ReturnToDesk(float u)
+            {
+                float d=length*u;
+                V eye=V.Lerp(start,Walk(d),Ramp(u,0,.06f));
+                eye=V.Lerp(eye,desk,Ramp(u,.92f,1));
+                V heading=(Walk(d+1.13f)-Walk(d-.19f)).normalized;
+                float phase=d*Mathf.PI/.70f;
+                eye+=(V.up*(.014f*Mathf.Sin(2*phase))+V.Cross(V.up,heading)*(.014f*Mathf.Cos(phase)))
+                    *Ramp(u,0,.065f)*(1-Ramp(u,.92f,1));
+                if(d>foot)
+                {
+                    var clip=shoes[(int)(Mathf.Abs(eye.x)<1.5f?Surface.Tile:Surface.Wood),shoeIndex++%4];
+                    if(!review&&clip)steps.PlayOneShot(clip,.32f);
+                    foot+=.7f;
+                }
+                V dir=V.Slerp(forward.normalized,(heading-V.up*.08f).normalized,Ramp(u,0,.12f));
+                dir=V.Slerp(dir,(frame.position-eye).normalized,Ramp(u,.85f,1));
+                Look(eye,eye+dir*2,24);
+            }
+            yield return Shot("15_Ring",1.65f,t=>ReturnToDesk(.14f*t));
+            label.text="Aunt";
+            V last=frame.position;
+            for(int n=1;n<=12 && !skip;n++)
+            {
+                string id=$"MC_Call{n:00}";
+                V focus=n switch
+                {
+                    5=>DeskPoint(.41f,.98f,.7f), 6=>screen.position, 7=>files.position,
+                    8=>DeskPoint(.06f,1.45f,2.8f), 10=>bag.position, 11=>screen.position,
+                    _=>frame.position
+                };
+                yield return Shot(id,2.35f,t=>{
+                    if(n<=3)
+                    {
+                        float u=n==1?Mathf.Lerp(.14f,.34f,t):n==2?Mathf.Lerp(.34f,.79f,t):Mathf.Lerp(.79f,1,t);
+                        ReturnToDesk(u);
+                        return;
+                    }
+                    float lean=Ramp(n+t,4,5)*(1-Ramp(n+t,8,9));
+                    V eye=desk+new V(-.17f,-.19f,.052f)*lean;
+                    V aim=V.Lerp(last,focus,Ramp(t,.08f,.53f));
+                    Look(eye,aim,24+3*lean);
+                    grade.focusRange=.65f;
+                    grade.bokehStrength=.48f;
+                },id);
+                if(n>=4)last=focus;
             }
             if(!skip)sound.PlayPhoneHangup(.34f);
-            yield return Shot("26_HangUp",1.6f,t=>{
-                aunt.phoneRaise=1-Ease(t*1.4f);Phone(t);fade=Ease((t-.45f)*2);
+            label.text="Ended";
+            yield return Shot("26_HangUp",2.08f,t=>{
+                phoneEar=1-Ramp(t,.02f,.44f);
+                phoneLift=1-Ramp(t,.60f,.97f);
+                Look(desk,V.Lerp(last,bag.position,Ramp(t,.62f,1)),24);
+                fade=Ramp(t,.78f,1);
             });
+            callPhone=null;
+            phone.SetActive(false);
+            Destroy(phone);
+            cast.HideAllOfficeCast();
             story.ClearCinematicSubtitle();
             skip=false;
-            aunt.handset=null;Destroy(receiver);
-            Show(aunt.transform,false);Show(village,false);
         }
     }
 }

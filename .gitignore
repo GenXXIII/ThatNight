@@ -1,0 +1,15 @@
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+*.orig
+*.swp
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# External third-party tools kept outside this repo
+/voxcpm2-khmer-tts-/

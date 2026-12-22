@@ -17,14 +17,14 @@ Place takes under `Assets/ChapterTwo/Resources/ChapterTwo/Audio/Voices/HumanOver
 | MC_Off08.wav | Srey Mom | នៅទេ គ្រួសារខាងគេនៅតែដើររកនៅឡើយ។ | No, their families are still searching for them. | Quiet sympathy |
 | MC_Off09.wav | Dara | ដឹងថាកើតឡើងនៅភូមិណាទេ? | Do you know which village it happened in? | Asking softly |
 | MC_Off10.wav | Srey Mom | នៅភូមិស្វាយជ្រំ។ | In Svay Chrum. | Matter-of-fact |
-| MC_Off11.wav | Opharn | សុំទោស… មិញនេះនិយាយថាភូមិស្វាយជ្រំមែនទេ? | Excuse me. Did you say Svay Chrum? | Stop abruptly, tense interrupt |
-| MC_Off12.wav | Srey Mom | ចាស មានអីមែនទេ? | Yeah. Why? | Surprised by his sudden tone |
-| MC_Off13.wav | Opharn | កូនក្រមុំឈ្មោះអី? | What was the bride's name? | Urgent, breath caught |
-| MC_Off14.wav | Srey Mom | ដូចជាឈ្មោះ បុប្ផា។ | I think her name is Bopha. | Trying to recall, careful |
+| MC_Off11.wav | Opharn | សុំសួរមួយ… មិញនេះអ្នកទាំងពីរនិយាយថាភូមិស្វាយជ្រំមែនទេ? | Wait a moment… did you two just say Svay Chrum? | Stop abruptly, composed Co-Manager authority tightened with alarm |
+| MC_Off12.wav | Srey Mom | ចាស លោកអនុប្រធាន មានការអ្វីមែនទេ? | Yes, sir. Is something wrong? | Immediate respectful shift to Co-Manager, polite and attentive |
+| MC_Off13.wav | Opharn | កូនក្រមុំដែលបាត់ខ្លួននោះឈ្មោះអី? | What is the missing bride's name? | Urgent, breath caught |
+| MC_Off14.wav | Srey Mom | ចាស លោកអនុប្រធាន ដូចជាឈ្មោះ បុប្ផា។ | I believe her name is Bopha, sir. | Respectful, careful employee answer |
 | MC_Off15.wav | Opharn | ឈ្មោះ ចាន់ បុប្ផា មែនទេ? | Is her name Chan Bopha? | Shaken, dread rising |
-| MC_Off16.wav | Srey Mom | ចាស ខ្ញុំឮគេថាអ៊ីចឹងមែន។ | Yes, that's what I heard. | Confirms gently, sensing something wrong |
-| MC_Off17.wav | Dara | ចាំសិន ម៉េចបានឯងស្គាល់គាត់? | Wait, how do you know her? | Concerned, noticing Opharn's shock |
-| MC_Off18.wav | Opharn | សុំទោស ខ្ញុំត្រូវទៅសិនហើយ។ សុំទោស។ | Sorry, I have to go. Sorry. | Rushed, overwhelmed, hurrying away |
+| MC_Off16.wav | Srey Mom | ចាស លោកអនុប្រធាន ខ្ញុំឮខាងក្រុមស៊ើបអង្កេតថាអ៊ីចឹងមែន។ | Yes, sir. That's what the investigation team said. | Confirms politely, noticing her Co-Manager's sudden shock |
+| MC_Off17.wav | Dara | សុំទោសលោកអនុប្រធាន… តើលោកស្គាល់គាត់មែនទេ? | Excuse me, sir… do you know her? | Deferential, concerned employee asking respectfully |
+| MC_Off18.wav | Opharn | អរគុណអ្នកទាំងពីរហើយ… ខ្ញុំមានការបន្ទាន់ ត្រូវទៅសិនហើយ។ | Thank you both… I have an urgent matter to take care of. | Maintaining Co-Manager composure while hurrying away |
 | MC_Call01.wav | Aunt | អាឡូ អូផាន់មែនទេ? | Hello, Opharn? | Answer quietly, voice tired and shaky |
 | MC_Call02.wav | Opharn | មីង ខ្ញុំទើបតែឮរឿងពិធីការ។ តើពិតជាបុប្ផាបាត់ខ្លួនមែនទេ? | Aunt, I just heard something about the wedding. Is it true that Bopha is missing? | Urgent, breathless, hoping it's not true |
 | MC_Call03.wav | Aunt | ចាស ពិតមែនហើយក្មួយ… | Yes, it's true... | Soft, breaking with grief |

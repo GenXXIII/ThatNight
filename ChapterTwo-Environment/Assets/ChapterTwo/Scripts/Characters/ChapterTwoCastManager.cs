@@ -36,9 +36,9 @@ namespace ThatNight.ChapterTwo
             femalePrefab = femaleTemplatePrefab ?? Resources.Load<GameObject>("ChapterTwo/Prefabs/FemaleBase");
 
             Protagonist = SpawnActor("Opharn", true, ChapterTwoCharStyle.Protagonist, ChapterTwoSpeaker.Protagonist, 0.1f, KhmerCharacterStyle.GuestMale4_YoungCousinOlive);
-            Coworker1   = SpawnActor("Ch2_Coworker1_Male", true, ChapterTwoCharStyle.Coworker1_Male, ChapterTwoSpeaker.Coworker1, 1.3f, KhmerCharacterStyle.GuestMale2_YoungFriendNavy);
-            Coworker2   = SpawnActor("Ch2_Coworker2_Female", false, ChapterTwoCharStyle.Coworker2_Female, ChapterTwoSpeaker.Coworker2, 2.4f, KhmerCharacterStyle.GuestFemale3_PeacockBobFriend);
-            TeamLeader    = SpawnActor("Ch2_TeamLeader", true, ChapterTwoCharStyle.TeamLeader, ChapterTwoSpeaker.TeamLeader, 3.1f, KhmerCharacterStyle.GuestMale5_SeniorUncleGlasses);
+            Coworker1   = SpawnActor("Ch2_Coworker1_Male", true, ChapterTwoCharStyle.Coworker1_Male, ChapterTwoSpeaker.Coworker1, 1.3f);
+            Coworker2   = SpawnActor("Ch2_Coworker2_Female", false, ChapterTwoCharStyle.Coworker2_Female, ChapterTwoSpeaker.Coworker2, 2.4f);
+            TeamLeader    = SpawnActor("Ch2_TeamLeader", true, ChapterTwoCharStyle.TeamLeader, ChapterTwoSpeaker.TeamLeader, 3.1f);
             SecurityGuard = SpawnActor("Ch2_SecurityGuard", true, ChapterTwoCharStyle.SecurityGuard, null, 4.2f);
             AuntMother    = SpawnActor("Ch2_AuntMother_BrideMom", false, ChapterTwoCharStyle.AuntMother, ChapterTwoSpeaker.Aunt, 5.1f);
             if (AuntMother) AuntMother.gameObject.SetActive(false);

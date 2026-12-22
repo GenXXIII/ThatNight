@@ -275,16 +275,7 @@ namespace ThatNight.ChapterTwo
             var charm=sedan.Find("Charm");
             var steering=sedan.Find("Steering");
             var wheels=System.Array.FindAll(sedan.GetComponentsInChildren<Transform>(),t=>t.name=="Wheel");
-            var lGrip=new GameObject("WheelGripL").transform;
-            var rGrip=new GameObject("WheelGripR").transform;
-            lGrip.SetParent(steering,false);lGrip.localPosition=new V(-.162f,.055f,0f);
-            rGrip.SetParent(steering,false);rGrip.localPosition=new V(.162f,.055f,0f);
-
-            Show(man.transform,true);
-            man.leftHandIkTarget=lGrip;
-            man.rightHandIkTarget=rGrip;
-            man.mode=Mode.CarDriving;
-            man.emotion=Mood.Worried;
+            Show(man.transform,false);
 
             void PlaceCar(float z,float time,float day)
             {
@@ -296,9 +287,6 @@ namespace ThatNight.ChapterTwo
                 foreach(var wheel in wheels)wheel.localEulerAngles=V.right*(z*Mathf.Rad2Deg/.33f);
                 steering.localEulerAngles=new V(-17f,0f,-steer*2.4f);
                 charm.localEulerAngles=V.right*(-4f+Mathf.Sin(time*6.2f)*4.0f);
-                man.steeringAngleDeg=steer;
-                man.transform.SetPositionAndRotation(sedan.TransformPoint(-.375f,.04f,-.34f),sedan.rotation);
-                man.lookWorldPos=sedan.TransformPoint(-.35f,1.25f,26f);
             }
 
             try
@@ -308,42 +296,15 @@ namespace ThatNight.ChapterTwo
                 sound.PlayCarHighwayAmbience(.38f);
                 sound.PlayMysteryScore(.15f);
                 PlaceCar(8f,0f,.54f);
-                man.SnapPoseImmediate();
-
-                // Shot 1: Exterior car rear-left edge shot (fixed third-person camera — no mouse glance!)
-                allowGlance=false;
-                yield return Shot("26F_HighwayExterior",5.6f,t=>{
-                    float u=Ease(t);
-                    PlaceCar(8f+76f*t,t*5.6f,Mathf.Lerp(.54f,.30f,t));
-                    fade=1f-Ease(t*3.2f);
-                    V eye=sedan.TransformPoint(
-                        Mathf.Lerp(-1.74f,-2.18f,u)+Mathf.Sin(t*Mathf.PI)*-.18f,
-                        Mathf.Lerp(1.36f,1.58f,u),
-                        Mathf.Lerp(-5.4f,-4.85f,u));
-                    V target=sedan.TransformPoint(Mathf.Lerp(.25f,.55f,u),1f,Mathf.Lerp(4f,6.5f,u));
-                    Look(eye,target,26f,0f,.0022f);
-                },null,.45f);
-
-                // Shot 2: Driver first-person cabin POV (player POV — subtle glance allowed!)
                 allowGlance=true;
-                Show(man.transform,false);
                 wheelInView=steering;wheelRelease=0;
-                yield return Shot("26G_DriverCabin",5.2f,t=>{
-                    PlaceCar(84f+72f*t,5.6f+5.2f*t,Mathf.Lerp(.30f,.14f,t));
+                yield return Shot("26G_DriverCabin",15.85f,t=>{
+                    PlaceCar(8f+220f*t,t*15.85f,Mathf.Lerp(.54f,.06f,Ease(t)));
+                    fade=1-Ramp(t,0,.10f)+Ramp(t,.92f,1);
                     var eye=sedan.TransformPoint(-.374f,1.234f,-.258f);
-                    Look(eye,eye+sedan.forward*12f+V.down*1.83f,19.8f,0f,.0032f);
-                });
-
-                wheelInView=null;
-                // Shot 3: Sweeping dusk pull-up overhead (fixed third-person camera — no mouse glance!)
-                allowGlance=false;
-                Show(man.transform,true);
-                yield return Shot("26H_Overhead",5.2f,t=>{
-                    float u=Ease(t);
-                    PlaceCar(156f+72f*t,10.8f+5.2f*t,Mathf.Lerp(.14f,.06f,t));
-                    V eye=sedan.TransformPoint(-1.4f-4.5f*u,4.2f+21f*u,-6.2f-1.5f*u);
-                    Look(eye,sedan.TransformPoint(0f,.8f,4.5f),21f);
-                    fade=Ease((t-.64f)/.36f);
+                    float glanceRoad=Ramp(t,.26f,.34f)*(1-Ramp(t,.42f,.52f));
+                    V aim=sedan.forward*12f+sedan.right*(glanceRoad*2.12f)-V.up*(1.83f-.63f*glanceRoad);
+                    Look(eye,eye+aim,19.8f,0,.0025f);
                 });
             }
             finally
@@ -351,12 +312,6 @@ namespace ThatNight.ChapterTwo
                 story.ClearCinematicSubtitle();
                 skip=false;
                 wheelInView=null;
-                man.leftHandIkTarget=null;
-                man.rightHandIkTarget=null;
-                man.lookWorldPos=null;
-                Show(man.transform,false);
-                if(lGrip)Destroy(lGrip.gameObject);
-                if(rGrip)Destroy(rGrip.gameObject);
                 if(strip)Destroy(strip.gameObject);
                 foreach(var m in mats)if(m)Destroy(m);
             }

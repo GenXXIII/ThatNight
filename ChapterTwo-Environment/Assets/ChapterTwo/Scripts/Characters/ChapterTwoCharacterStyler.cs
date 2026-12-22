@@ -173,24 +173,34 @@ namespace ThatNight.ChapterTwo
                 }
             }
 
-            if (chestBone && style == ChapterTwoCharStyle.TeamLeader)
+            if (chestBone && (style == ChapterTwoCharStyle.TeamLeader || style == ChapterTwoCharStyle.Coworker1_Male || style == ChapterTwoCharStyle.Coworker2_Female))
             {
                 var cGroup = new GameObject(AccGroupName);
                 cGroup.transform.SetParent(chestBone, false);
                 cGroup.transform.position = chestBone.position;
                 cGroup.transform.rotation = root.transform.rotation;
-                AddPrim(cGroup.transform, "TieClip", new Vector3(0f, 0.02f, 0.130f), new Vector3(0.032f, 0.006f, 0.007f), metalSilver, PrimitiveType.Cube);
+                if (style == ChapterTwoCharStyle.TeamLeader || style == ChapterTwoCharStyle.Coworker1_Male)
+                    AddPrim(cGroup.transform, "TieClip", new Vector3(0f, 0.02f, 0.130f), new Vector3(0.032f, 0.006f, 0.007f), metalSilver, PrimitiveType.Cube);
+                if (style == ChapterTwoCharStyle.Coworker2_Female)
+                {
+                    // Sleek 2014 office department clip-on ID badge on lapel
+                    var badgeWhite = MakeSolidMat(new Color(0.94f, 0.95f, 0.97f), 0.45f, 0.05f, trackMats);
+                    var badgeBlue = MakeSolidMat(new Color(0.11f, 0.24f, 0.48f), 0.40f, 0.08f, trackMats);
+                    AddPrim(cGroup.transform, "OfficeBadgeCard", new Vector3(-0.072f, 0.012f, 0.118f), new Vector3(0.044f, 0.062f, 0.006f), badgeWhite, PrimitiveType.Cube);
+                    AddPrim(cGroup.transform, "OfficeBadgeBar", new Vector3(-0.072f, 0.036f, 0.120f), new Vector3(0.044f, 0.014f, 0.006f), badgeBlue, PrimitiveType.Cube);
+                }
             }
 
-            // Protagonist silver wristwatch on left wrist!
-            if (lFore && (style == ChapterTwoCharStyle.Protagonist || style == ChapterTwoCharStyle.TeamLeader))
+            // Sleek office wristwatch on left wrist for modern 2014 office staff
+            if (lFore && (style == ChapterTwoCharStyle.Protagonist || style == ChapterTwoCharStyle.TeamLeader || style == ChapterTwoCharStyle.Coworker1_Male || style == ChapterTwoCharStyle.Coworker2_Female))
             {
                 var wGroup = new GameObject(AccGroupName);
                 wGroup.transform.SetParent(lFore, false);
                 wGroup.transform.localPosition = Vector3.zero;
-                var strap = AddPrim(wGroup.transform, "WatchStrap", new Vector3(-0.212f, 0f, 0f), new Vector3(0.018f, 0.062f, 0.056f), leatherBlack, PrimitiveType.Cylinder);
+                float s = style == ChapterTwoCharStyle.Coworker2_Female ? 0.82f : 1f;
+                var strap = AddPrim(wGroup.transform, "WatchStrap", new Vector3(-0.212f, 0f, 0f), new Vector3(0.016f * s, 0.058f * s, 0.052f * s), leatherBlack, PrimitiveType.Cylinder);
                 strap.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                AddPrim(wGroup.transform, "WatchDial", new Vector3(-0.212f, 0.028f, 0.004f), new Vector3(0.026f, 0.010f, 0.026f), metalSilver, PrimitiveType.Cylinder);
+                AddPrim(wGroup.transform, "WatchDial", new Vector3(-0.212f, 0.026f * s, 0.004f), new Vector3(0.024f * s, 0.009f * s, 0.024f * s), metalSilver, PrimitiveType.Cylinder);
             }
         }
 

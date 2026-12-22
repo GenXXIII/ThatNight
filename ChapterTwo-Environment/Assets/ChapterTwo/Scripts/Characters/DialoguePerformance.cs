@@ -45,14 +45,16 @@ namespace ThatNight.ChapterTwo
                 Accent = accent * jaw;
                 return;
             }
-            if (!source || !source.isPlaying || !source.clip) { Silence(); return; }
+            // An offline render advances one simulation frame per image regardless of device playback.
+            bool offline = Time.captureFramerate > 0;
+            if (!source || (!offline && !source.isPlaying) || !source.clip) { Silence(); return; }
 
             // Sample a short distance ahead of playback to compensate for the lip rig's damping.
             // Never let GetData wrap the start of the next syllable into the end of a line.
             var clip = source.clip;
             int rate = clip.frequency;
             int frames = window.Length / clip.channels;
-            int cursor = source.timeSamples;
+            int cursor = offline ? Mathf.RoundToInt(Elapsed * rate) : source.timeSamples;
             bool readable = clip.loadType == AudioClipLoadType.DecompressOnLoad &&
                             clip.loadState == AudioDataLoadState.Loaded && clip.samples >= frames;
             if (readable && cursor + rate / 125 >= clip.samples) { Silence(); return; }

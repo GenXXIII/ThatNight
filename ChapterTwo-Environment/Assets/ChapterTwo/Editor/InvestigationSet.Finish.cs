@@ -19,6 +19,7 @@ namespace ThatNight.ChapterTwo.Editor
                 if(set) Object.DestroyImmediate(set.gameObject);
             Palette();
             MissingCousinSets();
+            ApplyOfficeEditLighting();
             EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(scene))throw new System.IO.IOException(Path);
@@ -73,6 +74,24 @@ namespace ThatNight.ChapterTwo.Editor
             d.festoons.gameObject.SetActive(false);
             d.view.transform.position=new V(3498,1.6f,-1.5f);
             d.view.transform.LookAt(d.screen.position);
+        }
+        static void ApplyOfficeEditLighting()
+        {
+            if (d && d.sun)
+            {
+                d.sun.intensity = 1.02f;
+                d.sun.color = new Color(1f, .94f, .86f);
+                d.sun.transform.rotation = Quaternion.Euler(38f, -32f, 0f);
+            }
+            RenderSettings.skybox = EnsureDaytimeSkyMaterial();
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(.64f, .72f, .84f);
+            RenderSettings.ambientEquatorColor = new Color(.52f, .49f, .45f);
+            RenderSettings.ambientGroundColor = new Color(.32f, .29f, .26f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = new Color(.78f, .82f, .86f);
+            RenderSettings.fogDensity = .0024f;
         }
         static void Finish() => d.hairMaterial=Mat("Silk","080607",.025f);
     }

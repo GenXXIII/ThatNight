@@ -128,12 +128,12 @@ namespace ThatNight.ChapterTwo.Editor
             d.player=cam.gameObject.AddComponent<ChapterTwoFirstPersonController>();
             d.player.useSceneGround=true;
             d.sun=Group("Sun and moon").gameObject.AddComponent<Light>();
-            d.sun.type=LightType.Directional;d.sun.shadows=LightShadows.Soft;d.sun.intensity=.85f;
-            d.sun.transform.rotation=Quaternion.Euler(42,-28,0);
-            RenderSettings.skybox=SharedMat("Village sky"); RenderSettings.sun=d.sun;
+            d.sun.type=LightType.Directional;d.sun.shadows=LightShadows.Soft;d.sun.intensity=1.02f;
+            d.sun.transform.rotation=Quaternion.Euler(38,-32,0);
+            RenderSettings.skybox=EnsureDaytimeSkyMaterial(); RenderSettings.sun=d.sun;
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor=new Color(.52f,.59f,.69f);RenderSettings.ambientEquatorColor=new Color(.44f,.4f,.36f);
-            RenderSettings.ambientGroundColor=new Color(.23f,.21f,.19f);
+            RenderSettings.ambientSkyColor=new Color(.64f,.72f,.84f);RenderSettings.ambientEquatorColor=new Color(.52f,.49f,.45f);
+            RenderSettings.ambientGroundColor=new Color(.32f,.29f,.26f);
             MissingCousinSets();
             group=d.yard=Group("03   |   Chapter One wedding and forest");Wedding(); Finish(); Architecture();
             AssetDatabase.SaveAssets();

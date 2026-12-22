@@ -12,7 +12,7 @@ namespace ThatNight.ChapterTwo
         bool bend,stairs,room;
         V checkpoint=Trailhead;
         float yaw;
-        IEnumerator Explore()
+        IEnumerator Explore(bool direct)
         {
             SetEvidence();
             SetupTrail();
@@ -30,6 +30,13 @@ namespace ThatNight.ChapterTwo
             };
             playing=true;elapsed=0;
             Fx("NightInsectsForest",.24f);
+            if(direct)
+            {
+                // Seed only this run. A direct launch never reads or writes a save slot.
+                RestoreRecord(new Record { letter=true,box=true,diary=true,gateVisited=true,
+                    front=1,room=1,energy=1,life=1,torch=true });
+                SkipToGiantTree();
+            }
             if(pendingLoad!=null){RestoreRecord(pendingLoad);pendingLoad=null;}
             if(review)yield return ReviewClues();
             while(!discovered)
@@ -53,7 +60,6 @@ namespace ThatNight.ChapterTwo
                     continue;
                 }
                 V p=view.transform.position;
-                // Seamless free forest exploration: no teleport skip and no invisible block!
                 UpdateForest(p);
                 V local=SiteLayout.HouseLocal(p);
                 if(!bend && p.z>-94)
@@ -139,7 +145,26 @@ namespace ThatNight.ChapterTwo
                         if(ReadSlot(path).energy!=data.energy)Debug.LogError("Save mismatch "+slot);
                         System.IO.File.Delete(path);
                     }
-                    RestoreRecord(Snapshot());
+                    // Exercise the live offering with an isolated file, never a player slot.
+                    string testSave=System.IO.Path.Combine(Application.temporaryCachePath,System.Guid.NewGuid()+".json");
+                    Examine(Focus.Save);
+                    if(panel!=Panel.Save||prayingAtShrine)Debug.LogError("Expected immediate save page");
+                    OpenPanel(Panel.None);
+                    if(FindFocus()!=Focus.Save||prayingAtShrine)Debug.LogError("Cancelled offering consumed the shrine");
+                    Examine(Focus.Save);
+                    SaveAtShrine(0,testSave);
+                    if(!prayingAtShrine||panel!=Panel.None)Debug.LogError("Save did not start offering");
+                    while(prayingAtShrine&&prayElapsed<1.85f)yield return null;
+                    yield return Record("43_Sampeah");
+                    while(prayingAtShrine)yield return null;
+                    if(player.Busy||!player.ControlEnabled||FindFocus()==Focus.Save)
+                        Debug.LogError("Offering did not release controls or disable the shrine");
+                    yield return Record("43_Offering");
+                    RestoreRecord(ReadSlot(testSave));
+                    System.IO.File.Delete(testSave);
+                    player.ReviewLook(ledger.position);
+                    if(FindFocus()==Focus.Save||threeIncenseModel.parent!=shrinePlantedIncenseRoot)
+                        Debug.LogError("Offering was lost on reload");
                     Walk(RoadPoint(51.5f,-92));
                 }
             }
@@ -223,18 +248,6 @@ namespace ThatNight.ChapterTwo
                 {
                     player.ReviewLook(worldTree.position+V.up*45f);
                     yield return Record("44_Path");
-                }
-                if(i==7 && treePot)
-                {
-                    Walk(treePot.position-GroveAxis*1.25f);UpdateForest(view.transform.position);
-                    player.ReviewLook(Aim(Focus.TreePot));
-                    if(FindFocus()!=Focus.TreePot)Debug.LogError("Review could not inspect giant tree clay pot");
-                    else
-                    {
-                        Examine(Focus.TreePot);
-                        yield return Record("44_TreePot");
-                        story.ClearCinematicSubtitle();player.LockAction(false);
-                    }
                 }
             }
             story.ClearCinematicSubtitle();player.LockAction(false);

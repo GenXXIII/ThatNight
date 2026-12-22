@@ -8,9 +8,7 @@ namespace ThatNight.ChapterTwo
     public sealed partial class RootsDirector
     {
         bool inForest,interviewing,discovered,calledOut;
-        Transform ledger,shrineIncenseBowl,shrinePlantedIncenseRoot;
-        Material shrineIncenseStemMat,shrineIncenseStickMat,shrineIncenseEmberMat;
-        int plantedIncenseBatches;
+        Transform ledger,shrinePlantedIncenseRoot;
         V WoodLine=>RoadPoint(-14,35);
         ForestDetailCell[] cells;
         V lastCellEye;
@@ -67,15 +65,9 @@ namespace ThatNight.ChapterTwo
             var porcelain  = Mat(new Color(.88f,.86f,.82f),.55f);            // Twin white porcelain offering cups
             var pinkCandle = Mat(new Color(.78f,.24f,.34f),.30f);            // Ceremonial Khmer pink-crimson candles
             var flameGlow  = Mat(new Color(1f,.94f,.72f),.80f,0f,new Color(1f,.72f,.26f)*4.2f);
-            var emberGlow  = Mat(new Color(1f,.30f,.08f),.20f,0f,new Color(1f,.28f,.05f)*3.8f);
             var incenseStem= Mat(new Color(.76f,.14f,.18f),.18f);            // Traditional red-dyed bamboo incense stem
-            var incenseCoat= Mat(new Color(.56f,.44f,.30f),.08f);            // Aromatic Khmer sandalwood incense body
             var lotusPink  = Mat(new Color(.88f,.62f,.68f),.20f);
             var lotusLeaf  = Mat(new Color(.18f,.34f,.15f),.18f);
-            shrineIncenseStemMat=incenseStem;
-            shrineIncenseStickMat=incenseCoat;
-            shrineIncenseEmberMat=emberGlow;
-            plantedIncenseBatches=0;
 
             // Local -X faces the red dirt road! Orient shrine front smoothly toward the approaching player (-X)!
             var shrine=Node(root,"Rong Preah Phum",V.zero);
@@ -191,7 +183,6 @@ namespace ThatNight.ChapterTwo
             ash.transform.localPosition=new V(0f,1.338f,-.34f);
             ash.transform.localScale=new V(.132f,.008f,.132f);
             ash.GetComponent<Renderer>().sharedMaterial=ashMat;
-            shrineIncenseBowl=ash.transform;
             shrinePlantedIncenseRoot=Node(shrine,"PlantedIncenseSticks",new V(0f,1.34f,-.34f));
             // Two short weathered old red bamboo stubs from previous villagers
             foreach(int stub in new[]{-1,1})
@@ -265,32 +256,15 @@ namespace ThatNight.ChapterTwo
             return altarAnchor;
         }
 
-        // Plant 3 freshly lit traditional Khmer incense sticks (ធូប ៣ សរសៃ) into the Spirit House ash bowl after saving!
-        void PlantThreeIncenseSticksInBowl()
-        {
-            if(!shrinePlantedIncenseRoot||!shrineIncenseStemMat||!shrineIncenseStickMat||!shrineIncenseEmberMat)return;
-            // Slight organic offset if the player saves multiple times so clusters never Z-fight
-            int batch=plantedIncenseBatches++;
-            float bx=(batch%3==0)?0f:(batch%3==1?-.018f:.018f);
-            float bz=(batch/3%2==0)?0f:-.014f;
-            for(int s=-1;s<=1;s++)
-            {
-                var holder=Node(shrinePlantedIncenseRoot,"LitIncenseStick_"+batch+"_"+(s+1),new V(bx+s*.013f,0f,bz+Mathf.Abs(s)*.004f));
-                holder.localEulerAngles=new V(s*2.5f,batch*17f,-s*5.5f);
-                // Red bamboo lower stem planted into the ash
-                Box(holder,new V(0f,.045f,0f),new V(.0042f,.095f,.0042f),shrineIncenseStemMat);
-                // Tan sandalwood incense upper body
-                Box(holder,new V(0f,.155f,0f),new V(.0054f,.135f,.0054f),shrineIncenseStickMat);
-                // Glowing lit orange-red ember tip
-                Box(holder,new V(0f,.226f,0f),new V(.0076f,.011f,.0076f),shrineIncenseEmberMat);
-                foreach(var r in holder.GetComponentsInChildren<Renderer>(true))
-                    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
-        }
-
         void SetupTrail()
         {
             DressGrove();
+            // Only the imported tree rig gets this dimmer night balance.
+            foreach(var lamp in yard.GetComponentsInChildren<Light>(true))
+            {
+                if(lamp.name=="Sacred Tree Moonbeam Overhead")lamp.intensity=.23f;
+                if(lamp.name=="Sacred Glade Ghost Moonpool")lamp.intensity=.16f;
+            }
             var sala=System.Array.Find(yard.GetComponentsInChildren<Transform>(true),t=>t.name=="Wayside sala");
             ledger=Memorial(sala);
             cells=yard.GetComponentsInChildren<ForestDetailCell>(true);
@@ -356,14 +330,14 @@ namespace ThatNight.ChapterTwo
             roadAmbient=RenderSettings.ambientMode;
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.fogMode=FogMode.Exponential;
-            RenderSettings.reflectionIntensity=.10f;
+            RenderSettings.reflectionIntensity=.035f;
             sun.transform.rotation=Quaternion.Euler(19,211,0);
             sun.color=new Color(.58f,.84f,.98f);
-            sun.intensity=.48f;
-            RenderSettings.ambientSkyColor=new Color(.095f,.155f,.205f);
-            RenderSettings.ambientEquatorColor=new Color(.052f,.088f,.112f);
-            RenderSettings.ambientGroundColor=new Color(.022f,.034f,.036f);
-            RenderSettings.fogColor=new Color(.068f,.122f,.152f);
+            sun.intensity=.065f;
+            RenderSettings.ambientSkyColor=new Color(.043f,.074f,.102f);
+            RenderSettings.ambientEquatorColor=new Color(.023f,.036f,.054f);
+            RenderSettings.ambientGroundColor=new Color(.009f,.014f,.019f);
+            RenderSettings.fogColor=new Color(.027f,.052f,.078f);
             cam.SetGrade(.26f,-.08f,1.16f);
         }
 
@@ -373,7 +347,7 @@ namespace ThatNight.ChapterTwo
             if(nowInForest!=inForest)
             {
                 inForest=nowInForest;
-                grade.forestMist=inForest?.32f:0;
+                grade.forestMist=inForest?.15f:0;
                 ApplyZonePerformance(inForest?PerfZone.DeepForest:PerfZone.VillageRoad);
                 if(inForest)EnterGlade();
                 else
@@ -401,34 +375,30 @@ namespace ThatNight.ChapterTwo
                 float woods=Ramp(distance,335,420);
                 view.farClipPlane=Mathf.Lerp(490f,160f,woods);
                 RenderSettings.fogDensity=Mathf.Lerp(Mathf.Lerp(.0018f,.0046f,Ramp(distance,305,340)),.041f,woods);
-                sun.intensity=Mathf.Lerp(.48f,.055f,woods);
-                RenderSettings.fogColor=Color.Lerp(new Color(.068f,.122f,.152f),new Color(.021f,.036f,.058f),woods);
-                cam.SetGrade(Mathf.Lerp(.26f,.32f,woods),Mathf.Lerp(-.08f,-.14f,woods),Mathf.Lerp(1.16f,.94f,woods));
+                sun.intensity=Mathf.Lerp(.065f,.022f,woods);
+                RenderSettings.fogColor=Color.Lerp(new Color(.027f,.052f,.078f),new Color(.009f,.017f,.029f),woods);
+                cam.SetGrade(.21f,-.12f,1.33f);
             }
             if(!sawTree && (range<62f || (worldTree && V.Distance(p,worldTree.position)<115f))) sawTree=true;
             if(!sawJewel && range<10f) sawJewel=true;
-            if(!calledOut && range<16f)
+            if(!calledOut && range<10.5f && !story.IsPlaying)
             {
                 calledOut=true;
                 Say("Clue_Wait");
             }
         }
 
-        // Skip long deep-forest walk straight onto the misty trail approaching the Giant Sacred World Tree
         void SkipToGiantTree()
         {
-            if(!playing || !inForest) return;
-            V dest=DreamTrail(6);
-            V lookDir=worldTree.position+V.up*31-dest;
-            Quaternion rot=lookDir.sqrMagnitude>.01f?Quaternion.LookRotation(lookDir.normalized):Quaternion.Euler(0,26,0);
-            fade=0.85f;
-            player.EnableAt(dest,rot,player.FlashlightOn);
-            UpdateForest(dest);
-            if(cells!=null)
-            {
-                foreach(var cell in cells)cell.SetVisible(dest);
-                lastCellEye=dest;
-            }
+            V dest=jewel.position-GroveAxis*3.34f;
+            dest.y=SiteLayout.HillHeight(dest.x,dest.z);
+            var target=jewel.position;
+            fade=1;
+            story.ClearCinematicSubtitle();
+            pendingApproachFocus=focus=Focus.None;
+            player.EnableAt(dest,Quaternion.LookRotation(target-dest-V.up*ChapterTwoFirstPersonController.EyeHeight),true);
+            studied.Add(Focus.Necklace);
+            UpdateForest(view.transform.position);
             Physics.SyncTransforms();
         }
     }

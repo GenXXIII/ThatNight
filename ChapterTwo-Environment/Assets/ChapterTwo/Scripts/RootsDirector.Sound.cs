@@ -63,7 +63,7 @@ namespace ThatNight.ChapterTwo
         void TickFootfalls()
         {
             if(!man||!steps)return;
-            bool moved=playing||officeWalk ? player.Footfall!=previousPlayer : man.Footfall!=previousActor;
+            bool moved=playing ? player.Footfall!=previousPlayer : man.Footfall!=previousActor;
             previousActor=man.Footfall;previousPlayer=player.Footfall;
             if(!moved || diaryUI.IsOpen || ending)return;
             Surface floor=playing ? (inForest?Surface.Leaves:player.OnWood?Surface.Wood:Surface.Dirt) : surface;

@@ -14,7 +14,9 @@ See [editing instructions](ChapterOne-Environment/README.md) and
 
 ## Chapter 2
 
-Double-click **Play Chapter 2 - The Investigation.cmd** to play **The Missing Cousin**. Hold **E** to type. Walk with **WASD** to the terrace, then press **E** beside the coffee. After the drive, walk to Auntie and click to speak with her. On the wedding road, press **E** or **WASD** to leave the stopped car. **Space** skips to Auntie’s village. Use **F9** there to load a save. Left-click clues and hold the left mouse button to open doors.
+To start at the Big Tree, double-click **Play Chapter 2 - Big Tree.cmd**. You can also hold **B** during the chapter. This starts the clearing without writing a save. Left-click the necklace beneath the roots.
+
+Double-click **Play Chapter 2 - The Investigation.cmd** to play **The Missing Cousin**. Hold **E** or the left mouse button to finish the report. The walk to coffee, the phone call and the briefing play automatically. Hold **Space** to skip one cinematic at a time. The drive stays in first person and the visit to Auntie plays automatically. On the wedding road, left-click or use **WASD** to leave the stopped car. Use **F9** there to load a save. Left-click clues and hold the left mouse button to open doors.
 
 Open **ChapterTwo-Environment/Open Unity Project.cmd** to edit the game. The current scene is `Assets/ChapterTwo/Scenes/UnderTheRoots.unity`. Use **THAT NIGHT > Chapter 2 > Build Chapter 2 Preview** after saving edits.
 

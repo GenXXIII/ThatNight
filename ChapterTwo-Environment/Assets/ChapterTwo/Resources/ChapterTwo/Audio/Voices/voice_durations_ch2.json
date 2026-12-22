@@ -160,43 +160,8 @@
     "speaker": "Coworker2"
   },
   {
-    "id": "MC_Off11",
-    "duration_sec": 3.759,
-    "speaker": "Protagonist"
-  },
-  {
-    "id": "MC_Off12",
-    "duration_sec": 1.402,
-    "speaker": "Coworker2"
-  },
-  {
-    "id": "MC_Off13",
-    "duration_sec": 1.312,
-    "speaker": "Protagonist"
-  },
-  {
-    "id": "MC_Off14",
-    "duration_sec": 1.371,
-    "speaker": "Coworker2"
-  },
-  {
     "id": "MC_Off15",
     "duration_sec": 1.588,
-    "speaker": "Protagonist"
-  },
-  {
-    "id": "MC_Off16",
-    "duration_sec": 1.894,
-    "speaker": "Coworker2"
-  },
-  {
-    "id": "MC_Off17",
-    "duration_sec": 1.824,
-    "speaker": "Coworker1"
-  },
-  {
-    "id": "MC_Off18",
-    "duration_sec": 2.211,
     "speaker": "Protagonist"
   },
   {
@@ -257,6 +222,41 @@
   {
     "id": "MC_Call12",
     "duration_sec": 0.696,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Off11",
+    "duration_sec": 4.534,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Off12",
+    "duration_sec": 2.562,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Off13",
+    "duration_sec": 2.092,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Off14",
+    "duration_sec": 2.526,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Off16",
+    "duration_sec": 3.717,
+    "speaker": "Coworker2"
+  },
+  {
+    "id": "MC_Off17",
+    "duration_sec": 4.041,
+    "speaker": "Coworker1"
+  },
+  {
+    "id": "MC_Off18",
+    "duration_sec": 4.252,
     "speaker": "Protagonist"
   }
 ]

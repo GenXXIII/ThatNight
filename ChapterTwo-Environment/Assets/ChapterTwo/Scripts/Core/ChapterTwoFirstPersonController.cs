@@ -119,6 +119,9 @@ namespace ThatNight.ChapterTwo
                 flashlight.shadowNormalBias = 0.40f;
                 flashlight.shadowStrength = 0.72f;
             }
+            // The authored camera already has a light. Keep its circular spot even when
+            // the tree moonbeam occupies the other per-pixel lighting slot.
+            flashlight.renderMode=LightRenderMode.ForcePixel;
             beamIntensity=flashlight.intensity;
         }
 
@@ -302,14 +305,14 @@ namespace ThatNight.ChapterTwo
         }
 
         // Smoothly walk the player horizontally toward an out-of-range interactable until within hand reach
-        internal bool StepTowardPoint(Vector3 targetWorld, float stopDist, float dt)
+        internal bool StepTowardPoint(Vector3 targetWorld, float stopDist, float dt, Vector3? gaze = null)
         {
             if (!rig || !body) return true;
             Vector3 delta = targetWorld - rig.position;
             delta.y = 0f;
             float dist = delta.magnitude;
             // Smoothly aim gaze toward the interactable as Opharn steps closer
-            Vector3 lookVec = targetWorld - transform.position;
+            Vector3 lookVec = (gaze ?? targetWorld) - transform.position;
             if (lookVec.sqrMagnitude > 0.001f)
             {
                 Vector3 e = Quaternion.LookRotation(lookVec).eulerAngles;
