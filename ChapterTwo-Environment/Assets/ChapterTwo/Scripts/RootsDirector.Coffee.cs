@@ -144,7 +144,11 @@ namespace ThatNight.ChapterTwo
                 stream.up=(source-end).normalized;
                 stream.localScale=new V(width,V.Distance(source,end)*.5f,width);
             }
-            void Frame(V subject,float lift)
+            // The arm needs the full reach. The eyes follow a slower arc across the counter,
+            // independent of wrist height and the short reach/release animation.
+            V cupView=spot+V.up*.12f;
+            V pourView=cupView+new V(.087f,.064f,0);
+            void Frame(V gaze,float lean,float lens=22.5f)
             {
                 // Move the torso over the counter before contact. Keep the feet planted.
                 float weight=Ramp(brewReach,0,.91f);
@@ -153,9 +157,7 @@ namespace ThatNight.ChapterTwo
                 brewLean=new V(side*(.034f+.061f*far),-.042f-.07f*far,.045f+.087f*far)*weight;
                 if(brewPose==FingerPose.CoffeePinch)
                     brewLean*=1-Ramp(brewGrip.y,1.08f,1.16f);
-                // Follow the handle through the pour, leaving room for the bent wrist above the lid.
-                V gaze=V.Lerp(subject,brewGrip,(brewPose==FingerPose.Kettle?.30f:.18f)*weight);
-                Look(eye+V.up*lift+brewLean,gaze,22.5f-2.7f*Ramp(kettleRoll,0,48));
+                Look(eye+new V(.046f,-.018f,.026f)*lean,gaze,lens);
                 grade.focusRange=.52f;
             }
             brewLeft=true;brewPose=FingerPose.Cup;
@@ -165,7 +167,8 @@ namespace ThatNight.ChapterTwo
                 coffeeMug.position=spot+new V(-.209f*(1-move),.103f*Mathf.Sin(move*Mathf.PI),.04f*(1-move));
                 brewGrip=coffeeMug.TransformPoint(-.093f,.075f,0);
                 brewReach=Ramp(t,.06f,.29f)*(1-Ramp(t,.79f,1));
-                Frame(coffeeMug.position+V.up*.114f,.04f*(1-move));
+                float follow=Ramp(t,.11f,.92f);
+                Frame(V.Lerp(cupView-V.right*.143f,cupView,follow),follow-1);
             });
             brewLeft=false;brewPose=FingerPose.Sachet;
             yield return Shot("MC_Off01",3.05f,t=>{
@@ -178,8 +181,9 @@ namespace ThatNight.ChapterTwo
                 Pour(sachet.position,.031f,.008f*pour);
                 Show(liquid,t>.465f);
                 liquid.position=spot+V.up*(.028f+.009f*Ramp(t,.46f,.7f));
-                Frame(spot+new V(.042f,.155f,0),0);
-            },"MC_Off01",.59f);
+                float pan=Ramp(t,0,.83f);
+                Frame(V.Lerp(cupView,pourView,pan*.55f),pan*.5f);
+            },"MC_Off01",.59f,continuous:true);
             var water=new Material(incenseSmokeMat){color=new Color(.75f,.89f,.94f,.52f)};
             water.SetFloat("_Glossiness",.97f);
             villageMats.Add(water);
@@ -210,8 +214,10 @@ namespace ThatNight.ChapterTwo
                 Show(vapour,fill>.3f);
                 liquid.position=spot+V.up*Mathf.Lerp(.037f,.122f,fill);
                 Pour(kettle.TransformPoint(tip),liquid.position.y-spot.y,.009f*Ramp(t,.428f,.46f)*(1-Ramp(t,.69f,.72f)));
-                Frame(spot+new V(.093f,.175f,0),0);
-            },"MC_Off02",.57f);
+                float pourViewWeight=Ramp(t,0,.42f)*(1-Ramp(t,.64f,1));
+                Frame(V.Lerp(cupView,pourView,.55f+.45f*pourViewWeight),.5f+.5f*pourViewWeight,
+                    22.5f-1.8f*pourViewWeight);
+            },"MC_Off02",.57f,continuous:true);
             Show(stream,false);
             brewPose=FingerPose.CoffeePinch;
             yield return Shot("MC_Off03",2.55f,t=>{
@@ -220,8 +226,9 @@ namespace ThatNight.ChapterTwo
                 spoon.rotation=Quaternion.Euler(90*(1-move),0,-13.5f*move);
                 brewGrip=spoon.position+spoon.up*.066f;
                 brewReach=Ramp(t,0,.16f);
-                Frame(spot+new V(.093f*(1-move),.175f-.055f*move,0),0);
-            },"MC_Off03");
+                float settle=Ramp(t,.09f,.91f);
+                Frame(V.Lerp(pourView,cupView,.45f+.55f*settle),.5f*(1-settle),22.5f+1.5f*settle);
+            },"MC_Off03",continuous:true);
             brewLean=V.zero;
             brewReach=0;
             spoon.SetParent(coffeeMug,true);

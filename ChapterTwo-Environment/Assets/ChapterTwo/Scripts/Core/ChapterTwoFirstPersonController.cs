@@ -114,18 +114,17 @@ namespace ThatNight.ChapterTwo
                 flashlight = go.AddComponent<Light>();
                 flashlight.type = LightType.Spot;
                 flashlight.color = new Color(1.0f, 0.95f, 0.84f);
-                flashlight.intensity = 1.78f;
-                flashlight.range = 38f;
-                flashlight.spotAngle = 66f;
-                flashlight.innerSpotAngle = 17f;
                 flashlight.shadows = LightShadows.Soft;
                 flashlight.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Low;
                 flashlight.shadowBias = 0.035f;
                 flashlight.shadowNormalBias = 0.40f;
                 flashlight.shadowStrength = 0.72f;
             }
-            // The authored camera already has a light. Keep its circular spot even when
-            // the tree moonbeam occupies the other per-pixel lighting slot.
+            // Apply the same narrow beam to the authored light and the runtime fallback.
+            flashlight.intensity=1.05f;
+            flashlight.range=26f;
+            flashlight.spotAngle=40f;
+            flashlight.innerSpotAngle=13f;
             flashlight.renderMode=LightRenderMode.ForcePixel;
             beamIntensity=flashlight.intensity;
         }

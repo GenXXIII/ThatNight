@@ -335,8 +335,9 @@ namespace ThatNight.ChapterTwo
                 yield return Shot("26H_Overhead",4.7f,t=>{
                     Travel(11.15f+t*4.7f);
                     V roof=sedan.position+V.up*1.4f;
-                    V eye=roof+new V(0,7.6f+2.7f*Ease(t),-5.45f-1.1f*t);
-                    Look(eye,roof+V.forward*.72f,27);
+                    float pull=Ramp(t,0,.91f);
+                    V eye=roof+V.Lerp(new V(0,9,-5.7f),new V(0,24,-10),pull);
+                    Look(eye,roof+V.forward*(.72f+1.45f*pull),Mathf.Lerp(27,23,pull));
                     fade=Ramp(t,.85f,1);
                 });
             }
@@ -350,6 +351,79 @@ namespace ThatNight.ChapterTwo
             }
         }
 
+        // Keep unlit glass visible without changing materials shared with earlier scenes.
+        void Blackout(Transform root)
+        {
+            bool village=root==yard;
+            foreach(var source in root.GetComponentsInChildren<Light>(true))
+            {
+                V p=source.transform.position;
+                if(village && (p.z>=52 || p.x<=-26))continue;
+                if(source.type!=LightType.Directional)source.enabled=false;
+            }
+            var block=new MaterialPropertyBlock();
+            var materials=new List<Material>();
+            foreach(var part in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if(village && (part.bounds.min.z>=52 || part.bounds.max.x<=-26))continue;
+                part.GetSharedMaterials(materials);
+                foreach(var mat in materials)
+                {
+                    if(!mat||!mat.HasProperty("_EmissionColor")||mat.GetColor("_EmissionColor").maxColorComponent<=0)continue;
+                    part.GetPropertyBlock(block);
+                    block.SetColor("_EmissionColor",Color.black);
+                    part.SetPropertyBlock(block);
+                    break;
+                }
+            }
+        }
+
+        void DressHillRoad()
+        {
+            var parts=yard.GetComponentsInChildren<Transform>(true);
+            // Use the forest's shared meshes, without copying the giant trees' colliders.
+            var tree=System.Array.Find(parts,t=>t.name=="Deep Forest Jungle Tree");
+            var fern=System.Array.Find(parts,t=>t.name=="Verge fern");
+            var sala=System.Array.Find(parts,t=>t.name=="Wayside sala");
+            if(!tree||!fern)return;
+            var bank=new GameObject("Wooded hill road").transform;
+            bank.SetParent(yard,false);
+            var rng=new System.Random(4021);
+            float Range(float min,float max)=>Mathf.Lerp(min,max,(float)rng.NextDouble());
+            void Plant(Transform source,Vector2 p,float scale)
+            {
+                bool trunk=source==tree;
+                if(p.y>-24 || SiteLayout.DistanceToHillRoad(p)<(trunk?5.8f:4.75f))return;
+                if(sala && Vector2.Distance(p,new Vector2(sala.position.x,sala.position.z))<6)return;
+                var plant=new GameObject(trunk?"Hill tree":"Hill fern");
+                plant.layer=source.gameObject.layer;
+                plant.transform.SetParent(bank,false);
+                plant.transform.SetPositionAndRotation(RoadPoint(p.x,p.y)-V.up*(trunk?.32f:.14f),
+                    Quaternion.Euler(0,Range(0,360),0));
+                plant.transform.localScale=new V(scale,scale*Range(.83f,1.18f),scale);
+                plant.AddComponent<MeshFilter>().sharedMesh=source.GetComponent<MeshFilter>().sharedMesh;
+                var renderer=plant.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials=source.GetComponent<Renderer>().sharedMaterials;
+                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                if(!trunk)return;
+                var bark=plant.AddComponent<CapsuleCollider>();
+                bark.radius=.86f;
+                bark.height=9;
+                bark.center=V.up*4;
+            }
+            for(int side=-1;side<=1;side+=2)
+            for(float t=Range(.002f,.021f);t<.85f;t+=Range(.025f,.046f))
+            {
+                Vector2 center=SiteLayout.RoadCenter(t);
+                Vector2 along=(SiteLayout.RoadCenter(t+.01f)-SiteLayout.RoadCenter(t-.01f)).normalized;
+                Vector2 outward=new Vector2(along.y,-along.x)*side;
+                Plant(tree,center+outward*Range(6.4f,9.6f),Range(.43f,.74f));
+                Plant(fern,center+outward*Range(5,6.5f)+along*Range(-2,2),Range(.48f,1.06f));
+                Plant(fern,center+outward*Range(5.4f,7.4f)+along*Range(-2,2),Range(.53f,1.2f));
+            }
+        }
+
         IEnumerator HillRoad()
         {
             bool jumped=skip;
@@ -358,12 +432,13 @@ namespace ThatNight.ChapterTwo
             cast.HideAllOfficeCast();cast.SetHeldProps(false,false,false);
             Show(cast.AuntMother.transform,false);Show(man.transform,false);
             Show(office,false);Show(road,false);Show(yard,true);
+            DressHillRoad();
             ApplyZonePerformance(PerfZone.VillageRoad);
-            SetDay(0);cam.SetGrade(.21f,-.12f,1.33f);
-            RenderSettings.fogDensity=.009f;
+            SetWoodlandNight();
             foreach(var cell in yard.GetComponentsInChildren<ForestDetailCell>(true))
                 cell.SetVisible(Trailhead);
             Show(sedan,true);
+            Blackout(sedan);
             var charm=sedan.Find("Charm");
             var steering=sedan.Find("Steering");
             var wheels=System.Array.FindAll(sedan.GetComponentsInChildren<Transform>(),t=>t.name=="Wheel");
@@ -451,8 +526,6 @@ namespace ThatNight.ChapterTwo
             }
             wheelInView=null;
             skip=false;
-            foreach(var source in sedan.GetComponentsInChildren<Light>())source.enabled=false;
-            Practical(Trailhead+new V(-2,3,-5),new Color(.48f,.63f,1),1.18f,15);
             Physics.SyncTransforms();
             fade=(jumped||review)?0f:1f;
         }

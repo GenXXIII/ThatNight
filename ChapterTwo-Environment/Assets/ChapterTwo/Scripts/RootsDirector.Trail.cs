@@ -43,12 +43,11 @@ namespace ThatNight.ChapterTwo
             var root=Node(yard,"Cambodian Spirit House Save Shrine",origin);
             root.rotation=rot;
 
-            Material Mat(Color c,float gloss=0.14f,float metal=0f,Color? emis=null)
+            Material Mat(Color c,float gloss=0.14f,float metal=0f)
             {
                 var m=new Material(Shader.Find("Standard")){color=c};
                 m.SetFloat("_Glossiness",gloss);
                 m.SetFloat("_Metallic",metal);
-                if(emis.HasValue){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",emis.Value);}
                 villageMats.Add(m);
                 return m;
             }
@@ -59,13 +58,11 @@ namespace ThatNight.ChapterTwo
             var roofTile   = Mat(new Color(.28f,.15f,.12f),.24f);            // Deep weathered terracotta roof tiles
             var ridgeTile  = Mat(new Color(.21f,.11f,.09f),.20f);            // Dark carved ridge crest
             var goldTrim   = Mat(new Color(.78f,.58f,.22f),.54f,.72f);       // Gilded Khmer temple accent & Chofa
-            var shrineInner= Mat(new Color(.11f,.07f,.05f),.10f,0f,new Color(.95f,.52f,.16f)*0.55f);
+            var shrineInner= Mat(new Color(.11f,.07f,.05f),.10f);
             var brassBowl  = Mat(new Color(.56f,.42f,.20f),.50f,.68f);       // Traditional bronze incense bowl
             var ashMat     = Mat(new Color(.34f,.32f,.30f),.04f);
             var porcelain  = Mat(new Color(.88f,.86f,.82f),.55f);            // Twin white porcelain offering cups
             var pinkCandle = Mat(new Color(.78f,.24f,.34f),.30f);            // Ceremonial Khmer pink-crimson candles
-            var flameGlow  = Mat(new Color(1f,.94f,.72f),.80f,0f,new Color(1f,.72f,.26f)*4.2f);
-
             var lotusPink  = Mat(new Color(.88f,.62f,.68f),.20f);
             var lotusLeaf  = Mat(new Color(.18f,.34f,.15f),.18f);
 
@@ -124,7 +121,35 @@ namespace ThatNight.ChapterTwo
 
             // 4. High-Detail Miniature Khmer Spirit House Chamber (sits back slightly to leave front offering altar!)
             var house=Node(shrine,"Spirit House Sanctuary",new V(0f,1.24f,.10f));
-            Box(house,new V(0f,.32f,0f),new V(.70f,.64f,.58f),agedWood);             // Core timber shrine chamber
+            // Leave a recessed opening in the front wall for the sanctuary lamp.
+            Box(house,new V(0,.32f,.10f),new V(.70f,.64f,.38f),agedWood);
+            Box(house,new V(0,.28f,-.095f),new V(.25f,.38f,.01f),shrineInner);
+            foreach(int side in new[]{-1,1})
+            {
+                Box(house,new V(side*.2375f,.32f,-.19f),new V(.225f,.64f,.20f),agedWood);
+                Box(house,new V(side*.1425f,.28f,-.298f),new V(.035f,.38f,.02f),goldTrim);
+            }
+            Box(house,new V(0,.045f,-.19f),new V(.25f,.09f,.20f),agedWood);
+            Box(house,new V(0,.555f,-.19f),new V(.25f,.17f,.20f),agedWood);
+            Box(house,new V(0,.075f,-.298f),new V(.32f,.03f,.02f),goldTrim);
+            Box(house,new V(0,.485f,-.298f),new V(.32f,.03f,.02f),goldTrim);
+
+            // A single lamp hangs under the front eave so it can be seen from
+            // either approach. Keep the pool of light on the shrine itself.
+            var amber=Mat(new Color(.83f,.36f,.09f),.28f);
+            amber.EnableKeyword("_EMISSION");
+            amber.SetColor("_EmissionColor",new Color(1.35f,.47f,.095f));
+            RoundPart(house,"Lamp hanger",new V(0,.542f,-.405f),.012f,.276f,brassBowl);
+            RoundPart(house,"Lamp cap",new V(0,.405f,-.405f),.112f,.021f,goldTrim);
+            RoundPart(house,"Lamp glass",new V(0,.332f,-.405f),.084f,.125f,amber);
+            RoundPart(house,"Lamp base",new V(0,.26f,-.405f),.098f,.02f,brassBowl);
+            var lamp=Node(house,"Sanctuary light",new V(0,.33f,-.405f)).gameObject.AddComponent<Light>();
+            lamp.type=LightType.Point;
+            lamp.color=new Color(1,.56f,.22f);
+            lamp.intensity=.74f;
+            lamp.range=.95f;
+            lamp.shadows=LightShadows.None;
+
             // Vertical timber paneling ribs & gilded corner pilasters
             foreach(int px in new[]{-1,1})
             foreach(int pz in new[]{-1,1})
@@ -135,9 +160,6 @@ namespace ThatNight.ChapterTwo
             for(int p=-2;p<=2;p++)
                 Box(house,new V(p*.12f,.32f,.292f),new V(.024f,.58f,.016f),deckWood);
 
-            // Recessed Golden-Rimmed Sacred Shrine Doorway (front -Z face!)
-            Box(house,new V(0f,.29f,-.294f),new V(.32f,.44f,.026f),goldTrim);
-            Box(house,new V(0f,.28f,-.302f),new V(.25f,.38f,.022f),shrineInner);
             // Miniature golden Khmer arch pediment above the doorway
             var archL=Box(house,new V(-.09f,.52f,-.306f),new V(.20f,.034f,.028f),goldTrim);
             archL.localEulerAngles=new V(0f,0f,28f);
@@ -184,7 +206,7 @@ namespace ThatNight.ChapterTwo
             ash.transform.localScale=new V(.132f,.008f,.132f);
             ash.GetComponent<Renderer>().sharedMaterial=ashMat;
             shrinePlantedIncenseRoot=Node(shrine,"PlantedIncenseSticks",new V(0f,1.34f,-.34f));
-            // Twin Pink/Crimson Ceremonial Candles flanking the incense bowl with flickering golden flames!
+            // Unlit ceremonial candles flank the incense bowl.
             foreach(int side in new[]{-1,1})
             {
                 var holder=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -201,14 +223,6 @@ namespace ThatNight.ChapterTwo
                 candle.transform.localPosition=new V(side*.19f,1.35f,-.36f);
                 candle.transform.localScale=new V(.028f,.085f,.028f);
                 candle.GetComponent<Renderer>().sharedMaterial=pinkCandle;
-
-                var flame=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                flame.name="CandleFlame";
-                flame.GetComponent<Collider>().enabled=false;
-                flame.transform.SetParent(shrine,false);
-                flame.transform.localPosition=new V(side*.19f,1.455f,-.36f);
-                flame.transform.localScale=new V(.022f,.045f,.022f);
-                flame.GetComponent<Renderer>().sharedMaterial=flameGlow;
 
                 // Twin small white porcelain tea/water offering cups outside the candles
                 var cup=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -233,12 +247,6 @@ namespace ThatNight.ChapterTwo
                 var petal=Box(shrine,new V(-.36f+Mathf.Cos(a)*.032f,1.285f,-.15f+Mathf.Sin(a)*.032f),new V(.032f,.052f,.015f),lotusPink);
                 petal.localEulerAngles=new V(26f,-p*60f,0f);
             }
-
-            // Warm golden-amber candlelight & sacred shrine glow welcoming the player on the dark hill road!
-            var candleGlow=Practical(shrine.TransformPoint(0f,1.52f,-.48f),new Color(1f,.66f,.26f),1.95f,8.5f);
-            candleGlow.transform.SetParent(shrine,true);
-            var roofAccent=Practical(shrine.TransformPoint(0f,2.70f,-.55f),new Color(1f,.72f,.36f),1.15f,10.5f);
-            roofAccent.transform.SetParent(shrine,true);
 
             // Anchor returned as `ledger` right at the front offering altar so Focus.Save & Map pin target the Spirit House!
             var altarAnchor=Node(shrine,"SpiritHouseSaveAnchor",new V(0f,1.34f,-.34f));
@@ -308,30 +316,30 @@ namespace ThatNight.ChapterTwo
             }
         }
 
-        Quaternion roadSun;
-        Color roadMoon;
-        float roadReflection;
-        FogMode roadFog;
-        UnityEngine.Rendering.AmbientMode roadAmbient;
-        // Match the original nightmare's silver moon, horizon and long sightline.
-        void EnterGlade()
+        // Same moon, fog and ambient light from the car to the forest. Only the
+        // clearing around the sacred tree opens up to a longer sightline.
+        void SetWoodlandNight()
         {
-            roadSun=sun.transform.rotation;
-            roadMoon=sun.color;
-            roadReflection=RenderSettings.reflectionIntensity;
-            roadFog=RenderSettings.fogMode;
-            roadAmbient=RenderSettings.ambientMode;
+            SetDay(0);
+            grade.forestMist=.15f;
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.fogMode=FogMode.Exponential;
             RenderSettings.reflectionIntensity=.035f;
             sun.transform.rotation=Quaternion.Euler(19,211,0);
             sun.color=new Color(.58f,.84f,.98f);
-            sun.intensity=.065f;
-            RenderSettings.ambientSkyColor=new Color(.043f,.074f,.102f);
-            RenderSettings.ambientEquatorColor=new Color(.023f,.036f,.054f);
-            RenderSettings.ambientGroundColor=new Color(.009f,.014f,.019f);
-            RenderSettings.fogColor=new Color(.027f,.052f,.078f);
-            cam.SetGrade(.26f,-.08f,1.16f);
+            SetWoodlandDepth(1,0);
+        }
+
+        void SetWoodlandDepth(float woods,float clearing)
+        {
+            // Lift silhouettes in the woods without increasing exposure on the beam.
+            RenderSettings.ambientSkyColor=new Color(.043f,.074f,.102f)*Mathf.Lerp(1,2.25f,woods);
+            RenderSettings.ambientEquatorColor=new Color(.023f,.036f,.054f)*Mathf.Lerp(1,2.55f,woods);
+            RenderSettings.ambientGroundColor=new Color(.009f,.014f,.019f)*Mathf.Lerp(1,2.55f,woods);
+            RenderSettings.fogDensity=Mathf.Lerp(Mathf.Lerp(.0018f,.0046f,clearing),.034f,woods);
+            sun.intensity=Mathf.Lerp(.065f,.09f,woods);
+            RenderSettings.fogColor=Color.Lerp(new Color(.027f,.052f,.078f),new Color(.047f,.077f,.112f),woods);
+            cam.SetGrade(.21f,-.12f,1.33f);
         }
 
         void UpdateForest(V p)
@@ -340,20 +348,8 @@ namespace ThatNight.ChapterTwo
             if(nowInForest!=inForest)
             {
                 inForest=nowInForest;
-                grade.forestMist=inForest?.15f:0;
                 ApplyZonePerformance(inForest?PerfZone.DeepForest:PerfZone.VillageRoad);
-                if(inForest)EnterGlade();
-                else
-                {
-                    RenderSettings.fogMode=roadFog;
-                    RenderSettings.ambientMode=roadAmbient;
-                    RenderSettings.reflectionIntensity=roadReflection;
-                    SetDay(0f);
-                    sun.transform.rotation=roadSun;
-                    sun.color=roadMoon;
-                    RenderSettings.fogDensity=.0095f;
-                    cam.SetGrade(.21f,-.12f,1.33f);
-                }
+                if(!inForest)SetWoodlandNight();
                 sound.SetDreadDrone(inForest?.22f:.13f);
             }
             if(cells!=null && (lastCellEye-p).sqrMagnitude>64f)
@@ -367,10 +363,7 @@ namespace ThatNight.ChapterTwo
                 float distance=V.Distance(p,worldTree.position);
                 float woods=Ramp(distance,335,420);
                 view.farClipPlane=Mathf.Lerp(490f,160f,woods);
-                RenderSettings.fogDensity=Mathf.Lerp(Mathf.Lerp(.0018f,.0046f,Ramp(distance,305,340)),.041f,woods);
-                sun.intensity=Mathf.Lerp(.065f,.022f,woods);
-                RenderSettings.fogColor=Color.Lerp(new Color(.027f,.052f,.078f),new Color(.009f,.017f,.029f),woods);
-                cam.SetGrade(.21f,-.12f,1.33f);
+                SetWoodlandDepth(woods,Ramp(distance,305,340));
             }
             if(!sawTree && (range<62f || (worldTree && V.Distance(p,worldTree.position)<115f))) sawTree=true;
             if(!sawJewel && range<10f) sawJewel=true;

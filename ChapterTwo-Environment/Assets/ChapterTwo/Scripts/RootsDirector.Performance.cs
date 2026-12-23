@@ -63,6 +63,8 @@ namespace ThatNight.ChapterTwo
             OptimizeHierarchy(road, keepLargeShadows: false);
             OptimizeHierarchy(yard, keepLargeShadows: true);
             OptimizeHierarchy(sedan, keepLargeShadows: true);
+            // Exclude the dark road and house before distance culling can relight them.
+            Blackout(yard);
             RegisterManagedLights(yard);
         }
 
@@ -105,8 +107,6 @@ namespace ThatNight.ChapterTwo
                     mr.shadowCastingMode = ShadowCastingMode.Off;
             }
         }
-
-        static bool HouseCircuit(V p) => Mathf.Abs(p.x)<27 && p.z>-25 && p.z<52;
 
         void RegisterManagedLights(Transform root)
         {
@@ -216,8 +216,7 @@ namespace ThatNight.ChapterTwo
                     var item = managedLights[i];
                     if (!item.light) continue;
                     V d = item.pos - eye;
-                    // SetEvidence switches off the abandoned house circuits for the investigation.
-                    bool shouldEnable = !HouseCircuit(item.pos) && d.x*d.x+d.z*d.z <= item.maxRangeSq;
+                    bool shouldEnable = d.x*d.x+d.z*d.z <= item.maxRangeSq;
                     if (item.light.enabled != shouldEnable)
                         item.light.enabled = shouldEnable;
                 }

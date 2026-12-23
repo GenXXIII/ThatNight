@@ -705,7 +705,26 @@ namespace ThatNight.ChapterTwo
         }
 
         Transform callPhone;
-        float phoneLift,phoneEar,dialTap;
+        float phoneLift,phoneEar,dialTap,photoReach;
+
+        void HoldPhotograph()
+        {
+            var rim=frame.parent;
+            var desk=screen.parent;
+            // Grip the left rim, with the thumb on the front and fingers behind the walnut.
+            var grip=BipHandRotation(rim.right+rim.up*.18f,rim.forward);
+            V wrist=rim.TransformPoint(-.231f,-.073f,.061f);
+            V start=DeskPoint(-.17f,.81f,.115f);
+            leftArmActive=true;
+            leftHandTargetW=V.Lerp(start,wrist,photoReach)+V.up*(.082f*Mathf.Sin(Mathf.PI*photoReach));
+            leftHandRotW=Quaternion.Slerp(BipHandRotation(desk.forward,-desk.right),grip,Ramp(photoReach,0,.91f));
+            leftFingerPose=photoReach>.94f?FingerPose.PhotoGrip:FingerPose.OpenPalm;
+            leftElbowHintW=DeskPoint(-.28f,.78f,.16f);
+            V shoulder=DeskPoint(-.116f,1.016f,.068f);
+            V reach=leftHandTargetW-shoulder;
+            shoulder+=reach.normalized*Mathf.Clamp(reach.magnitude-.445f,0,.096f);
+            leftShoulderCam=view.transform.InverseTransformPoint(shoulder);
+        }
 
         void PhoneHand()
         {
@@ -725,6 +744,7 @@ namespace ThatNight.ChapterTwo
             rightHandTargetW=center-up*.106f+outwards*.060f-screenNormal*.042f;
             rightElbowHintW=camera.TransformPoint(.32f,-.39f,.13f);
             rightFingerPose=FingerPose.Phone;
+            if(photoReach>0)HoldPhotograph();
             if(dialTap<=0)return;
             leftArmActive=true;
             V reach=(outwards*.74f+up*.45f-screenNormal*.47f).normalized;
@@ -782,7 +802,9 @@ namespace ThatNight.ChapterTwo
             callPhone=TouchPhone(out var label);
             callPhone.localScale=V.one*1.14f;
             V desk=DeskPoint(.004f,1.22f,.015f);
-            V forward=screen.parent.forward;
+            V forward=screen.parent.TransformDirection(.51f,-.38f,1);
+            V focus=desk+forward*.51f;
+            const float callLens=20.5f;
             bool dialed=false;
             if(recordInserts)BeginInsert("Dial");
             yield return Shot("14_Dial",2.65f,t=>{
@@ -797,7 +819,7 @@ namespace ThatNight.ChapterTwo
                 phoneEar=Ramp(t,.63f,.98f);
                 float down=Ramp(t,.02f,.36f)*(1-Ramp(t,.61f,.99f));
                 fade=1-Ramp(t,0,.21f);
-                Look(desk,desk+forward-V.up*(.17f+.35f*down),28+7*down);
+                Look(desk,focus-V.up*(.15f*down),Mathf.Lerp(callLens,35,down));
                 grade.focusDist=Mathf.Lerp(2.9f,.38f,down);
                 grade.focusRange=.46f;
                 grade.bokehStrength=.58f;
@@ -807,36 +829,46 @@ namespace ThatNight.ChapterTwo
             phoneEar=1;
             phoneLift=1;
             allowGlance=true;
-            yield return Shot("15_Ring",1.65f,t=>Look(desk,V.Lerp(desk+forward-V.up*.17f,frame.position,Ease(t)),28));
+            yield return Shot("15_Ring",1.65f,t=>Look(desk,focus,callLens),continuous:true);
             label.text="Aunt";
-            V last=frame.position;
-            for(int n=1;n<=12 && !skip;n++)
+            var keepsake=frame.parent;
+            V rest=keepsake.localPosition;
+            Quaternion facing=keepsake.localRotation;
+            try
             {
-                string id=$"MC_Call{n:00}";
-                V focus=n switch
+                for(int n=1;n<=12 && !skip;n++)
                 {
-                    5=>DeskPoint(.41f,.98f,.7f), 6=>screen.position, 7=>files.position,
-                    8=>DeskPoint(.06f,1.45f,2.8f), 10=>bag.position, 11=>screen.position,
-                    _=>frame.position
-                };
-                yield return Shot(id,2.35f,t=>{
-                    float lean=Ramp(n+t,4,5)*(1-Ramp(n+t,8,9));
-                    V eye=desk+screen.parent.TransformDirection(.024f,-.034f,.056f)*lean;
-                    V aim=V.Lerp(last,focus,Ramp(t,.08f,.53f));
-                    Look(eye,aim,24+3*lean);
-                    grade.focusRange=.65f;
-                    grade.bokehStrength=.48f;
-                },id);
-                last=focus;
+                    string id=$"MC_Call{n:00}";
+                    yield return Shot(id,2.35f,t=>{
+                        // As Aunt describes Bopha running away, bring the picture into view.
+                        // Set it down when Opharn promises to come home. Keep the gaze player-controlled.
+                        float beat=n+t;
+                        photoReach=Ramp(beat,5.24f,5.49f)*(1-Ramp(beat,10.69f,10.97f));
+                        float lift=Ramp(beat,5.53f,5.94f)*(1-Ramp(beat,10.12f,10.64f));
+                        float arc=Mathf.Sin(lift*Mathf.PI);
+                        keepsake.localPosition=V.Lerp(rest,new V(.185f,1.082f,.437f),lift)
+                            +new V(0,.042f,-.041f)*arc;
+                        keepsake.localRotation=Quaternion.Slerp(facing,Quaternion.Euler(16,22,-4),lift);
+                        Look(desk,focus,callLens);
+                        grade.focusDist=V.Distance(desk,frame.position);
+                        grade.focusRange=.65f;
+                        grade.bokehStrength=.48f;
+                    },id,continuous:true);
+                }
+            }
+            finally
+            {
+                photoReach=0;
+                keepsake.SetLocalPositionAndRotation(rest,facing);
             }
             if(!skip)sound.PlayPhoneHangup(.34f);
             label.text="Ended";
             yield return Shot("26_HangUp",2.08f,t=>{
                 phoneEar=1-Ramp(t,.02f,.44f);
                 phoneLift=1-Ramp(t,.60f,.97f);
-                Look(desk,V.Lerp(last,bag.position,Ramp(t,.62f,1)),24);
+                Look(desk,focus,callLens);
                 fade=Ramp(t,.78f,1);
-            });
+            },continuous:true);
             Show(callPhone,false);
             Destroy(callPhone.gameObject);
             callPhone=null;

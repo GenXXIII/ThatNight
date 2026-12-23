@@ -45,6 +45,8 @@ namespace ThatNight.ChapterTwo
             }
             // Keep the laptop, props, lights, seat and all hand anchors in the same frame.
             var desk=screen.parent;
+            // Leave the keepsake beside the keyboard, within reach of the free hand.
+            frame.parent.localPosition=new V(.405f,.954f,.374f);
             var door=room.Find("Manager office door");
             desk.position=new V(-8.35f,0,-1.05f);
             desk.rotation=Quaternion.LookRotation(V.ProjectOnPlane(door.position-desk.position,V.up));

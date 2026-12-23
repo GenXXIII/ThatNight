@@ -8,7 +8,7 @@ namespace ThatNight.ChapterTwo
     public sealed partial class RootsDirector
     {
         enum EquipPose { Empty, TorchOnly, GunOnly, GunAndTorch }
-        enum FingerPose { Relaxed, TypingHover, TypingTap, ScreenTap, TorchFist, PistolGrip, SupportWrap, CoffeePinch, OpenPalm, Pinch, Hook, Wheel, Kettle, Cup, Phone, Sachet, Sampeah, IncenseGrip }
+        enum FingerPose { Relaxed, TypingHover, TypingTap, ScreenTap, TorchFist, PistolGrip, SupportWrap, CoffeePinch, OpenPalm, Pinch, Hook, Wheel, Kettle, Cup, Phone, Sachet, Sampeah, IncenseGrip, PhotoGrip }
 
         // First-person skin uses the articulated MaleBase skeleton, independent of the uniform.
         GameObject fpsRig;
@@ -351,8 +351,6 @@ namespace ThatNight.ChapterTwo
             incenseBodyMat=new Material(Shader.Find("Standard")){color=new Color(.56f,.44f,.30f)};
             incenseBodyMat.SetFloat("_Glossiness",.08f);
             incenseEmberMat=new Material(Shader.Find("Standard")){color=new Color(1f,.32f,.08f)};
-            incenseEmberMat.EnableKeyword("_EMISSION");
-            incenseEmberMat.SetColor("_EmissionColor",new Color(1f,.13f,.025f)*3.6f);
             incenseSmokeMat=new Material(Shader.Find("Standard")){color=new Color(.82f,.84f,.88f,.055f)};
             incenseSmokeMat.SetFloat("_Mode",3f);
             incenseSmokeMat.SetInt("_SrcBlend",(int)UnityEngine.Rendering.BlendMode.SrcAlpha);
@@ -426,12 +424,7 @@ namespace ThatNight.ChapterTwo
             foreach(var r in threeIncenseModel.GetComponentsInChildren<Renderer>(true))
                 r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             BatchRigidParts(threeIncenseModel);
-            // Tiny warm ember light & gentle smoke wisps rising from the 3 lit tips
-            var emberLight=Node(threeIncenseModel,"IncenseEmberGlow",new V(0f,.24f,0f)).gameObject.AddComponent<Light>();
-            emberLight.color=new Color(1f,.44f,.14f);
-            emberLight.intensity=.42f;
-            emberLight.range=.95f;
-            emberLight.shadows=LightShadows.None;
+            // Keep the smoke visible in the flashlight without adding a point light.
             for(int p=0;p<incenseSmokePuffs.Length;p++)
             {
                 var puff=GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -539,6 +532,14 @@ namespace ThatNight.ChapterTwo
                     V local=bone.parent.InverseTransformDirection(axis);
                     target=Quaternion.FromToRotation(rests[f,j]*V.left,local)*rests[f,j];
                 }
+                else if(pose==FingerPose.PhotoGrip)
+                {
+                    // Lay the fingers along the flat back instead of curling through the wood.
+                    var rim=frame.parent;
+                    V pad=rim.InverseTransformPoint(bone.position);
+                    V axis=rim.TransformDirection(.03f,.004f,.057f-pad.z);
+                    target=Quaternion.FromToRotation(rests[f,j]*V.left,bone.parent.InverseTransformDirection(axis))*rests[f,j];
+                }
                 else if(pose==FingerPose.IncenseGrip)
                 {
                     // Fingers lie across the back of the packet and hook around its far edge.
@@ -567,6 +568,14 @@ namespace ThatNight.ChapterTwo
                     V axis=hand.TransformDirection(new V(-1,.05f,(isLeft?-1:1)*(j==0?.39f:.045f)));
                     V local=thumb[j].parent.InverseTransformDirection(axis);
                     target=Quaternion.FromToRotation(thumbRest[j]*V.left,local)*thumbRest[j];
+                }
+                else if(pose==FingerPose.PhotoGrip)
+                {
+                    var rim=frame.parent;
+                    V corner=j==0?new V(-.193f,-.029f,.023f):
+                        j==1?new V(-.183f,-.021f,-.011f):new V(-.158f,-.015f,-.011f);
+                    V axis=rim.TransformPoint(corner)-thumb[j].position;
+                    target=Quaternion.FromToRotation(thumbRest[j]*V.left,thumb[j].parent.InverseTransformDirection(axis))*thumbRest[j];
                 }
                 else if(pose==FingerPose.IncenseGrip)
                 {
@@ -865,9 +874,8 @@ namespace ThatNight.ChapterTwo
             Quaternion lampRot=Quaternion.Slerp(swing,Quaternion.identity,u*.92f)*
                 Quaternion.Euler(7f*run,-5f*run,0);
             V solo=new V(.218f,-.123f,.336f)+motion+tuck;
-            // The reverse grip puts the torch centre 55 mm inside the left wrist.
-            // Allow room for both knuckles when the wrists draw up beside each other.
-            V paired=pistol+barrel*new V(-.154f,-.081f,.015f);
+            // Harries brace: keep the support wrist under the gun wrist as the barrel moves.
+            V paired=pistol+barrel*new V(.012f,-.047f,.014f);
             V passR=new V(.059f,-.204f,.267f)+motion*.35f;
             V passL=new V(-.056f,-.205f,.337f)+motion*.35f;
             V r=gun?pistol:V.Lerp(solo,passR,meet);
@@ -886,7 +894,7 @@ namespace ThatNight.ChapterTwo
                 if(reachLeft)support*=1-stow;
                 else rise*=1-stow;
                 if(reachLeft)r+=new V(.025f,-.046f,-.052f)*stow;
-                else l+=new V(-.084f,.018f,-.044f)*Ease(stow);
+                else l+=new V(-.226f,.006f,-.044f)*Ease(stow);
             }
             rightArmActive=rise>.001f;
             leftArmActive=(gun||transfer)&&support>.001f;
@@ -909,7 +917,7 @@ namespace ThatNight.ChapterTwo
                 }
             }
             float brace=leftLight?Ease(Mathf.Min(rise,support))*(transfer?Ramp(pass,.63f,1):1):0;
-            leftShoulderCam=V.Lerp(leftShoulderCam,new V(-.18f,-.205f,.006f),brace);
+            leftShoulderCam=V.Lerp(leftShoulderCam,new V(-.165f,-.202f,.003f),brace);
             rightElbowHintW=eye.TransformPoint(V.Lerp(new V(.31f,-.43f,.03f),new V(.41f,-.32f,.05f),brace));
             leftElbowHintW=eye.TransformPoint(V.Lerp(new V(-.30f,-.43f,.03f),new V(-.36f,-.265f,.085f),brace));
             rightFingerPose=gun?FingerPose.PistolGrip:transfer&&pass>.37f?FingerPose.Relaxed:FingerPose.TorchFist;

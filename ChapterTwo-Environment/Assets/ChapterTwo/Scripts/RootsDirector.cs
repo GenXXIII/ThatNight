@@ -209,11 +209,11 @@ namespace ThatNight.ChapterTwo
             if(sky)Destroy(sky);
         }
         bool atVillage;
-        IEnumerator Shot(string name,float seconds,Action<float> move,string voice=null,float still=.5f)
+        IEnumerator Shot(string name,float seconds,Action<float> move,string voice=null,float still=.5f,bool continuous=false)
         {
             if(skip)yield break;
             if(openingFilm)Debug.Log($"OPENING_SHOT {filmFrame} {name}");
-            cam.ForceSnapNextFrame();
+            if(!continuous)cam.ForceSnapNextFrame();
             Line pendingLine=null;
             ChapterTwoSpeaker pendingRole=default;
             string pendingWho=null;

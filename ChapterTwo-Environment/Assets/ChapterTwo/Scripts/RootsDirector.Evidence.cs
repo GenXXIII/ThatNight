@@ -240,11 +240,6 @@ namespace ThatNight.ChapterTwo
             Box(lid, new V(0, -.001f, -.12f), new V(.25f, .004f, .14f), paper);
             Box(lid, new V(0, .012f, -.248f), new V(.052f, .042f, .01f), paper);
 
-            foreach (var lamp in yard.GetComponentsInChildren<Light>(true))
-            {
-                V p = lamp.transform.position;
-                if (HouseCircuit(p)) lamp.enabled = false;
-            }
             Show(festoons, false);
             Physics.SyncTransforms();
         }

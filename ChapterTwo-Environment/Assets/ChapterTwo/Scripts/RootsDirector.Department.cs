@@ -203,25 +203,18 @@ namespace ThatNight.ChapterTwo
 
             dara.emotion=Mood.Worried;
             V freezeLook=cup+V.up*.038f;
-            V previous=cup;
             for(int n=4;n<=9 && !skip;n++)
             {
                 string id=$"MC_Off{n:00}";
                 if(n==4)mom.emotion=Mood.Uneasy;
                 if(n==6)mom.emotion=Mood.Worried;
                 if(n==7)dara.emotion=Mood.Uneasy;
-                V focus=n==6||n==8 ? new V(5.87f,1.39f,3.71f) : n==9?freezeLook:cup+V.up*.035f;
                 yield return Shot(id,2.4f,t=>{
                     float pause=n==6 ? Ramp(t,.26f,.46f)*(1-Ramp(t,.65f,.91f)):0;
                     UpdateStir((4.5f-.31f*n)*(1-.89f*pause),1);
-                    V aim=V.Lerp(previous,focus,Ramp(t,.07f,.55f));
-                    // Listen across the counter, then let the cup draw the gaze back.
-                    float listen=n==6?Ramp(t,.24f,.38f)*(1-Ramp(t,.75f,.91f)):0;
-                    V sight=V.Slerp((aim-closeEye).normalized,(pair-closeEye).normalized,listen*.92f);
-                    Look(closeEye,closeEye+sight*Mathf.Lerp(V.Distance(closeEye,aim),V.Distance(closeEye,pair),listen),24);
-
-                },id);
-                previous=focus;
+                    // Hold the cup in view until the village name makes him look up.
+                    Look(closeEye,V.Lerp(cup,freezeLook,Ramp(n+t,4,6)),24);
+                },id,continuous:true);
             }
             // MC_Off10 ("In Svay Chrum.") — Opharn's stirring slows to a complete freeze!
 
@@ -229,19 +222,19 @@ namespace ThatNight.ChapterTwo
                 float slow = Mathf.Lerp(1.2f, 0f, Ramp(t, .15f, .65f));
                 UpdateStir(slow, 1f);
                 Look(closeEye, V.Lerp(freezeLook, cup, Ease(t)), Mathf.Lerp(24f, 25f, Ease(t)));
-            }, "MC_Off10");
+            }, "MC_Off10",continuous:true);
 
             if (!skip)
             {
-                // Part 2: Right after hearing "Svay Chrum", Opharn releases his spoon and glances sharply over to the 2 workers!
+                // Turn first, then straighten up after releasing the spoon.
                 sound.PlayMysteryScore(.14f);
                 V glanceFromDir = (cup - closeEye).normalized;
-                yield return Shot("06_Overheard", 1.15f, t => {
-                    float u = Ramp(t,.22f,.96f);
-                    spoonWeight = 1f - Ramp(t, 0f, .27f);
-                    V ePos = V.Lerp(closeEye, eye, u);
+                yield return Shot("06_Overheard", 2.15f, t => {
+                    float u = Ramp(t,.06f,.94f);
+                    spoonWeight = 1f - Ramp(t, 0f, .32f);
+                    V ePos = V.Lerp(closeEye, eye, Ramp(t,.19f,1));
                     Look(ePos, ePos + V.Slerp(glanceFromDir, (pair - ePos).normalized, u), Mathf.Lerp(25f, 26f, u));
-                }, null, .80f);
+                }, null, .80f,continuous:true);
                 stirring = false;
                 spoonWeight = 0f;
 
@@ -287,7 +280,7 @@ namespace ThatNight.ChapterTwo
                         if (steps && shoes[(int)Surface.Wood, 0]) steps.PlayOneShot(shoes[(int)Surface.Wood, Random.Range(0, 4)], .32f);
                     }
                     Look(curEye, V.Lerp(last, pair, u), Mathf.Lerp(lastLens, 28f, u));
-                });
+                },continuous:true);
                 curEye = approachEye; face.position = curEye; last = pair; lastLens = 28f;
 
                 yield return Talk("MC_Off11", mom, 3.2f, 33f, turnToOpharn: true);
