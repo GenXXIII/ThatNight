@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 using static ThatNight.ChapterTwo.VillageMotorbike;
 using V = UnityEngine.Vector3;
@@ -44,6 +43,11 @@ namespace ThatNight.ChapterTwo
                 handle.SetParent(hinge,true);
                 hinge.localEulerAngles = V.up * (p.x < 0 ? -96f : 96f);
             }
+            // Keep the laptop, props, lights, seat and all hand anchors in the same frame.
+            var desk=screen.parent;
+            var door=room.Find("Manager office door");
+            desk.position=new V(-8.35f,0,-1.05f);
+            desk.rotation=Quaternion.LookRotation(V.ProjectOnPlane(door.position-desk.position,V.up));
             Doorway(room,"Partition base wall","Manager office door","Door pull");
             Doorway(chief,"Director west base","Director office door","Director door pull");
 
@@ -78,48 +82,6 @@ namespace ThatNight.ChapterTwo
             bounce.transform.SetParent(office,true);
             var deskLight = Practical(DeskPoint(.54f,1.42f,.55f),new Color(1f,.68f,.38f),.48f,1.55f);
             deskLight.transform.SetParent(office,true);
-        }
-
-        // First-person walk. Round the corners in distance space so turns do not restart the gait.
-        IEnumerator CrossOffice(V standing,V startLook)
-        {
-            float y = standing.y;
-            V[] path = { standing, new(-7.14f,y,-3.45f), new(-5.76f,y,-3.55f),
-                new(-.10f,y,-3.55f), new(.04f,y,-.54f), new(2.13f,y,-.42f),
-                new(4.94f,y,.94f), CupSpot+V.up*y };
-            var distances = new float[path.Length];
-            for(int i=1;i<path.Length;i++) distances[i]=distances[i-1]+V.Distance(path[i-1],path[i]);
-            float length = distances[^1];
-            V Along(float d)
-            {
-                for(int i=1;i<path.Length;i++)
-                    if(d<=distances[i]) return V.Lerp(path[i-1],path[i],Mathf.InverseLerp(distances[i-1],distances[i],d));
-                return path[^1];
-            }
-            V Curve(float d) => (Along(d-.58f)+2*Along(d)+Along(d+.58f))*.25f;
-            float next = .32f;
-            int foot = 0;
-            V cup = coffeeMug.position+V.up*.12f;
-            yield return Shot("04_CrossOffice",length/1.47f+.72f,t=>{
-                float d = length*(t-.048f*Mathf.Sin(t*2*Mathf.PI));
-                float gait = Ramp(t,0,.09f)*(1-Ramp(t,.89f,1));
-                float phase = (d-.32f)*Mathf.PI/.715f;
-                V p = V.Lerp(standing,Curve(d),Ramp(t,0,.08f));
-                p = V.Lerp(p,path[^1],Ramp(t,.90f,1));
-                V forward = (Curve(d+1.22f)-Curve(d-.18f)).normalized;
-                V right = V.Cross(V.up,forward);
-                V eye = p + gait*(right*(.017f*Mathf.Cos(phase))+V.up*(.013f*Mathf.Sin(2*phase)));
-                V dir = V.Slerp((startLook-standing).normalized,(forward-V.up*.085f).normalized,Ramp(t,0,.12f));
-                dir = V.Slerp(dir,(cup-eye).normalized,Ramp(t,.855f,1));
-                if(d>=next && t<.975f)
-                {
-                    var floor = p.x < -1.5f || p.x > 1.5f ? Surface.Wood : Surface.Tile;
-                    var clip = shoes[(int)floor,foot++%4];
-                    if(!review && clip) steps.PlayOneShot(clip,.49f);
-                    next+=.715f;
-                }
-                Look(eye,eye+dir*Mathf.Lerp(3f,V.Distance(eye,cup),Ramp(t,.85f,1)),21f+3*Ramp(t,.86f,1));
-            },null,.57f);
         }
     }
 }

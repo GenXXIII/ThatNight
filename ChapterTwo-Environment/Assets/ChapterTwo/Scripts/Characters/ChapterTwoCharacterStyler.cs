@@ -226,7 +226,8 @@ namespace ThatNight.ChapterTwo
                 Vector3 p = smrToM.MultiplyPoint3x4(verts[i]);
                 if (p.y >= 0.14f && p.y <= 0.90f && Mathf.Abs(p.x) < 0.24f)
                 {
-                    float blend = Mathf.SmoothStep(0.14f, 0.22f, p.y) * Mathf.SmoothStep(0.90f, 0.84f, p.y);
+                    float blend = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.14f, .23f, p.y))
+                                * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.90f, .83f, p.y));
                     float shrink = Mathf.Lerp(1f, 0.82f, blend);
                     p.x *= shrink;
                     p.z = (p.z + 0.01f) * shrink - 0.01f;
@@ -240,153 +241,16 @@ namespace ThatNight.ChapterTwo
             return mesh;
         }
 
-        /// <summary>
-        /// Builds and attaches a real 3D skinned Cambodian Sampot Hol tube skirt directly onto
-        /// Aunt's Bip01 skeleton using exact bindposes so it drapes and animates naturally while standing or walking.
-        /// </summary>
-        static void AttachAuntSampotSkirt(SkinnedMeshRenderer baseSmr, Transform modelRoot, Material sampotMat)
+        static void AttachAuntSampotSkirt(SkinnedMeshRenderer body, Transform root, Material silk)
         {
-            if (!baseSmr || !baseSmr.sharedMesh || baseSmr.bones == null || !sampotMat) return;
-            var bones = baseSmr.bones;
-            var boneMap = new Dictionary<string, int>(bones.Length);
-            for (int i = 0; i < bones.Length; i++)
-                if (bones[i] && !boneMap.ContainsKey(bones[i].name)) boneMap[bones[i].name] = i;
-
-            int GetB(string n, int fallback = 0) => boneMap.TryGetValue(n, out int idx) ? idx : fallback;
-            int bPelvis = GetB("Bip01 Pelvis", 0);
-            int bSpine  = GetB("Bip01 Spine", bPelvis);
-            int bLThigh = GetB("Bip01 L Thigh", bPelvis);
-            int bRThigh = GetB("Bip01 R Thigh", bPelvis);
-            int bLCalf  = GetB("Bip01 L Calf", bLThigh);
-            int bRCalf  = GetB("Bip01 R Calf", bRThigh);
-
-            Matrix4x4 mToSmr = baseSmr.transform.worldToLocalMatrix * modelRoot.localToWorldMatrix;
-
-            const int rows = 24, segs = 40;
-            var pts = new Vector3[rows + 1, segs + 1];
-            var bw  = new BoneWeight[rows + 1, segs + 1];
-
-            for (int r = 0; r <= rows; r++)
-            {
-                float u = r / (float)rows;
-                float y = Mathf.Lerp(0.945f, 0.145f, u);
-                float hipCurve = Mathf.Sin(Mathf.Clamp01(u * 2.8f) * Mathf.PI) * 0.018f;
-                float rx = Mathf.Lerp(0.168f, 0.192f, Mathf.SmoothStep(0f, 1f, u)) + hipCurve;
-                float frontZ = y >= 0.50f
-                    ? Mathf.Lerp(0.118f, 0.104f, Mathf.InverseLerp(0.945f, 0.50f, y))
-                    : Mathf.Lerp(0.104f, 0.098f, Mathf.InverseLerp(0.50f, 0.145f, y));
-                float backZ = y >= 0.50f
-                    ? Mathf.Lerp(0.148f, 0.128f, Mathf.InverseLerp(0.945f, 0.50f, y))
-                    : Mathf.Lerp(0.128f, 0.144f, Mathf.InverseLerp(0.50f, 0.145f, y));
-
-                for (int s = 0; s <= segs; s++)
-                {
-                    int si = s % segs;
-                    float a = si * (Mathf.PI * 2f / segs);
-                    float ca = Mathf.Cos(a), sa = Mathf.Sin(a);
-                    // Traditional Cambodian wrapped front overlap seam + subtle woven silk drape pleats
-                    float pleat = 1f + 0.009f * Mathf.Sin(a * 10f) * u;
-                    float wrapOverlap = (sa > 0.45f && ca > 0.02f && ca < 0.35f) ? 0.008f * Mathf.Sin(Mathf.InverseLerp(0.02f, 0.35f, ca) * Mathf.PI) : 0f;
-                    float px = ca * rx * pleat;
-                    float pz = (sa >= 0f ? sa * frontZ : sa * backZ) * pleat + wrapOverlap - 0.008f;
-                    pts[r, s] = new Vector3(px, y, pz);
-
-                    float leftRatio = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.09f, -0.09f, px));
-                    if (y >= 0.88f)
-                    {
-                        float sw = Mathf.InverseLerp(0.88f, 0.945f, y) * 0.25f;
-                        bw[r, s] = new BoneWeight { boneIndex0 = bPelvis, weight0 = 1f - sw, boneIndex1 = bSpine, weight1 = sw };
-                    }
-                    else if (y >= 0.52f)
-                    {
-                        float thighW = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.88f, 0.58f, y)) * 0.78f;
-                        bw[r, s] = new BoneWeight
-                        {
-                            boneIndex0 = bPelvis, weight0 = 1f - thighW,
-                            boneIndex1 = bLThigh, weight1 = thighW * leftRatio,
-                            boneIndex2 = bRThigh, weight2 = thighW * (1f - leftRatio)
-                        };
-                    }
-                    else
-                    {
-                        float calfW = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.52f, 0.36f, y));
-                        int th = leftRatio >= 0.5f ? bLThigh : bRThigh;
-                        int cf = leftRatio >= 0.5f ? bLCalf : bRCalf;
-                        int opp = leftRatio >= 0.5f ? bRCalf : bLCalf;
-                        float mid = 1f - Mathf.Abs(leftRatio * 2f - 1f);
-                        bw[r, s] = new BoneWeight
-                        {
-                            boneIndex0 = th, weight0 = 1f - calfW,
-                            boneIndex1 = cf, weight1 = calfW * (1f - mid * 0.45f),
-                            boneIndex2 = opp, weight2 = calfW * mid * 0.45f
-                        };
-                    }
-                }
-            }
-
-            var verts = new List<Vector3>((rows + 1) * (segs + 1) * 2);
-            var uvs = new List<Vector2>((rows + 1) * (segs + 1) * 2);
-            var tris = new List<int>(rows * segs * 12);
-            var weights = new List<BoneWeight>((rows + 1) * (segs + 1) * 2);
-
-            void AddShell(int rStart, int rEnd, float normalOff, bool flip)
-            {
-                int baseV = verts.Count;
-                int countR = rEnd - rStart;
-                for (int r = rStart; r <= rEnd; r++)
-                {
-                    float vCoord = 1f - (r / (float)rows);
-                    for (int s = 0; s <= segs; s++)
-                    {
-                        Vector3 p = pts[r, s];
-                        if (Mathf.Abs(normalOff) > 1e-5f)
-                        {
-                            Vector3 radial = new Vector3(p.x, 0f, p.z).normalized;
-                            p += radial * normalOff;
-                        }
-                        verts.Add(mToSmr.MultiplyPoint3x4(p));
-                        uvs.Add(new Vector2(s / (float)segs, vCoord));
-                        weights.Add(bw[r, s]);
-                    }
-                }
-                int stride = segs + 1;
-                for (int r = 0; r < countR; r++)
-                for (int s = 0; s < segs; s++)
-                {
-                    int i0 = baseV + r * stride + s;
-                    int i1 = i0 + 1;
-                    int i2 = i0 + stride;
-                    int i3 = i2 + 1;
-                    if (!flip) { tris.Add(i0); tris.Add(i1); tris.Add(i2); tris.Add(i1); tris.Add(i3); tris.Add(i2); }
-                    else       { tris.Add(i0); tris.Add(i2); tris.Add(i1); tris.Add(i1); tris.Add(i2); tris.Add(i3); }
-                }
-            }
-
-            AddShell(0, rows, 0f, false);
-            AddShell(rows - 4, rows, -0.004f, true);
-
-            var skirtMesh = new Mesh { name = "AuntKhmerSampotHol" };
-            skirtMesh.SetVertices(verts);
-            skirtMesh.SetUVs(0, uvs);
-            skirtMesh.SetTriangles(tris, 0);
-            skirtMesh.boneWeights = weights.ToArray();
-            skirtMesh.bindposes = baseSmr.sharedMesh.bindposes;
-            skirtMesh.RecalculateNormals();
-            skirtMesh.RecalculateBounds();
-
-            var go = new GameObject(AccGroupName);
-            go.transform.SetParent(baseSmr.transform.parent, false);
-            go.transform.localPosition = baseSmr.transform.localPosition;
-            go.transform.localRotation = baseSmr.transform.localRotation;
-            go.transform.localScale = baseSmr.transform.localScale;
-            var smr = go.AddComponent<SkinnedMeshRenderer>();
-            smr.sharedMesh = skirtMesh;
-            smr.bones = bones;
-            smr.rootBone = baseSmr.rootBone;
-            smr.sharedMaterial = sampotMat;
-            smr.updateWhenOffscreen = true;
-            smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-            smr.receiveShadows = true;
+            if (!body || !silk) return;
+            Transform Bone(string name) => FindDeep(root, "Bip01 " + name);
+            var left = new SampotDrape.Leg(Bone("L Thigh"), Bone("L Calf"), Bone("L Foot"));
+            var right = new SampotDrape.Leg(Bone("R Thigh"), Bone("R Calf"), Bone("R Foot"));
+            if (!left.Valid || !right.Valid) return;
+            var skirt = new GameObject(AccGroupName);
+            skirt.transform.SetParent(root, false);
+            skirt.AddComponent<SampotDrape>().Bind(left, right, silk);
         }
 
         /// <summary>

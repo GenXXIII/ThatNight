@@ -8,7 +8,7 @@ namespace ThatNight.ChapterTwo
     public sealed partial class RootsDirector
     {
         enum EquipPose { Empty, TorchOnly, GunOnly, GunAndTorch }
-        enum FingerPose { Relaxed, TypingHover, TypingTap, TorchFist, PistolGrip, SupportWrap, CoffeePinch, OpenPalm, Pinch, Hook, Wheel, Sampeah, IncenseGrip }
+        enum FingerPose { Relaxed, TypingHover, TypingTap, ScreenTap, TorchFist, PistolGrip, SupportWrap, CoffeePinch, OpenPalm, Pinch, Hook, Wheel, Kettle, Cup, Phone, Sachet, Sampeah, IncenseGrip }
 
         // First-person skin uses the articulated MaleBase skeleton, independent of the uniform.
         GameObject fpsRig;
@@ -51,7 +51,7 @@ namespace ThatNight.ChapterTwo
         V leftElbowHintW,rightElbowHintW;
         V leftShoulderCam,rightShoulderCam;
         FingerPose leftFingerPose=FingerPose.Relaxed,rightFingerPose=FingerPose.Relaxed;
-        float leftTapPulse,rightTapPulse;
+        Vector4 leftTaps,rightTaps;
 
         static Transform FindChildRecursive(Transform root,string exactName)
         {
@@ -121,20 +121,7 @@ namespace ThatNight.ChapterTwo
                 }
                 dst.SetTriangles(dstTris,sub);
             }
-            // GuestM4 packs the hands into the two lower corners. The rest of this
-            // atlas is clothing. Map it to the bare wrist strip on the clone only.
-            var uv=src.uv;
-            for(int i=0;i<uv.Length;i++)
-            {
-                if(!keepVert[i])continue;
-                float u=uv[i].x, v=uv[i].y;
-                float edge=Mathf.Min(u,1-u);
-                if(v<.203f && edge<.213f)continue;
-                float skinU=.054f+.135f*Mathf.PingPong(edge*6f,1);
-                float skinV=.123f+.067f*Mathf.PingPong(v*7f,1);
-                uv[i]=new Vector2(u<.5f?skinU:1-skinU,skinV);
-            }
-            dst.uv=uv;
+            // Retain the shirt, sleeve seam and the original hand islands in the body atlas.
             dst.bounds=new Bounds(V.zero,V.one*3.2f);
             return dst;
         }
@@ -224,10 +211,14 @@ namespace ThatNight.ChapterTwo
                     name="Opharn bare hands", mainTexture=baseMat.mainTexture
                 };
                 fpsSkinMat.SetFloat("_Glossiness",.14f);
-                fpsSkinMat.DisableKeyword("_EMISSION");
+                fpsSkinMat.SetTexture("_EmissionMap",fpsSkinMat.mainTexture);
+                fpsSkinMat.SetColor("_EmissionColor",Color.black);
+                fpsSkinMat.EnableKeyword("_EMISSION");
                 fpsSmr.sharedMaterial=fpsSkinMat;
             }
 
+            RolledCuff(lFore,lHand);
+            RolledCuff(rFore,rHand);
             reach=Node(rHand?rHand:view.transform,"Reach anchor",V.zero);
 
             // =====================================================================
@@ -498,54 +489,52 @@ namespace ThatNight.ChapterTwo
             effects.pitch=1f;
         }
 
-        // The source fingers are already curled in their rest pose. Values below are
-        // additional knuckle angles, ordered index through little finger.
-        void PoseRealFingers(bool isLeft,FingerPose pose,float tapPulse)
+        // Each finger settles separately. The proximal joint starts the grasp,
+        // with the fingertips following and the thumb closing against the prop.
+        void PoseRealFingers(bool isLeft,FingerPose pose,Vector4 taps)
         {
             var fingers=isLeft?lFingers:rFingers;
             var rests=isLeft?lFingerRests:rFingerRests;
             var thumb=isLeft?lThumb:rThumb;
             var thumbRest=isLeft?lThumbRests:rThumbRests;
-            Vector4 curls=pose switch
-            {
-                FingerPose.TypingHover=>new Vector4(-9,-10,-12,-16),
-                FingerPose.TypingTap=>new Vector4(-9+Mathf.Max(tapPulse,0)*16,-10+Mathf.Max(-tapPulse,0)*15,-12,-16),
-                FingerPose.Wheel=>new Vector4(46,52,50,44),
-                FingerPose.TorchFist=>new Vector4(47,52,51,43),
-                FingerPose.PistolGrip=>new Vector4(-5,51,51,44),
-                FingerPose.SupportWrap=>new Vector4(33,39,41,35),
-                FingerPose.CoffeePinch=>new Vector4(32,37,43,42),
-                FingerPose.Pinch=>new Vector4(15,24,31,30),
-                FingerPose.Hook=>new Vector4(21,23,24,19),
-                FingerPose.OpenPalm=>new Vector4(-9,-12,-15,-22),
-                _=>new Vector4(6,9,11,9)
-            };
-            float thumbCurl=pose switch
-            {
-                FingerPose.Wheel=>19,FingerPose.CoffeePinch=>28, FingerPose.Pinch=>21,
-                FingerPose.OpenPalm=>-6, _=>11
-            };
-            float blend=1-Mathf.Exp(-(pose==FingerPose.TypingTap?55:32)*Time.deltaTime);
+            var palm=isLeft?lHand:rHand;
+            bool typingPose=pose==FingerPose.TypingTap||pose==FingerPose.TypingHover;
+            bool pressing=pose==FingerPose.ScreenTap||pose==FingerPose.Sampeah;
+            float rate=typingPose?58:pressing?40:pose==FingerPose.Relaxed?17:27;
+            float breath=Mathf.Sin(Time.time*2.2f+(isLeft?1.7f:0))*1.7f;
             for(int f=0;f<4;f++)
             for(int j=0;j<3;j++)
             {
                 Transform bone=fingers[f,j];
                 if(!bone)continue;
-                float curl=curls[f]*(j==0?1f:j==1?1.22f:.72f);
-                if(pose==FingerPose.PistolGrip&&f==0)curl=j==0?-10f:j==1?-6f:2f;
-                if(pose==FingerPose.PistolGrip&&f>0)curl+=f==3?9:5;
-                if(pose==FingerPose.Hook&&j==1)curl+=23;
-                float spread=j==0&&(pose==FingerPose.OpenPalm||pose==FingerPose.TypingTap||pose==FingerPose.TypingHover)?(1.5f-f)*(isLeft?-3:3):0;
-                // The imported grip fingers have up to 23 degrees of roll in the bind pose.
-                // Flatten the curl plane so the middle finger settles below the guard.
-                float roll=pose==FingerPose.PistolGrip&&j==0&&f>0?(f==3?-21:-15):0;
-                Quaternion target=rests[f,j]*Quaternion.AngleAxis(roll,V.right)*Quaternion.Euler(0,spread,-curl);
-                if(pose==FingerPose.Sampeah)
+                float blend=1-Mathf.Exp(-rate*Time.deltaTime/(1+.07f*f+.14f*j));
+                Quaternion target;
+                if(pose==FingerPose.PistolGrip)
+                {
+                    float curl=f==0?(j==0?-10f:j==1?-6f:2f):
+                        (f==3?44:51)*(j==0?1f:j==1?1.22f:.72f)+(f==3?9:5);
+                    float roll=j==0&&f>0?(f==3?-21:-15):0;
+                    target=rests[f,j]*Quaternion.AngleAxis(roll,V.right)*Quaternion.Euler(0,0,-curl);
+                }
+                else if(typingPose)
+                {
+                    // Work from the palm plane. The little finger starts 14 mm lower and
+                    // considerably more curled than the index on the imported hands.
+                    var hand=isLeft?lHand:rHand;
+                    float strike=f==0?31f:f==1?25f:f==2?24f:19f;
+                    float bend=strike-16f*(1-taps[f])+(j==0?-10f:j==1?5f:16f);
+                    float angle=bend*Mathf.Deg2Rad;
+                    float fan=(isLeft?1:-1)*(f-1.5f)*.125f;
+                    V axis=hand.TransformDirection(new V(-Mathf.Cos(angle),Mathf.Sin(angle),fan));
+                    V local=bone.parent.InverseTransformDirection(axis);
+                    target=Quaternion.FromToRotation(rests[f,j]*V.left,local)*rests[f,j];
+                }
+                else if(pose==FingerPose.Sampeah)
                 {
                     // The bind pose curls progressively toward the little finger. Align each
                     // phalanx in palm space so opposing fingertips meet without crossing.
                     var hand=isLeft?lHand:rHand;
-                    float inward=f==3?-.075f:f==2?.012f:.07f;
+                    float inward=f==0?.106f:f==1?.09f:f==2?.046f:-.102f;
                     V axis=hand.TransformDirection(new V(-1,inward,0));
                     V local=bone.parent.InverseTransformDirection(axis);
                     target=Quaternion.FromToRotation(rests[f,j]*V.left,local)*rests[f,j];
@@ -559,17 +548,23 @@ namespace ThatNight.ChapterTwo
                     V local=bone.parent.InverseTransformDirection(incensePackModel.TransformDirection(direction));
                     target=Quaternion.FromToRotation(rests[f,j]*V.left,local)*rests[f,j];
                 }
+                else
+                {
+                    V axis=palm.TransformDirection(GripJoint(pose,f,j,isLeft,breath));
+                    V local=bone.parent.InverseTransformDirection(axis);
+                    target=Quaternion.FromToRotation(rests[f,j]*V.left,local)*rests[f,j];
+                }
                 bone.localRotation=Quaternion.Slerp(bone.localRotation,target,blend);
             }
             for(int j=0;j<3;j++)
             {
                 if(!thumb[j])continue;
-                float bend=thumbCurl*(j==0?1f:j==1?.8f:.54f);
-                Quaternion target=thumbRest[j]*Quaternion.Euler(0,0,-bend);
+                float blend=1-Mathf.Exp(-rate*Time.deltaTime/(1.14f+.10f*j));
+                Quaternion target;
                 if(pose==FingerPose.Sampeah)
                 {
                     var hand=isLeft?lHand:rHand;
-                    V axis=hand.TransformDirection(new V(-1,.02f,(isLeft?-1:1)*(j==0?.39f:.045f)));
+                    V axis=hand.TransformDirection(new V(-1,.05f,(isLeft?-1:1)*(j==0?.39f:.045f)));
                     V local=thumb[j].parent.InverseTransformDirection(axis);
                     target=Quaternion.FromToRotation(thumbRest[j]*V.left,local)*thumbRest[j];
                 }
@@ -579,15 +574,11 @@ namespace ThatNight.ChapterTwo
                     V local=thumb[j].parent.InverseTransformDirection(axis);
                     target=Quaternion.FromToRotation(thumbRest[j]*V.left,local)*thumbRest[j];
                 }
-                else if(pose==FingerPose.PistolGrip||pose==FingerPose.TorchFist)
+                else
                 {
-                    // Route the thumb around the backstrap or over the tail switch.
-                    // These directions are local to the prop or the mirrored hand.
-                    float side=isLeft?-1:1;
                     V axis=pose==FingerPose.PistolGrip
                         ?gunModel.TransformDirection(j==0?new V(-26,-6,6):j==1?new V(-18,-9,24):new V(0,-6,21))
-                        :(isLeft?lHand:rHand).TransformDirection(j==0?new V(-21,10,19*side):
-                            j==1?new V(-24,16,11*side):new V(-19,12,-2*side));
+                        :palm.TransformDirection(GripThumb(pose,j,isLeft));
                     V local=thumb[j].parent.InverseTransformDirection(axis);
                     target=Quaternion.FromToRotation(thumbRest[j]*V.left,local)*thumbRest[j];
                 }
@@ -598,7 +589,7 @@ namespace ThatNight.ChapterTwo
 
         // Exact 2-bone analytic IK on MaleBase's real UpperArm -> Forearm -> Hand chain!
         static void SolveRealArmIK(Transform upper,Transform fore,Transform hand,
-            V shoulderWorld,V targetHandWorld,Quaternion targetHandRotWorld,V elbowHintWorld)
+            V shoulderWorld,V targetHandWorld,Quaternion targetHandRotWorld,V elbowHintWorld,bool followArmRoll=false)
         {
             if(!upper||!fore||!hand)return;
             // Pin shoulder smoothly in camera space so the arm enters frame cleanly like AAA FPS / bodycam rigs
@@ -621,6 +612,9 @@ namespace ThatNight.ChapterTwo
             bendDir=bendDir.sqrMagnitude<1e-4f?V.down:bendDir.normalized;
             V desiredElbow=shoulderWorld+dir*(l1*cosA)+bendDir*(l1*sinA);
 
+            Quaternion foreRest=fore.localRotation;
+            V elbowAxis=upper.InverseTransformDirection((fore.position-upper.position).normalized);
+
             // Rotate upper arm so forearm joint reaches desiredElbow
             V curUpperDir=(fore.position-upper.position).normalized;
             V tgtUpperDir=(desiredElbow-upper.position).normalized;
@@ -638,6 +632,16 @@ namespace ThatNight.ChapterTwo
             {
                 float twist=V.SignedAngle(neutral,wanted,tgtForeDir);
                 fore.rotation=Quaternion.AngleAxis(Mathf.Clamp(twist*.78f,-85,85),tgtForeDir)*fore.rotation;
+            }
+            if(followArmRoll)
+            {
+                // Carry forearm roll back through the shoulder. The shortest rotation from
+                // bind pose alone can twist the elbow skin by 180 degrees during a reach.
+                // Preserve the solved bend, wrist position and prop contact.
+                Quaternion solved=fore.rotation;
+                Quaternion untwisted=solved*Quaternion.Inverse(foreRest);
+                upper.rotation=Quaternion.FromToRotation(untwisted*elbowAxis,tgtUpperDir)*untwisted;
+                fore.rotation=solved;
             }
             hand.rotation=targetHandRotWorld;
         }
@@ -660,8 +664,19 @@ namespace ThatNight.ChapterTwo
             if(leftArmActive)
             {
                 V lShW=view.transform.TransformPoint(leftShoulderCam);
-                SolveRealArmIK(lUpper,lFore,lHand,lShW,leftHandTargetW,leftHandRotW,leftElbowHintW);
-                PoseRealFingers(true,leftFingerPose,leftTapPulse);
+                SolveRealArmIK(lUpper,lFore,lHand,lShW,leftHandTargetW,leftHandRotW,leftElbowHintW,true);
+                PoseRealFingers(true,leftFingerPose,leftTaps);
+                // The index pad sits off the wrist axis. Correct for the actual posed bones.
+                if(callPhone && leftFingerPose==FingerPose.ScreenTap && lFingers[0,2])
+                {
+                    V pad=lFingers[0,2].TransformPoint(-.017f,0,0);
+                    V contact=callPhone.TransformPoint(0,-.031f,.009f);
+                    V correction=(contact-pad)*Ramp(dialTap,.68f,1);
+                    V wrist=lHand.position+correction;
+                    V reachToKey=wrist-lShW;
+                    lShW+=reachToKey.normalized*Mathf.Clamp(reachToKey.magnitude-.45f,0,.055f);
+                    SolveRealArmIK(lUpper,lFore,lHand,lShW,wrist,leftHandRotW,leftElbowHintW);
+                }
             }
             else if(lUpper)
             {
@@ -672,8 +687,8 @@ namespace ThatNight.ChapterTwo
             if(rightArmActive)
             {
                 V rShW=view.transform.TransformPoint(rightShoulderCam);
-                SolveRealArmIK(rUpper,rFore,rHand,rShW,rightHandTargetW,rightHandRotW,rightElbowHintW);
-                PoseRealFingers(false,rightFingerPose,rightTapPulse);
+                SolveRealArmIK(rUpper,rFore,rHand,rShW,rightHandTargetW,rightHandRotW,rightElbowHintW,true);
+                PoseRealFingers(false,rightFingerPose,rightTaps);
             }
             else if(rUpper)
             {
@@ -718,7 +733,7 @@ namespace ThatNight.ChapterTwo
             leftArmActive=rightArmActive=false;
             leftShoulderCam=new V(-.20f,-.23f,-.045f);
             rightShoulderCam=new V(.20f,-.23f,-.045f);
-            leftTapPulse=rightTapPulse=0;
+            leftTaps=rightTaps=Vector4.zero;
             DeskHands();
             WheelHands();
             float dt=Mathf.Min(Time.deltaTime,.1f);
@@ -777,6 +792,9 @@ namespace ThatNight.ChapterTwo
             {
                 float shade=atVillage&&!visiting?(player.FlashlightOn?.82f:.58f):1f;
                 fpsSkinMat.color=new Color(shade,shade,shade,1f);
+                // A small amount of spill reaches the nearer arm alongside the beam.
+                float bounce=player.FlashlightOn&&!visiting&&(atVillage||inForest)?.036f:0;
+                fpsSkinMat.SetColor("_EmissionColor",new Color(1,.85f,.72f)*bounce);
             }
         }
 
@@ -847,9 +865,9 @@ namespace ThatNight.ChapterTwo
             Quaternion lampRot=Quaternion.Slerp(swing,Quaternion.identity,u*.92f)*
                 Quaternion.Euler(7f*run,-5f*run,0);
             V solo=new V(.218f,-.123f,.336f)+motion+tuck;
-            // Brace the left wrist underneath the right. Keeping this offset in the
-            // pistol frame lets both elbows follow the same aim and stride changes.
-            V paired=pistol+barrel*new V(.012f,-.047f,.014f);
+            // The reverse grip puts the torch centre 55 mm inside the left wrist.
+            // Allow room for both knuckles when the wrists draw up beside each other.
+            V paired=pistol+barrel*new V(-.154f,-.081f,.015f);
             V passR=new V(.059f,-.204f,.267f)+motion*.35f;
             V passL=new V(-.056f,-.205f,.337f)+motion*.35f;
             V r=gun?pistol:V.Lerp(solo,passR,meet);
@@ -868,7 +886,7 @@ namespace ThatNight.ChapterTwo
                 if(reachLeft)support*=1-stow;
                 else rise*=1-stow;
                 if(reachLeft)r+=new V(.025f,-.046f,-.052f)*stow;
-                else l+=new V(-.226f,.006f,-.044f)*Ease(stow);
+                else l+=new V(-.084f,.018f,-.044f)*Ease(stow);
             }
             rightArmActive=rise>.001f;
             leftArmActive=(gun||transfer)&&support>.001f;
@@ -891,7 +909,7 @@ namespace ThatNight.ChapterTwo
                 }
             }
             float brace=leftLight?Ease(Mathf.Min(rise,support))*(transfer?Ramp(pass,.63f,1):1):0;
-            leftShoulderCam=V.Lerp(leftShoulderCam,new V(-.165f,-.202f,.003f),brace);
+            leftShoulderCam=V.Lerp(leftShoulderCam,new V(-.18f,-.205f,.006f),brace);
             rightElbowHintW=eye.TransformPoint(V.Lerp(new V(.31f,-.43f,.03f),new V(.41f,-.32f,.05f),brace));
             leftElbowHintW=eye.TransformPoint(V.Lerp(new V(-.30f,-.43f,.03f),new V(-.36f,-.265f,.085f),brace));
             rightFingerPose=gun?FingerPose.PistolGrip:transfer&&pass>.37f?FingerPose.Relaxed:FingerPose.TorchFist;

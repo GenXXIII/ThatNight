@@ -97,6 +97,7 @@ namespace ThatNight.ChapterTwo
         {
             review=Array.IndexOf(Environment.GetCommandLineArgs(),"-chapter2Review")>=0;
             openingFilm=!review&&Array.IndexOf(Environment.GetCommandLineArgs(),"-openingFilm")>=0;
+            recordInserts=review&&Array.IndexOf(Environment.GetCommandLineArgs(),"-reviewInserts")>=0;
             if(openingFilm) StartCoroutine(RecordOpening());
             Cursor.visible=false;
             RenderSettings.skybox=sky=new Material(RenderSettings.skybox);
@@ -229,9 +230,9 @@ namespace ThatNight.ChapterTwo
                 float voiceSpan=Mathf.Max(story.GetVoiceDuration(l.id)+.38f,story.GetReadableDuration(l.english,l.id)+.18f);
                 seconds=Mathf.Max(seconds,voiceLead+voiceSpan);
             }
-            if(review)seconds=Mathf.Max(.56f,seconds*.23f);
+            if(review&&!insertActive)seconds=Mathf.Max(.56f,seconds*.23f);
             bool taken=false,spoke=false;
-            for(float t=0;t<1;t+=Time.deltaTime/seconds)
+            for(float t=0;t<1;t+=(insertActive?1f/24:Time.deltaTime)/seconds)
             {
                 if(skip)break;
                 if(pendingLine!=null&&!spoke&&t*seconds>=voiceLead)
@@ -241,7 +242,7 @@ namespace ThatNight.ChapterTwo
                     story.SetCinematicSubtitle(pendingRole,pendingWho,pendingLine.english,pendingLine.id);
                 }
                 move(t);
-                if(review&&!taken&&t>=still)
+                if(review&&!taken&&t>=still&&!insertActive)
                 {
                     taken=true;yield return new WaitForEndOfFrame();
                     cam.CaptureFrameNow(name,true);

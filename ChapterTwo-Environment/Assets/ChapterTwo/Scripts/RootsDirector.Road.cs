@@ -269,6 +269,17 @@ namespace ThatNight.ChapterTwo
                 }
             }
 
+            // Keep the horizon closed down the highway and between the rice plots.
+            Part("Distant highway",new V(0,-.015f,367),new V(8,.06f,158),asphalt);
+            Part("Distant fields",new V(0,-.16f,379),new V(320,.12f,160),meadow);
+            for(int i=-10;i<=10;i++)
+            {
+                Part("Low wooded hills",new V(i*14,-4,NextR(314,332)),
+                     new V(NextR(33,52),NextR(23,48),41),palmLeaf,PrimitiveType.Sphere);
+                foreach(int side in new[]{-1,1})
+                    Part("Paddy windbreak",new V(side*NextR(101,118),-3,135+15*i),
+                        new V(29,NextR(17,31),NextR(27,47)),riceDeep,PrimitiveType.Sphere);
+            }
             OptimizeHierarchy(strip,keepLargeShadows:false);
             CombineStaticGroup(strip);
 
@@ -292,19 +303,41 @@ namespace ThatNight.ChapterTwo
             try
             {
                 cam.SetGrade(.06f,.03f,1.12f);
-                RenderSettings.fogDensity=.009f;
+                RenderSettings.fogDensity=.014f;
                 sound.PlayCarHighwayAmbience(.38f);
                 sound.PlayMysteryScore(.15f);
-                PlaceCar(8f,0f,.54f);
+                void Travel(float seconds) => PlaceCar(8+seconds*(220/15.85f),seconds,
+                    Mathf.Lerp(.58f,.31f,Ease(seconds/15.85f)));
+                allowGlance=false;
+                Show(man.transform,true);
+                Travel(0);
+                Place(man,sedan.TransformPoint(-.374f,0,-.3f),0,Mode.CarDriving);
+                yield return Shot("26F_HighwayExterior",4.65f,t=>{
+                    Travel(t*4.65f);
+                    man.transform.SetPositionAndRotation(sedan.TransformPoint(-.374f,0,-.3f),sedan.rotation);
+                    fade=1-Ramp(t,0,.16f);
+                    Look(sedan.TransformPoint(-3.45f+.85f*t,1.65f+.45f*t,-6.6f),
+                         sedan.TransformPoint(0,.87f,1.3f),30);
+                });
+                Show(man.transform,false);
                 allowGlance=true;
                 wheelInView=steering;wheelRelease=0;
-                yield return Shot("26G_DriverCabin",15.85f,t=>{
-                    PlaceCar(8f+220f*t,t*15.85f,Mathf.Lerp(.54f,.06f,Ease(t)));
-                    fade=1-Ramp(t,0,.10f)+Ramp(t,.92f,1);
+                yield return Shot("26G_DriverCabin",6.5f,t=>{
+                    Travel(4.65f+t*6.5f);
+                    fade=0;
                     var eye=sedan.TransformPoint(-.374f,1.234f,-.258f);
                     float glanceRoad=Ramp(t,.26f,.34f)*(1-Ramp(t,.42f,.52f));
                     V aim=sedan.forward*12f+sedan.right*(glanceRoad*2.12f)-V.up*(1.83f-.63f*glanceRoad);
                     Look(eye,eye+aim,19.8f,0,.0025f);
+                });
+                wheelInView=null;
+                allowGlance=false;
+                yield return Shot("26H_Overhead",4.7f,t=>{
+                    Travel(11.15f+t*4.7f);
+                    V roof=sedan.position+V.up*1.4f;
+                    V eye=roof+new V(0,7.6f+2.7f*Ease(t),-5.45f-1.1f*t);
+                    Look(eye,roof+V.forward*.72f,27);
+                    fade=Ramp(t,.85f,1);
                 });
             }
             finally

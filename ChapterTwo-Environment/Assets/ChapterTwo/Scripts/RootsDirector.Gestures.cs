@@ -87,9 +87,13 @@ namespace ThatNight.ChapterTwo
             dragging=Focus.None;
         }
 
+        V leanAnchor;
+        float HoldUntil=>handling==Focus.Case&&!openedCase?.89f:handling==Focus.Mirror?.97f:.72f;
+
         void BeginHandling(Focus item)
         {
             handling=item;
+            leanAnchor=item==Focus.Case&&lid?lid.TransformPoint(0,.012f,-.248f):Aim(item);
             gestureClock=0;
             player.LockAction(true);
         }
@@ -97,11 +101,11 @@ namespace ThatNight.ChapterTwo
         void TickHandling()
         {
             gestureClock+=Time.deltaTime;
-            float u=Mathf.Clamp01(gestureClock/.91f);
-            reachAmount=Ramp(gestureClock,.14f,.40f)*(1-Ramp(gestureClock,.55f,.76f));
+            float u=Mathf.Clamp01(gestureClock/(HoldUntil+.49f));
+            reachAmount=Ramp(gestureClock,.14f,.53f)*(1-Ramp(gestureClock,HoldUntil,HoldUntil+.35f));
             if(handling==Focus.Case&&!openedCase)
             {
-                lidAngle=Ramp(gestureClock,.43f,.78f);
+                lidAngle=Mathf.InverseLerp(.57f,1.20f,gestureClock);
                 lid.localEulerAngles=V.right*(108*Ease(lidAngle));
             }
             if(u<1)return;
@@ -109,6 +113,24 @@ namespace ThatNight.ChapterTwo
             handling=Focus.None;
             player.LockAction(false);
             Examine(item);
+        }
+
+        // One beat per character, alternating hands. A finger lifts while its neighbour lands.
+        static readonly int[] KeyPattern={0,1,2,0,1,3,0,2,3,1,2,0,1,2,0,3};
+        Vector4 TypingFingers(int hand)
+        {
+            Vector4 taps=Vector4.zero;
+            int beat=Mathf.FloorToInt(typingBeat);
+            for(int i=beat-1;i<=beat+1;i++)
+            {
+                if(i<0||(i&1)!=hand)continue;
+                float distance=Mathf.Abs(typingBeat-i-.66f);
+                float press=1-Ramp(distance,0,.74f);
+                int finger=KeyPattern[i%KeyPattern.Length];
+                taps[finger]+=press;
+                taps[(finger+1)%4]-=.19f*press;
+            }
+            return taps;
         }
 
         void DeskHands()
@@ -126,19 +148,18 @@ namespace ThatNight.ChapterTwo
             for(int i=0;i<2;i++)
             {
                 float side=i==0?-1f:1f;
-                float phase=(typingBeat+i)*Mathf.PI*.5f;
-                float pulse=holding?Mathf.Sin(phase):0;
-                float keyStrike=pulse*pulse;
-                float rowShift=Mathf.Sin(Time.time*(3.1f+i*0.9f)+i*1.7f);
-                float colShift=Mathf.Cos(Time.time*(4.3f-i*0.7f)+i*2.3f);
+                Vector4 taps=holding?TypingFingers(i):Vector4.zero;
+                float keyStrike=Mathf.Max(Mathf.Max(taps.x,taps.y),Mathf.Max(taps.z,taps.w));
+                float rowShift=.62f*Mathf.Sin(typingBeat*.47f+i);
+                float colShift=.52f*Mathf.Cos(typingBeat*.37f+i)+.46f*(taps.w-taps.x);
                 float dropOffset=(1f-lift)*0.15f;
 
                 // Wrist position right at the laptop palm-rest so real sculpted fingers land cleanly on the black keys!
                 V wristPos=DeskPoint(
                     side*(0.088f+0.018f*colShift),
-                    0.890f-0.009f*keyStrike-dropOffset,
+                    0.885f-0.004f*keyStrike-dropOffset,
                     0.322f+0.022f*rowShift-dropOffset*0.55f);
-                V fDir=(deskFwd-deskRight*(side*0.14f)-deskUp*(0.16f+0.08f*keyStrike)).normalized;
+                V fDir=(deskFwd-deskRight*(side*0.14f)-deskUp*(0.134f+0.014f*keyStrike)).normalized;
                 V bDir=(deskUp+deskRight*(side*0.12f)).normalized;
                 Quaternion rot=BipHandRotation(fDir,bDir);
                 V elbow=DeskPoint(side*0.26f,0.78f,-0.06f);
@@ -151,7 +172,7 @@ namespace ThatNight.ChapterTwo
                     leftElbowHintW=elbow;
                     leftShoulderCam=new V(-.22f,-.24f,-.06f);
                     leftFingerPose=holding?FingerPose.TypingTap:FingerPose.TypingHover;
-                    leftTapPulse=pulse;
+                    leftTaps=taps;
                 }
                 else
                 {
@@ -161,7 +182,7 @@ namespace ThatNight.ChapterTwo
                     rightElbowHintW=elbow;
                     rightShoulderCam=new V(.22f,-.24f,-.06f);
                     rightFingerPose=holding?FingerPose.TypingTap:FingerPose.TypingHover;
-                    rightTapPulse=pulse;
+                    rightTaps=taps;
                 }
             }
         }
@@ -236,7 +257,11 @@ namespace ThatNight.ChapterTwo
                 contactPose=FingerPose.Pinch;
                 if(handling==Focus.Case&&lid)
                 {
-                    contactPoint=lid.TransformPoint(0,.012f,-.248f);
+                    // Ride the latch while it lifts, then withdraw along the same arc
+                    // without chasing the lid all the way to the far hinge.
+                    float angle=Mathf.Min(60,108*Ease(lidAngle));
+                    V latch=Quaternion.Euler(angle,0,0)*new V(0,.012f,-.248f);
+                    contactPoint=lid.parent.TransformPoint(lid.localPosition+latch);
                     contactPose=FingerPose.Hook;
                 }
                 if(handling==Focus.Journal&&diary)
@@ -244,18 +269,18 @@ namespace ThatNight.ChapterTwo
                 if(handling==Focus.Mirror)
                 {
                     contactPose=FingerPose.OpenPalm;
-                    contactPoint+=view.transform.right*(.065f*Mathf.Sin(gestureClock*8));
+                    contactPoint+=view.transform.right*Mathf.Lerp(-.05f,.068f,Ramp(gestureClock,.48f,.94f));
                 }
             }
 
-            bool extend=door&&!panelReleased||(handling!=Focus.None&&gestureClock<.55f);
+            bool extend=door&&!panelReleased||(handling!=Focus.None&&gestureClock<HoldUntil);
             stow=Mathf.MoveTowards(stow,extend||handTravel>0?1:0,dt*7.2f);
             if(!extend||stow>=1)
-                handTravel=Mathf.MoveTowards(handTravel,extend?1:0,dt*(extend?3.8f:4.8f));
+                handTravel=Mathf.MoveTowards(handTravel,extend?1:0,dt*(extend?2.65f:3.05f));
             if(working)
             {
-                float bend=door?Ease(handTravel):Ramp(gestureClock,.025f,.355f)*(1-Ramp(gestureClock,.55f,.83f));
-                player.LeanTo(contactPoint,bend,door,dt);
+                float bend=door?Ease(handTravel):Ramp(gestureClock,.025f,.43f)*(1-Ramp(gestureClock,HoldUntil+.06f,HoldUntil+.45f));
+                player.LeanTo(door?contactPoint:leanAnchor,bend,door,dt);
             }
             if(stow<=0&&!working)usingHand=false;
         }
@@ -273,14 +298,16 @@ namespace ThatNight.ChapterTwo
             V back=press?normal:new V(side*.5f,.84f,-.1f);
             // Roll the wrist towards the surface before the fingertips arrive.
             Quaternion palm=BipHandRotation(direction,back);
-            V contact=point+normal*(press?.014f:.010f)-palm*new V(press?-.094f:-.135f,.012f,0)*1.04f;
+            V pad=press?new V(-.094f,.012f,0):contactPose==FingerPose.Pinch
+                ?new V(PinchOffset.x,PinchOffset.y,side*PinchOffset.z):new V(-.105f,.04f,0);
+            V contact=point+normal*(press?.014f:.006f)-palm*pad*1.04f;
             V shoulder=new V(side*.18f,-.20f,.035f);
             // Protract the shoulder before straightening the elbow. Keep bone lengths fixed.
             V extension=contact-shoulder;
             // Once the leaf swings beyond reach, let it coast instead of stretching the arm.
             if(carryingDoor&&handTravel>=.99f&&extension.magnitude>.715f)panelReleased=true;
-            shoulder+=extension.normalized*(u*Mathf.Clamp(extension.magnitude-.51f,0,.125f));
-            V end=shoulder+V.ClampMagnitude(contact-shoulder,.545f);
+            shoulder+=extension.normalized*(u*Mathf.Clamp(extension.magnitude-.47f,0,.055f));
+            V end=shoulder+V.ClampMagnitude(contact-shoulder,.50f);
             V start=new V(side*.26f,-.48f,.13f);
             V arc=new V(side*.045f,.060f,-.038f)*Mathf.Sin(u*Mathf.PI);
             V wrist=V.Lerp(start,end,u)+arc;
@@ -312,7 +339,7 @@ namespace ThatNight.ChapterTwo
         bool picking,necklaceHeld;
         float liftChain,torchRaise,ward,struggle,clutch;
         V clasp;
-        static readonly V PinchOffset=new V(-.091f,.033f,.009f);
+        static readonly V PinchOffset=new V(-.11f,.034f,.024f);
 
         void FollowClasp()
         {
@@ -358,7 +385,7 @@ namespace ThatNight.ChapterTwo
             rightElbowHintW=eye.position+right*.38f-V.up*.4f;
             rightShoulderCam=eye.InverseTransformPoint(eye.position+right*.18f-V.up*.17f+forward*.055f);
             V extension=eye.InverseTransformPoint(wrist)-rightShoulderCam;
-            rightShoulderCam+=extension.normalized*Mathf.Clamp(extension.magnitude-.45f,0,.19f);
+            rightShoulderCam+=extension.normalized*Mathf.Clamp(extension.magnitude-.46f,0,.06f);
             rightHandTargetW=V.Lerp(eye.TransformPoint(.26f,-.45f,.16f),wrist,reachAmount)
                 +(V.up*.063f+right*.035f)*Mathf.Sin(reachAmount*Mathf.PI);
             rightFingerPose=reachAmount<.45f?FingerPose.Relaxed:reachAmount<.94f?FingerPose.OpenPalm:FingerPose.Pinch;
@@ -376,23 +403,20 @@ namespace ThatNight.ChapterTwo
                 ShrinePrayerHands();
                 return;
             }
+            if(steam!=null&&(brewReach>0||stirring))CoffeeSteam();
+            if(brewReach>0){BrewHand();return;}
             if(stirring)
             {
                 if(!heldSpoon)heldSpoon=coffeeMug.Find("Spoon");
                 var spoon=heldSpoon;
                 if(!spoon)return;
-                rightArmActive=true;
-                // Position real wrist just behind/right of the spoon so real sculpted fingers pinch the spoon handle cleanly!
-                V toCup=(coffeeMug.position-view.transform.position); toCup.y=0f;
-                V fwd=toCup.sqrMagnitude>.01f?toCup.normalized:view.transform.forward;
-                V rt=V.Cross(V.up,fwd).normalized;
-                rightHandRotW=BipHandRotation(fwd-V.up*.28f-rt*.12f,rt*.70f+V.up*.72f);
-                V pinch=spoon.position+spoon.up*.066f-rightHandRotW*new V(-.118f,.031f,.025f);
-                rightHandTargetW=V.Lerp(view.transform.TransformPoint(.25f,-.45f,.15f),pinch,spoonWeight);
-                rightElbowHintW=view.transform.TransformPoint(new V(.28f,-.36f,.06f));
-                // The torso remains square to the counter even when the head turns.
-                rightShoulderCam=view.transform.InverseTransformPoint(CupSpot+new V(.19f,1.33f,.06f));
-                rightFingerPose=spoonWeight>.65f?FingerPose.CoffeePinch:FingerPose.Relaxed;
+                // Maintain the same pinch through pickup, stirring and release.
+                brewGrip=spoon.position+spoon.up*.066f;
+                brewLeft=false;
+                brewPose=FingerPose.CoffeePinch;
+                brewReach=spoonWeight;
+                if(spoonWeight>0)BrewHand();
+                brewReach=0;
                 return;
             }
             if(playing)
@@ -426,7 +450,7 @@ namespace ThatNight.ChapterTwo
             var aunt=cast.AuntMother;
             if(t<0)
             {
-                // She already has the packet at her side on the walk from the porch.
+                // Carry the retrieved packet at her side until she reaches Opharn.
                 Transform wrist=aunt.RightHandBone;
                 Quaternion rotation=wrist.rotation*Quaternion.Inverse(AuntPacketGrip);
                 incensePackModel.SetPositionAndRotation(wrist.TransformPoint(AuntPalm)-rotation*V.up*AuntGripHeight,rotation);
@@ -479,7 +503,7 @@ namespace ThatNight.ChapterTwo
             rightHandTargetW=V.Lerp(hip,grasp,take)+right*(.085f*Mathf.Sin(take*Mathf.PI));
             rightShoulderCam=new V(.19f,-.2f,.035f);
             V reach=eye.InverseTransformPoint(rightHandTargetW)-rightShoulderCam;
-            rightShoulderCam+=reach.normalized*Mathf.Clamp(reach.magnitude-.448f,0,.19f);
+            rightShoulderCam+=reach.normalized*Mathf.Clamp(reach.magnitude-.46f,0,.065f);
             rightElbowHintW=eye.TransformPoint(.33f,-.37f,.05f);
             rightFingerPose=t<.385f?FingerPose.OpenPalm:FingerPose.IncenseGrip;
 
@@ -496,7 +520,8 @@ namespace ThatNight.ChapterTwo
             leftFingerPose=FingerPose.Relaxed;
         }
 
-        const float PlantTime=4.18f;
+        const float PlantTime=1.82f;
+        V prayerChest;
         static readonly V AshDepth=V.down*.015f;
 
         // The bundle stays intact from the first grip to the final placement and on reload.
@@ -530,17 +555,21 @@ namespace ThatNight.ChapterTwo
                 Quaternion start=eye.rotation;
                 Quaternion facing=Quaternion.LookRotation(bowl+V.up*.112f-upright);
                 V forward=V.ProjectOnPlane(bowl-upright,V.up).normalized;
+                // Keep joined hands anchored to the chest as the head bows over them.
+                prayerChest=upright+facing*new V(0,-.194f,.37f);
+                float reach=Mathf.Clamp(V.ProjectOnPlane(bowl-upright,V.up).magnitude-.42f,.09f,.26f);
+                if(recordInserts)BeginInsert("Offering");
                 Show(threeIncenseModel,true);
                 Fx("BedsheetRustle",.14f);
-                while(prayElapsed<5.35f)
+                while(prayElapsed<5.86f)
                 {
                     prayElapsed+=Time.deltaTime;
                     float t=prayElapsed;
                     float bow=PrayerBow(t);
-                    float lean=Ramp(t,2.85f,3.9f)*(1-Ramp(t,4.36f,5.28f));
-                    V dip=forward*(.044f*bow+.06f*lean)-V.up*(.058f*bow+.025f*lean);
+                    float lean=Ramp(t,.62f,1.62f)*(1-Ramp(t,2.05f,2.8f));
+                    V dip=forward*(.043f*bow+reach*lean)-V.up*(.084f*bow+.071f*lean);
                     eye.SetPositionAndRotation(upright+dip,Quaternion.Slerp(start,facing,Ramp(t,0,.58f))
-                        *Quaternion.Euler(10*bow+2*lean,0,0));
+                        *Quaternion.Euler(13*bow+3*lean,0,0));
                     if(!shrineOffered&&t>=PlantTime)
                     {
                         SetShrineOffering(true);
@@ -551,6 +580,7 @@ namespace ThatNight.ChapterTwo
             }
             finally
             {
+                insertActive=false;
                 prayingAtShrine=false;
                 if(player)
                 {
@@ -560,7 +590,7 @@ namespace ThatNight.ChapterTwo
             }
         }
 
-        static float PrayerBow(float t)=>Ramp(t,1.22f,1.84f)*(1-Ramp(t,2.08f,2.78f));
+        static float PrayerBow(float t)=>Ramp(t,3.24f,3.84f)*(1-Ramp(t,4.17f,4.89f));
 
         void ShrinePrayerHands()
         {
@@ -568,38 +598,42 @@ namespace ThatNight.ChapterTwo
             if(t<=0)return;
             var eye=view.transform;
             V right=eye.right,forward=V.Cross(right,V.up);
-            float rise=Ramp(t,0,.96f);
-            float join=Ramp(t,.12f,1.03f);
+            float rise=Ramp(t,0,.72f);
+            float carry=Ramp(t,.67f,1.47f);
+            float press=Ramp(t,1.47f,PlantTime);
+            float release=Ramp(t,PlantTime,2.12f);
+            float join=Ramp(t,2.04f,2.81f);
+            float leftJoin=Ramp(t,1.96f,2.78f);
             float bow=PrayerBow(t);
-            float part=Ramp(t,2.76f,3.38f);
-            float carry=Ramp(t,2.95f,3.82f);
-            float press=Ramp(t,3.82f,PlantTime);
-            float release=Ramp(t,PlantTime,4.43f);
-            float lower=Ramp(t,4.3f,5.26f);
+            float lift=Ramp(t,2.78f,3.42f)*(1-Ramp(t,4.65f,5.31f));
+            float lower=Ramp(t,5.28f,5.82f);
 
-            // Meet palm to palm with the stems between them. Both wrists follow one grip.
-            V prayer=eye.TransformPoint(0,-.127f-.012f*bow,.35f);
-            V axis=(V.up+forward*(.22f+.18f*bow)).normalized;
+            // Gather the empty palms low, raise them as a pair, then incline the head.
+            V prayer=prayerChest+V.up*(.081f*lift-.065f*bow)-forward*(.045f*lift-.025f*bow);
+            V axis=(V.up+forward*(.36f-.23f*lift+.21f*bow)).normalized;
             Quaternion hold=Quaternion.LookRotation(V.Cross(right,axis),axis)*Quaternion.Euler(0,58,0);
-            Quaternion leftPose=BipHandRotation(axis+right*.021f,-right);
-            Quaternion rightPose=BipHandRotation(axis-right*.021f,right);
+            Quaternion leftPose=BipHandRotation(axis+right*.064f,-right);
+            Quaternion rightPose=BipHandRotation(axis-right*.064f,right);
             V leftRest=eye.TransformPoint(-.25f,-.48f,.13f);
             V rightRest=eye.TransformPoint(.25f,-.48f,.13f);
-            float leftWeight=join*(1-part);
-            if(leftWeight>.001f)
+            const float palmOffset=.0205f;
+            if(leftJoin>0&&lower<1)
             {
                 leftArmActive=true;
                 leftShoulderCam=new V(-.19f,-.21f,.02f);
-                leftElbowHintW=eye.TransformPoint(-.33f,-.38f,.09f);
-                leftHandTargetW=V.Lerp(leftRest,prayer-right*.0225f-axis*.028f,leftWeight);
-                leftHandRotW=Quaternion.Slerp(BipHandRotation(forward,-right),leftPose,leftWeight);
-                leftFingerPose=leftWeight>.3f?FingerPose.Sampeah:FingerPose.Relaxed;
+                leftElbowHintW=eye.TransformPoint(-.31f,-.42f,.09f);
+                V gather=V.Lerp(leftRest,prayer-right*palmOffset,leftJoin)
+                    +(forward*.072f+V.up*.048f)*Mathf.Sin(Mathf.PI*leftJoin);
+                leftHandTargetW=V.Lerp(gather,leftRest,lower);
+                leftHandRotW=Quaternion.Slerp(BipHandRotation(forward,-right),leftPose,
+                    Ramp(t,1.98f,2.65f)*(1-lower));
+                leftFingerPose=t>2.14f&&lower<.65f?FingerPose.Sampeah:FingerPose.Relaxed;
             }
 
             // Roll into a pinch, lift clear of the rim, then press straight down into the ash.
             Quaternion bundle=Quaternion.Slerp(hold,shrinePlantedIncenseRoot.rotation,carry);
             V ash=shrinePlantedIncenseRoot.TransformPoint(AshDepth);
-            V stem=V.Lerp(rightRest,prayer-axis*.028f,rise);
+            V stem=V.Lerp(rightRest,eye.TransformPoint(0,-.155f,.35f),rise);
             stem=V.Lerp(stem,ash+V.up*(.113f*(1-press)),carry)
                 +(right*.06f+V.up*.052f)*Mathf.Sin(Mathf.PI*carry);
             if(!shrineOffered)threeIncenseModel.SetPositionAndRotation(stem,bundle);
@@ -607,17 +641,22 @@ namespace ThatNight.ChapterTwo
             if(lower>=1)return;
             Quaternion pinch=BipHandRotation(forward-right*.33f-V.up*.18f,right+V.up*.48f);
             Quaternion rest=BipHandRotation(forward-V.up*.52f,right);
-            float grip=Mathf.Max(1-rise,part);
             rightArmActive=true;
-            rightHandRotW=Quaternion.Slerp(Quaternion.Slerp(rightPose,pinch,grip),rest,lower);
-            V wrist=V.Lerp(stem+right*.0225f,stem+bundle*V.up*.066f-pinch*PinchOffset*1.04f,grip);
-            wrist+=release*(right*.055f-forward*.025f);
+            rightHandRotW=Quaternion.Slerp(Quaternion.Slerp(pinch,rightPose,Ramp(t,1.98f,2.68f)),rest,lower);
+            V wrist=stem+bundle*V.up*.066f-pinch*PinchOffset*1.04f;
+            wrist+=release*(right*.09f-forward*.083f+V.up*.025f);
+            wrist=V.Lerp(wrist,prayer+right*palmOffset,join)
+                +(right*.085f-V.up*.042f)*Mathf.Sin(Mathf.PI*join);
             rightHandTargetW=V.Lerp(wrist,rightRest,lower);
             rightShoulderCam=new V(.19f,-.21f,.025f);
             V stretch=eye.InverseTransformPoint(rightHandTargetW)-rightShoulderCam;
-            rightShoulderCam+=stretch.normalized*Mathf.Clamp(stretch.magnitude-.45f,0,.19f);
-            rightElbowHintW=eye.TransformPoint(.34f,-.38f,.09f);
-            rightFingerPose=release>.05f?FingerPose.Relaxed:grip>.42f?FingerPose.CoffeePinch:FingerPose.Sampeah;
+            rightShoulderCam+=stretch.normalized*Mathf.Clamp(stretch.magnitude-.45f,0,.055f);
+            // Keep the forearm above the projecting front lip as the sticks go down.
+            // Lead with the elbow out to the side, then tuck it back in for prayer.
+            float clearLedge=Ramp(t,.65f,1.29f)*(1-Ramp(t,2.08f,2.62f));
+            V outside=eye.position+right*.48f-forward*.075f-V.up*.17f;
+            rightElbowHintW=V.Lerp(eye.TransformPoint(.31f,-.42f,.09f),outside,clearLedge);
+            rightFingerPose=t>2.23f&&lower<.65f?FingerPose.Sampeah:release>.05f?FingerPose.Relaxed:FingerPose.CoffeePinch;
         }
 
         void TickIncenseSmoke()

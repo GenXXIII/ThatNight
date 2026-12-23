@@ -76,16 +76,21 @@ namespace ThatNight.ChapterTwo
         {
             if(!Busy||!ControlEnabled)return;
             Vector3 toward=point-reachBase;
-            float distance=toward.magnitude;
-            // Bend at the hips for a low clue across the bed or desk. Keep
-            // standing interactions shallow and sweep the full path for obstacles.
-            float bend=Mathf.InverseLerp(.30f,.93f,-toward.y);
-            float lean=Mathf.Clamp(distance-(panel?.54f:.68f),0,panel?.145f:.24f+.29f*bend);
-            if(lean>0&&Physics.SphereCast(reachBase,.11f,toward.normalized,out var hit,
-                lean,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                lean=Mathf.Max(0,hit.distance-.025f);
-            Vector3 goal=toward.normalized*(amount*lean);
-            leanOffset=Vector3.Lerp(leanOffset,goal,1-Mathf.Exp(-17*dt));
+            // The walking capsule stays outside furniture. Hinge the upper body forward,
+            // letting the knees drop as the head approaches a low clue.
+            Vector3 planar=Vector3.ProjectOnPlane(toward,Vector3.up);
+            float low=Mathf.InverseLerp(.22f,.95f,-toward.y);
+            float forward=Mathf.Clamp(planar.magnitude-(panel?.47f:.455f),0,panel?.28f:.47f+.20f*low);
+            float drop=Mathf.Max(0,-toward.y-.41f);
+            drop=Mathf.Min(panel?.17f:.67f,Mathf.Max(drop,forward*(.18f+.27f*low)));
+            Vector3 goal=(planar.normalized*forward-Vector3.up*drop)*amount;
+            float fraction=1-Mathf.Exp(-22*dt);
+            Vector3 next=Vector3.Lerp(leanOffset,goal,fraction);
+            // Sweep the head, including the downward arc, so we never lean through a wall.
+            if(next.sqrMagnitude>.00001f && Physics.SphereCast(reachBase,.105f,next.normalized,out var hit,
+                next.magnitude,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+                next=next.normalized*Mathf.Max(0,hit.distance-.025f);
+            leanOffset=next;
             transform.position=reachBase+leanOffset;
         }
 

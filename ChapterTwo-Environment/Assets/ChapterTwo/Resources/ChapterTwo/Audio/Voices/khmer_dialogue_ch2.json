@@ -320,12 +320,28 @@
     "english": "I’ll go straight to the wedding house, follow what Bopha left for me, and bring them back. Stay safe here, Auntie."
   },
   {
+    "id": "MC_PorchWait",
+    "scene": "Next door",
+    "speaker": "Aunt",
+    "role_voice": "aunt_home_grief",
+    "text": "ចាំបន្តិចសិន អូផាន់។ មីងមានរបស់មួយចង់ឲ្យក្មួយ។",
+    "english": "Wait a moment, Opharn. I have something for you."
+  },
+  {
     "id": "MC_Porch6_Incense",
     "scene": "Next door",
     "speaker": "Aunt",
     "role_voice": "aunt_home_grief",
-    "text": "ចាំបន្តិចអូផាន់… យកធូបមួយដុំនេះទៅតាមខ្លួន។ ពេលទៅដល់រានព្រះភូមិតាមផ្លូវ សូមអុជធូប ៣ សរសៃ បន់ស្រន់សុំសេចក្ដីសុខ និងឲ្យម្ចាស់ទឹកម្ចាស់ដីជួយការពារក្មួយផង។",
-    "english": "Wait, Opharn… take this pack of Khmer incense sticks with you. When you stop at the spirit house on the road, light three sticks and pray for protection."
+    "text": "យកធូបមួយដុំនេះទៅតាមខ្លួនណាក្មួយ។ ពេលទៅដល់រានព្រះភូមិតាមផ្លូវ សូមអុជធូបបីសរសៃ បន់ស្រន់សុំសេចក្ដីសុខ និងឲ្យម្ចាស់ទឹកម្ចាស់ដីជួយការពារក្មួយផង។",
+    "english": "Take this incense with you. At the spirit house by the road, light three sticks and pray for protection."
+  },
+  {
+    "id": "MC_PorchThanks",
+    "scene": "Next door",
+    "speaker": "Protagonist",
+    "role_voice": "protag_determined",
+    "text": "បាទ អរគុណមីង។ ខ្ញុំនឹងចងចាំពាក្យមីង។",
+    "english": "Thank you, Auntie. I’ll remember what you said."
   },
   {
     "id": "CH2_S07_Protag_01",

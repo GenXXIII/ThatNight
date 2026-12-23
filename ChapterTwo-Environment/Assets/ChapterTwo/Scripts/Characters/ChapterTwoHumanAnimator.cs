@@ -378,7 +378,8 @@ namespace ThatNight.ChapterTwo
             BlendBone(rForearm, rForeRest, -62f - typeR, 0f, 0f, damp);
             BlendBone(lHand, lHandRest, 6f + typeL * 1.1f, 0f, -4f, damp);
             BlendBone(rHand, rHandRest, 6f + typeR * 1.1f, 0f, 4f, damp);
-            BlendFingers(24f + Mathf.Sin(t * 13f) * 6f * typing, damp);
+            BlendHandFingers(true, 12, damp, typing);
+            BlendHandFingers(false, 12, damp, typing);
         }
 
         void ApplyMakeCoffee(float t, float damp, float speak)
@@ -462,8 +463,9 @@ namespace ThatNight.ChapterTwo
             float clearRoll = isMale ? 8.5f : 9.8f;
             BlendBone(lUpperArm, lUpperRest, swing * armArc + 5f, -1.5f, -clearRoll, damp);
             BlendBone(lForearm, lForeRest, -10f - Mathf.Max(0f, -swing) * 11f, 0f, 0f, damp);
-            BlendBone(lHand, lHandRest, 4f, 0f, -2f, damp);
-            BlendHandFingers(true, 16f, damp);
+            float handSwing = Mathf.Cos(gaitPhase + .27f) * reach;
+            BlendBone(lHand, lHandRest, 4f - handSwing * 5, 0f, -2f - cL * 2, damp);
+            BlendHandFingers(true, 12f - handSwing * 3, damp);
 
             if (holdFlashlight)
             {
@@ -483,8 +485,8 @@ namespace ThatNight.ChapterTwo
             {
                 BlendBone(rUpperArm, rUpperRest, -swing * armArc + 5f, 1.5f, clearRoll, damp);
                 BlendBone(rForearm, rForeRest, -10f - Mathf.Max(0f, swing) * 11f, 0f, 0f, damp);
-                BlendBone(rHand, rHandRest, 4f, 0f, 2f, damp);
-                BlendHandFingers(false, 16f, damp);
+                BlendBone(rHand, rHandRest, 4f + handSwing * 5, 0f, 2f - cL * 2, damp);
+                BlendHandFingers(false, 12f + handSwing * 3, damp);
             }
 
             EvaluateHumanWalkLeg(gaitPhase, out float lt, out float lk, out float la, out float lp);
@@ -945,18 +947,30 @@ namespace ThatNight.ChapterTwo
             }
         }
 
-        void BlendHandFingers(bool isLeft, float curlDeg, float damp)
+        void BlendHandFingers(bool isLeft, float curlDeg, float damp, float typing = 0)
         {
             var fingers = isLeft ? lFingers : rFingers;
             var rests = isLeft ? lFingerRests : rFingerRests;
             var thumbs = isLeft ? lThumbs : rThumbs;
             var tRests = isLeft ? lThumbRests : rThumbRests;
             if (fingers == null || rests == null) return;
+            float time = animClock + phaseOffset;
+            float open = Mathf.InverseLerp(32, 10, curlDeg);
+            float side = isLeft ? -1 : 1;
+            float beat = time * 7.1f;
+            int key = Mathf.FloorToInt(beat);
+            bool strike = typing > 0 && ((key & 1) == 0) == isLeft;
+            float pulse = strike ? Mathf.Sin((beat - key) * Mathf.PI) * typing : 0;
             for (int i = 0; i < fingers.Length; i++)
             {
                 if (!fingers[i]) continue;
                 float sc = (fingerCurlScale != null && i < fingerCurlScale.Length) ? fingerCurlScale[i] : 1f;
-                Quaternion target = rests[i] * Quaternion.Euler(0f, 0f, -curlDeg * sc);
+                int finger = i % 4;
+                float motion = Mathf.Sin(time * 2.2f + side - finger * .48f) * (1.3f + speechGestureWeight * 2.7f);
+                float bend = curlDeg + open * motion;
+                if (finger == (key / 2) % 4) bend += 12 * pulse;
+                float fan = i < 4 ? side * (1.5f - finger) * (1.8f + speechGestureWeight) * open : 0;
+                Quaternion target = rests[i] * Quaternion.Euler(0f, fan, -Mathf.Min(69, bend * sc));
                 fingers[i].localRotation = damp >= 0.999f ? target : Quaternion.Slerp(fingers[i].localRotation, target, damp);
             }
             if (thumbs != null && tRests != null)

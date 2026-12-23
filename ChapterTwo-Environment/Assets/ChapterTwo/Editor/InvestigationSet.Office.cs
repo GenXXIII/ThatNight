@@ -333,9 +333,9 @@ namespace ThatNight.ChapterTwo.Editor
 
         static void WritingBay(Material paper, Material copper, Material leatherChair, Transform parent)
         {
-            // Opharn's Executive Manager Desk facing West toward the sunlit blinds (keeps exact DeskPoint local frame!)
+            // Opharn's Executive Manager Desk facing the corridor door (keeps exact DeskPoint local frame!)
             var desk = Group("Opharn / Manager Executive Desk", new V(-8.35f, 0f, -1.05f), parent);
-            desk.localEulerAngles = V.up * -90f;
+            desk.localRotation = Quaternion.LookRotation(new V(-1.5f,0,-3.55f) - desk.localPosition);
 
             // Main executive walnut desk + L-shaped manager side return + modesty panel
             Box("Writing surface", new V(0f, .74f, .724f), new V(2.58f, .08f, 1.10f), oak, true, desk);

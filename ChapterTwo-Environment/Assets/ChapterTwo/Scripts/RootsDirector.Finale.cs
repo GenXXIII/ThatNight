@@ -48,7 +48,7 @@ namespace ThatNight.ChapterTwo
             forward=V.ProjectOnPlane(mark-start,V.up).normalized;
             if(forward.sqrMagnitude<.1f)forward=GroveAxis;
             V right=V.Cross(V.up,forward);
-            V low=mark-forward*.37f+V.up*.46f;
+            V low=mark-forward*.328f+V.up*.416f;
             V down=(mark-low).normalized;
             clasp=chain.TransformPoint(V.up*.105f);
             player.SetFlashlight(true);
@@ -161,7 +161,7 @@ namespace ThatNight.ChapterTwo
                 grabLight.renderMode=LightRenderMode.Auto;
                 var breath=FadingBreath();
                 V mark=jewel.position;
-                V low=mark-forward*.37f+V.up*.46f;
+                V low=mark-forward*.328f+V.up*.416f;
                 V down=(mark-low).normalized;
                 Fx("BedsheetRustle",.24f);
                 yield return Shot("47_TheWeight",2.18f,t=>{

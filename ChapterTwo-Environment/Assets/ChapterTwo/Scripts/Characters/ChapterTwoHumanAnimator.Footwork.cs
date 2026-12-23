@@ -12,6 +12,8 @@ namespace ThatNight.ChapterTwo
         }
         Contact leftContact, rightContact;
         float contactWeight, strideBlend;
+        internal bool OnSteps;
+        internal Vector3 StairLeft,StairRight;
 
         void ResetContacts()
         {
@@ -32,6 +34,7 @@ namespace ThatNight.ChapterTwo
                 ? Mathf.InverseLerp(.02f, .16f, smoothedSpeed)
                 : Mathf.InverseLerp(.04f, .45f, smoothedSpeed);
             contactWeight=Mathf.MoveTowards(contactWeight,target,dt*(target>contactWeight?10f:6f));
+            if(OnSteps)contactWeight=1;
             if(contactWeight<=0){ ResetContacts();return; }
             float phase=gaitPhase/(2*Mathf.PI);
             Support(ref leftContact,lThigh,lCalf,lFoot,phase,-1,turning);
@@ -80,6 +83,12 @@ namespace ThatNight.ChapterTwo
                 rotation = Quaternion.Slerp(rotation,foot.rotation,pin * (1-heel));
             }
             else foot.planted = false;
+            if(OnSteps)
+            {
+                foot.planted=false;
+                position=(side<0?StairLeft:StairRight)+transform.right*(side*.093f)+Vector3.up*(.106f*transform.lossyScale.y);
+                rotation=flat;
+            }
             rotation = Quaternion.Slerp(ankle.rotation,rotation,contactWeight);
 
             Vector3 offset=position-hip.position;

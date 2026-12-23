@@ -65,7 +65,7 @@ namespace ThatNight.ChapterTwo
             var porcelain  = Mat(new Color(.88f,.86f,.82f),.55f);            // Twin white porcelain offering cups
             var pinkCandle = Mat(new Color(.78f,.24f,.34f),.30f);            // Ceremonial Khmer pink-crimson candles
             var flameGlow  = Mat(new Color(1f,.94f,.72f),.80f,0f,new Color(1f,.72f,.26f)*4.2f);
-            var incenseStem= Mat(new Color(.76f,.14f,.18f),.18f);            // Traditional red-dyed bamboo incense stem
+
             var lotusPink  = Mat(new Color(.88f,.62f,.68f),.20f);
             var lotusLeaf  = Mat(new Color(.18f,.34f,.15f),.18f);
 
@@ -168,7 +168,7 @@ namespace ThatNight.ChapterTwo
             Box(house,new V(0f,1.195f,0f),new V(.96f,.032f,.052f),goldTrim);
 
             // 6. Iconic Khmer Offerings on the Front Altar Ledge (at reachable chest height!)
-            // Center bronze incense bowl filled with ash + old weathered burnt stubs; fresh 3 lit sticks are planted when saving!
+            // Center bronze incense bowl filled with ash; fresh 3 lit sticks are planted when saving!
             var pot=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pot.name="IncenseBowl";
             pot.GetComponent<Collider>().enabled=false;
@@ -184,13 +184,6 @@ namespace ThatNight.ChapterTwo
             ash.transform.localScale=new V(.132f,.008f,.132f);
             ash.GetComponent<Renderer>().sharedMaterial=ashMat;
             shrinePlantedIncenseRoot=Node(shrine,"PlantedIncenseSticks",new V(0f,1.34f,-.34f));
-            // Two short weathered old red bamboo stubs from previous villagers
-            foreach(int stub in new[]{-1,1})
-            {
-                var oldStub=Box(shrine,new V(stub*.036f,1.375f,-.325f),new V(.0042f,.075f,.0042f),incenseStem);
-                oldStub.localEulerAngles=new V(6f,0f,-stub*10f);
-            }
-
             // Twin Pink/Crimson Ceremonial Candles flanking the incense bowl with flickering golden flames!
             foreach(int side in new[]{-1,1})
             {

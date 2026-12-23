@@ -124,8 +124,12 @@ namespace ThatNight.ChapterTwo
                 yield return null;
             }
             yield return Record("43_LowerRoad");
-            player.Sidearm=true;yield return null;yield return Record("43_Equipment");
+            if(recordInserts)BeginInsert("Equipment");
+            player.Sidearm=true;
+            if(recordInserts)yield return new WaitForSeconds(.82f);
+            yield return null;yield return Record("43_Equipment");
             reviewAim=true;yield return new WaitForSeconds(.44f);yield return Record("43_Aim");reviewAim=false;
+            if(recordInserts){yield return new WaitForSeconds(.43f);insertActive=false;yield return new WaitForEndOfFrame();}
             for(int i=2;i<=15;i++)
             {
                 var point=SiteLayout.HillRoad[i];
@@ -154,7 +158,11 @@ namespace ThatNight.ChapterTwo
                     Examine(Focus.Save);
                     SaveAtShrine(0,testSave);
                     if(!prayingAtShrine||panel!=Panel.None)Debug.LogError("Save did not start offering");
-                    while(prayingAtShrine&&prayElapsed<1.85f)yield return null;
+                    while(prayingAtShrine&&prayElapsed<1.62f)yield return null;
+                    yield return Record("43_PlantThree");
+                    while(prayingAtShrine&&prayElapsed<3.75f)yield return null;
+                    if(!shrineOffered||threeIncenseModel.parent!=shrinePlantedIncenseRoot||PrayerBow(prayElapsed)<.8f)
+                        Debug.LogError("Save mismatch: expected planted incense before sampeah");
                     yield return Record("43_Sampeah");
                     while(prayingAtShrine)yield return null;
                     if(player.Busy||!player.ControlEnabled||FindFocus()==Focus.Save)
@@ -199,6 +207,7 @@ namespace ThatNight.ChapterTwo
                 for(int step=0;step<120;step++)
                     if(player.StepTowardPoint(target,distance,1f/60))break;
                 player.ReviewLook(target);
+                if(recordInserts)BeginInsert("Reach"+item);
                 if(isPanel)
                 {
                     var op=item==Focus.Entrance?entranceOpening:bedroomOpening;
@@ -206,7 +215,10 @@ namespace ThatNight.ChapterTwo
                     for(int frame=0;frame<90&&handTravel<.96f;frame++)yield return null;
                     Push(item,.04f);
                     yield return Record("43_Grip"+item);
-                    Push(item,.63f);activeOpening=null;ReleaseDoor();player.LockAction(false);
+                    if(recordInserts)
+                        for(int n=0;n<11;n++){Push(item,.057f);yield return null;}
+                    else Push(item,.63f);
+                    activeOpening=null;ReleaseDoor();player.LockAction(false);
                 }
                 else
                 {
@@ -224,6 +236,12 @@ namespace ThatNight.ChapterTwo
                         diaryUI.CloseImmediate();player.SetReading(false);
                     }
                     if(story.IsPlaying){story.ClearCinematicSubtitle();player.LockAction(false);}
+                }
+                if(recordInserts)
+                {
+                    yield return new WaitForSeconds(.24f);
+                    insertActive=false;
+                    yield return new WaitForEndOfFrame();
                 }
                 yield return null;
             }
