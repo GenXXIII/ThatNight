@@ -29,6 +29,35 @@ namespace ThatNight.ChapterTwo
         public Transform[] leaves;
         public Material hairMaterial;
 
+#if UNITY_EDITOR
+        // Single-source-of-truth scene sync: materializes every runtime structure directly into UnderTheRoots.unity
+        // so the Unity Editor Scene View matches the actual playable game 1:1 with zero Play Mode duplicates.
+        public void SyncSceneStructuresForEditor()
+        {
+            if (office && screen) FitHeadquarters();
+            if (report)
+            {
+                report.characterSize = .00275f;
+                report.text = "PHNOM PENH, 2014\n____________________________\n\n";
+            }
+            if (sedan)
+            {
+                FinishSedan();
+                sedan.gameObject.SetActive(true);
+                sedan.SetPositionAndRotation(RoadPoint(49.5f, -148f), Quaternion.identity);
+            }
+            if (office && road) PrepareNeighbour();
+            if (yard)
+            {
+                Blackout(yard);
+                DressHillRoad();
+                SetupTrail();
+                SetEvidence();
+            }
+            UpgradeAllRealisticPBR();
+        }
+#endif
+
         [Serializable] class Bundle { public Line[] lines; }
         [Serializable] class Line { public string speaker,id,english; }
         readonly Dictionary<string,Line> lines=new();
@@ -64,6 +93,7 @@ namespace ThatNight.ChapterTwo
         V Y(float x,float y,float z)=>glade.position+new V(x,y,z);
         static float Ease(float t)=>Mathf.SmoothStep(0,1,t);
         static void Show(Transform t,bool active){ if(t) t.gameObject.SetActive(active); }
+        static void SafeDestroy(UnityEngine.Object obj){ if(!obj)return; if(Application.isPlaying)Destroy(obj); else DestroyImmediate(obj); }
         static V Head(Actor a)=>a.HeadBone.position+V.up*.065f;
         static void Place(Actor a,V p,float yaw,Mode mode,Mood mood=Mood.Neutral)
         {
@@ -125,6 +155,7 @@ namespace ThatNight.ChapterTwo
             man=cast.Protagonist;
             PrepareFootfalls();PrepareDoors();
             PrepareNeighbour();BuildHands();FinishSedan();
+            UpgradeAllRealisticPBR();
             InitPerformance();
             bool direct=!review&&(treeRequested||(!launchChecked&&Array.IndexOf(Environment.GetCommandLineArgs(),"-bigTree")>=0));
             launchChecked=true;
@@ -197,7 +228,7 @@ namespace ThatNight.ChapterTwo
         }
         void OnDestroy()
         {
-            ReleaseHands();diaryUI.Dispose();
+            ReleaseHands();ReleaseMapTextures();diaryUI.Dispose();
             if(dotCursor)Destroy(dotCursor);
             foreach(var m in villageMats)if(m)Destroy(m);
             villageMats.Clear();
@@ -209,7 +240,7 @@ namespace ThatNight.ChapterTwo
             if(sky)Destroy(sky);
         }
         bool atVillage;
-        IEnumerator Shot(string name,float seconds,Action<float> move,string voice=null,float still=.5f,bool continuous=false)
+        IEnumerator Shot(string name,float seconds,Action<float> move,string voice=null,float still=.5f,bool continuous=false,float postBreath=.38f)
         {
             if(skip)yield break;
             if(openingFilm)Debug.Log($"OPENING_SHOT {filmFrame} {name}");
@@ -227,7 +258,7 @@ namespace ThatNight.ChapterTwo
                     ChapterTwoSpeaker.TeamLeader=>"Team leader", ChapterTwoSpeaker.Protagonist=>"Opharn",
                     ChapterTwoSpeaker.Ghost=>"Whisper", ChapterTwoSpeaker.Vendor=>"Fruit seller", ChapterTwoSpeaker.Neighbour=>"Neighbour", _=>"Aunt"};
                 voiceLead=review ? 0f : 0.18f;
-                float voiceSpan=Mathf.Max(story.GetVoiceDuration(l.id)+.38f,story.GetReadableDuration(l.english,l.id)+.18f);
+                float voiceSpan=Mathf.Max(story.GetVoiceDuration(l.id)+postBreath,story.GetReadableDuration(l.english,l.id)+(postBreath-.20f));
                 seconds=Mathf.Max(seconds,voiceLead+voiceSpan);
             }
             if(review&&!insertActive)seconds=Mathf.Max(.56f,seconds*.23f);
@@ -325,11 +356,10 @@ namespace ThatNight.ChapterTwo
                     }
                 }
                 if(!string.IsNullOrEmpty(taskHint)) Text(taskHint,.937f,17,gold);
-                else if(elapsed<7) Text("CHAPTER  II      /      THE MISSING COUSIN",.937f,17,gold);
             }
             if(CanJumpToTree&&fade<.92f&&(playing&&!inForest||treeHold>0))
             {
-                var hint=new Rect(22,h-49,162,27);
+                var hint=new Rect(18,h-104,164,24);
                 Fill(hint,new Color(.02f,.025f,.03f,.72f));
                 GUI.Label(hint,"    Hold B   /   Big Tree");
                 Fill(new Rect(hint.x,hint.yMax-2,hint.width*treeHold/HoldSkipSeconds,2),gold);

@@ -113,6 +113,10 @@ namespace ThatNight.ChapterTwo.Editor
                     if(i==0||side>0&&i==13)continue;
                     V prev=Verge(.086f+(i-1)*.025f,side*4.18f);
                     foreach(float h in new[]{.42f,.79f})Rod("Fence rail",prev+V.up*h,p+V.up*h,.064f,oak);
+                    V seg=p-prev;
+                    var colGo=Group("Fence barrier",(prev+p)*.5f+V.up*.10f,group).gameObject;
+                    if(seg.sqrMagnitude>.001f)colGo.transform.rotation=Quaternion.LookRotation(V.ProjectOnPlane(seg,V.up).normalized,V.up);
+                    colGo.AddComponent<BoxCollider>().size=new V(.78f,2.20f,seg.magnitude+.56f);
                 }
             }
             var rest=Group("Wayside sala",Verge(.322f,5.7f),parent);
@@ -142,23 +146,6 @@ namespace ThatNight.ChapterTwo.Editor
             group=f;
             var silk=SharedMat("Ceremonial crimson silk");
             var ivory=SharedMat("Ivory wedding cloth");
-            // Offset the entrance table to frame the red envelope against pale cloth.
-            var desk=Group("Welcome table",new V(-2.69f,0,-10.51f),f);
-            Box("Tabletop",V.up*.84f,new V(2.24f,.093f,.87f),oak,true,desk);
-            for(int s=-1;s<=1;s+=2)
-                Box("Leg",new V(.96f*s,.42f,0),new V(.11f,.84f,.72f),teak,false,desk);
-            Box("Drape",new V(0,.55f,-.44f),new V(2.24f,.69f,.04f),ivory,false,desk);
-            Box("Runner",new V(.42f,.9f,0),new V(.51f,.018f,.9f),silk,false,desk);
-            Box("Silk end",new V(.42f,.53f,-.47f),new V(.51f,.74f,.02f),silk,false,desk);
-            for(int i=0;i<6;i++)
-                Box("Unclaimed invitation",new V(R(-.84f,.09f),.895f+.005f*i,R(-.3f,.2f)),new V(.18f,.004f,.12f),i%2==0?linen:chalk,false,desk).localEulerAngles=V.up*R(-37,37);
-            Print("Photo_CousinBopha",new V(-.79f,1.123f,.03f),.311f,.43f,11,desk);
-            Box("Frame",new V(-.79f,1.123f,.066f),new V(.355f,.47f,.041f),brass,false,desk).localEulerAngles=V.up*11;
-            for(int i=0;i<16;i++)
-            {
-                var p=new V(R(-2.6f,-.54f),.011f,R(-12.5f,-10.9f));
-                Box("Rose petal",p,new V(.037f,.009f,.055f),i%3==0?ivory:silk).localEulerAngles=V.up*R(0,360);
-            }
             for(int side=-1;side<=1;side+=2)
             {
                 for(int j=0;j<4;j++)

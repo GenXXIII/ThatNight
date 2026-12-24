@@ -352,11 +352,14 @@ namespace ThatNight.ChapterTwo
         }
 
         // Keep unlit glass visible without changing materials shared with earlier scenes.
+        // Always keep the Cambodian Spirit House Save Shrine lantern & candle glow lit so players can spot it!
         void Blackout(Transform root)
         {
             bool village=root==yard;
+            Transform shrineRoot=village?root.Find("Cambodian Spirit House Save Shrine"):null;
             foreach(var source in root.GetComponentsInChildren<Light>(true))
             {
+                if(shrineRoot && source.transform.IsChildOf(shrineRoot))continue;
                 V p=source.transform.position;
                 if(village && (p.z>=52 || p.x<=-26))continue;
                 if(source.type!=LightType.Directional)source.enabled=false;
@@ -365,6 +368,7 @@ namespace ThatNight.ChapterTwo
             var materials=new List<Material>();
             foreach(var part in root.GetComponentsInChildren<MeshRenderer>(true))
             {
+                if(shrineRoot && part.transform.IsChildOf(shrineRoot))continue;
                 if(village && (part.bounds.min.z>=52 || part.bounds.max.x<=-26))continue;
                 part.GetSharedMaterials(materials);
                 foreach(var mat in materials)
@@ -380,6 +384,7 @@ namespace ThatNight.ChapterTwo
 
         void DressHillRoad()
         {
+            if(!yard || yard.Find("Wooded hill road"))return;
             var parts=yard.GetComponentsInChildren<Transform>(true);
             // Use the forest's shared meshes, without copying the giant trees' colliders.
             var tree=System.Array.Find(parts,t=>t.name=="Deep Forest Jungle Tree");
@@ -438,7 +443,21 @@ namespace ThatNight.ChapterTwo
             foreach(var cell in yard.GetComponentsInChildren<ForestDetailCell>(true))
                 cell.SetVisible(Trailhead);
             Show(sedan,true);
-            Blackout(sedan);
+            // Clear any prior Blackout emission overrides and keep headlights & cabin gauges bright while driving up the wedding road.
+            foreach(var mr in sedan.GetComponentsInChildren<MeshRenderer>(true))
+                mr.SetPropertyBlock(null);
+            foreach(var lt in sedan.GetComponentsInChildren<Light>(true))
+            {
+                lt.enabled=true;
+                if(lt.type==LightType.Spot)
+                {
+                    lt.intensity=3.4f;
+                    lt.range=55f;
+                    lt.spotAngle=58f;
+                    lt.innerSpotAngle=30f;
+                    lt.renderMode=LightRenderMode.ForcePixel;
+                }
+            }
             var charm=sedan.Find("Charm");
             var steering=sedan.Find("Steering");
             var wheels=System.Array.FindAll(sedan.GetComponentsInChildren<Transform>(),t=>t.name=="Wheel");
@@ -524,6 +543,8 @@ namespace ThatNight.ChapterTwo
                 });
                 if(!review)yield return new WaitForSeconds(.22f);
             }
+            // Turn off all car headlights, cabin lamps, and dashboard glow once the player walks out of the car.
+            Blackout(sedan);
             wheelInView=null;
             skip=false;
             Physics.SyncTransforms();

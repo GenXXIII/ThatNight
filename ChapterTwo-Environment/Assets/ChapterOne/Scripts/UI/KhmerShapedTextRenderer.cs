@@ -333,7 +333,7 @@ namespace ThatNight.ChapterOne
                 RECT calcRect = new RECT { Left = 0, Top = 0, Right = pxMaxW, Bottom = 0 };
                 int calcH = DrawTextW(hdc, text, text.Length, ref calcRect, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX | align);
                 int textW = Mathf.Clamp(calcRect.Right - calcRect.Left, 16, pxMaxW);
-                int textH = Mathf.Clamp(Mathf.Max(calcH, calcRect.Bottom - calcRect.Top), 16, 1024);
+                int textH = Mathf.Clamp(Mathf.Max(calcH, calcRect.Bottom - calcRect.Top), 16, 2048);
 
                 int bmpW = ((textW + padX * 2 + 3) / 4) * 4;
                 int bmpH = ((textH + padTop + padBot + 3) / 4) * 4;

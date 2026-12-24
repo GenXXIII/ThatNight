@@ -132,6 +132,11 @@ namespace ThatNight.ChapterOne.Editor
                     AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                     WriteResult("OK refresh");
                 }
+                else if (string.Equals(cmd, "sync_ch2_scene", StringComparison.OrdinalIgnoreCase))
+                {
+                    bool ok = EditorApplication.ExecuteMenuItem("THAT NIGHT/Chapter 2/Sync Scene To Match Game");
+                    WriteResult(ok ? "OK sync_ch2_scene" : "ERROR sync_ch2_scene menu failed");
+                }
                 else
                 {
                     WriteResult("ERROR unknown command: " + cmd);

@@ -16,20 +16,71 @@ namespace ThatNight.ChapterTwo
         V Bank=>DreamTrail(7);
         Texture2D openIcon,grabIcon;
 
+        static float SampleTerrainOnly(float x,float z)
+        {
+            float mh=SiteLayout.HillHeight(x,z);
+            var hits=Physics.RaycastAll(new V(x,mh+12f,z),V.down,28f,~0,QueryTriggerInteraction.Ignore);
+            float best=mh;
+            bool found=false;
+            for(int i=0;i<hits.Length;i++)
+            {
+                var tr=hits[i].transform;
+                if(tr && tr.name.StartsWith("Terrain Region Chunk") && (!found || hits[i].point.y>best))
+                {
+                    best=hits[i].point.y;
+                    found=true;
+                }
+            }
+            return best;
+        }
+
+        static void ComputeSpiritHousePose(out V origin,out Quaternion rot)
+        {
+            // Tuck the slim single-pillar Spirit House snugly against the right-side roadside fence (lat = +3.36m,
+            // with the continuous fence right behind it at lat = +4.05m) so the road stays wide and natural!
+            const float u=0.325f;
+            var c=SiteLayout.RoadCenter(u);
+            var tan=(SiteLayout.RoadCenter(u+.01f)-SiteLayout.RoadCenter(u-.01f)).normalized;
+            var right=new Vector2(tan.y,-tan.x);
+            var p2=c+right*3.36f;
+            origin=new V(p2.x,SampleTerrainOnly(p2.x,p2.y),p2.y);
+            float roadYaw=Mathf.Atan2(tan.x,tan.y)*Mathf.Rad2Deg;
+            rot=Quaternion.Euler(0f,roadYaw,0f);
+        }
+
         Transform Memorial(Transform sala)
         {
+            ComputeSpiritHousePose(out V origin,out Quaternion rot);
+            var existingShrine=yard?yard.Find("Cambodian Spirit House Save Shrine"):null;
+            if(existingShrine)
+            {
+                if(existingShrine.Find("SpiritHouse_V6"))
+                {
+                    existingShrine.SetPositionAndRotation(origin,rot);
+                    // Ensure runtime Blackout never left the save shrine dark or dimmed
+                    foreach(var lt in existingShrine.GetComponentsInChildren<Light>(true))
+                    {
+                        if(!lt)continue;
+                        lt.enabled=true;
+                        lt.renderMode=LightRenderMode.ForcePixel;
+                    }
+                    foreach(var mr in existingShrine.GetComponentsInChildren<MeshRenderer>(true))
+                        if(mr)mr.SetPropertyBlock(null);
+                    shrinePlantedIncenseRoot=existingShrine.Find("Rong Preah Phum/PlantedIncenseSticks");
+                    var existingAnchor=existingShrine.Find("Rong Preah Phum/SpiritHouseSaveAnchor");
+                    if(existingAnchor)return existingAnchor;
+                }
+                existingShrine.gameObject.SetActive(false);
+                existingShrine.name="Cambodian Spirit House Save Shrine_Old";
+                SafeDestroy(existingShrine.gameObject);
+            }
             // Hide legacy wayside shelter AND hide any duplicate spirit house near the wedding house so the
             // grand Khmer Spirit House (រានព្រះភូមិ) belongs uniquely to this iconic Save Place!
-            V origin=sala?sala.position:RoadPoint(57.4f,-92.2f);
-            Quaternion rot=sala?sala.rotation:Quaternion.Euler(0f,12f,0f);
             if(sala)
             {
                 for(int i=0;i<sala.childCount;i++)
                     sala.GetChild(i).gameObject.SetActive(false);
-                origin=origin-sala.right*1.55f;
             }
-            // Ground the Spirit House squarely onto the hillside terrain so it never sits artificially elevated!
-            origin.y=SiteLayout.HillHeight(origin.x,origin.z);
             if(yard)
             {
                 foreach(var tr in yard.GetComponentsInChildren<Transform>(true))
@@ -37,58 +88,47 @@ namespace ThatNight.ChapterTwo
                         tr.gameObject.SetActive(false);
             }
 
-            // GRAND HIGH-DETAIL CAMBODIAN SPIRIT HOUSE SAVE SHRINE (រានព្រះភូមិ)
-            // Lowered to authentic chest-height (~1.2m altar deck) so the player can clearly see the candles,
-            // bronze incense bowl, and comfortably plant 3 lit Khmer incense sticks (ធូប ៣ សរសៃ) after saving!
+            // AUTHENTIC RURAL CAMBODIAN SPIRIT HOUSE SAVE SHRINE (រានព្រះភូមិ)
+            // Compact single-pillar roadside shrine tucked cleanly against the fence at chest height (~1.2m altar deck)
+            // so the player can clearly see the offerings and comfortably plant 3 lit incense sticks (ធូប ៣ សរសៃ)!
             var root=Node(yard,"Cambodian Spirit House Save Shrine",origin);
             root.rotation=rot;
+            Node(root,"SpiritHouse_V6",V.zero);
 
-            Material Mat(Color c,float gloss=0.14f,float metal=0f)
+            Material Mat(Color c,float gloss=0.14f,float metal=0f,string matName=null)
             {
                 var m=new Material(Shader.Find("Standard")){color=c};
+                if(!string.IsNullOrEmpty(matName))m.name=matName;
                 m.SetFloat("_Glossiness",gloss);
                 m.SetFloat("_Metallic",metal);
-                villageMats.Add(m);
+                if(Application.isPlaying)villageMats.Add(m);
                 return m;
             }
-            var stone      = Mat(new Color(.26f,.24f,.23f),.14f);            // Carved weathered Angkor laterite
-            var darkStone  = Mat(new Color(.18f,.17f,.17f),.18f);            // Dark stepped shrine base stone
-            var agedWood   = Mat(new Color(.17f,.12f,.09f),.20f);            // Dark weathered Khmer hardwood
-            var deckWood   = Mat(new Color(.23f,.16f,.115f),.22f);           // Carved dark-teak platform planks
-            var roofTile   = Mat(new Color(.28f,.15f,.12f),.24f);            // Deep weathered terracotta roof tiles
-            var ridgeTile  = Mat(new Color(.21f,.11f,.09f),.20f);            // Dark carved ridge crest
-            var goldTrim   = Mat(new Color(.78f,.58f,.22f),.54f,.72f);       // Gilded Khmer temple accent & Chofa
-            var shrineInner= Mat(new Color(.11f,.07f,.05f),.10f);
-            var brassBowl  = Mat(new Color(.56f,.42f,.20f),.50f,.68f);       // Traditional bronze incense bowl
-            var ashMat     = Mat(new Color(.34f,.32f,.30f),.04f);
-            var porcelain  = Mat(new Color(.88f,.86f,.82f),.55f);            // Twin white porcelain offering cups
-            var pinkCandle = Mat(new Color(.78f,.24f,.34f),.30f);            // Ceremonial Khmer pink-crimson candles
-            var lotusPink  = Mat(new Color(.88f,.62f,.68f),.20f);
-            var lotusLeaf  = Mat(new Color(.18f,.34f,.15f),.18f);
+            var stone      = Mat(new Color(.26f,.24f,.23f),.14f,0f,"ShrineStone");
+            var darkStone  = Mat(new Color(.18f,.17f,.17f),.18f,0f,"ShrineStoneDark");
+            var agedWood   = Mat(new Color(.17f,.12f,.09f),.20f,0f,"ShrineAgedWood");
+            var deckWood   = Mat(new Color(.23f,.16f,.115f),.22f,0f,"ShrineDeckWood");
+            var roofTile   = Mat(new Color(.28f,.15f,.12f),.24f,0f,"ShrineRoofTile");
+            var ridgeTile  = Mat(new Color(.21f,.11f,.09f),.20f,0f,"ShrineRidgeTile");
+            var goldTrim   = Mat(new Color(.78f,.58f,.22f),.54f,.72f,"ShrineGoldTrim");
+            var shrineInner= Mat(new Color(.18f,.10f,.05f),.10f,0f,"ShrineAgedWoodInner");
+            shrineInner.EnableKeyword("_EMISSION");
+            shrineInner.SetColor("_EmissionColor",new Color(.20f,.09f,.025f));
+            var brassBowl  = Mat(new Color(.56f,.42f,.20f),.50f,.68f,"ShrineBrassBowl");
+            var ashMat     = Mat(new Color(.34f,.32f,.30f),.04f,0f,"ShrineAsh");
+            var porcelain  = Mat(new Color(.88f,.86f,.82f),.55f,0f,"ShrinePorcelain");
+            var pinkCandle = Mat(new Color(.78f,.24f,.34f),.30f,0f,"ShrineCandle");
+            var lotusPink  = Mat(new Color(.88f,.62f,.68f),.20f,0f,"ShrineLotusPink");
+            var lotusLeaf  = Mat(new Color(.18f,.34f,.15f),.18f,0f,"ShrineLotusLeaf");
 
             // Local -X faces the red dirt road! Orient shrine front smoothly toward the approaching player (-X)!
             var shrine=Node(root,"Rong Preah Phum",V.zero);
             shrine.localRotation=Quaternion.Euler(0f,90f,0f); // Local -Z faces the red dirt road!
 
-            // 1. Grounded Multi-Stepped Angkor Stone Dais (sinks 2.2m into hill so ZERO floating!)
-            Box(shrine,new V(0f,-1.16f,0f),new V(2.45f,2.30f,2.45f),stone);
-            Box(shrine,new V(0f,.04f,0f),new V(2.15f,.10f,2.15f),darkStone);
-            Box(shrine,new V(0f,.12f,0f),new V(1.62f,.08f,1.62f),stone);
-            // 4 low carved corner stone bollards framing the sacred shrine dais
-            foreach(int cx in new[]{-1,1})
-            foreach(int cz in new[]{-1,1})
-            {
-                Box(shrine,new V(cx*.96f,.26f,cz*.96f),new V(.15f,.34f,.15f),darkStone);
-                Box(shrine,new V(cx*.96f,.46f,cz*.96f),new V(.11f,.06f,.11f),goldTrim);
-            }
-            // Front stone approach step leading off the red dirt road (-Z)
-            Box(shrine,new V(0f,-.40f,-1.38f),new V(1.36f,.88f,.42f),stone);
-            Box(shrine,new V(0f,.06f,-1.38f),new V(1.40f,.05f,.46f),darkStone);
-
-            // 2. Proportionate Sculpted Central Pedestal Pillar (comfortable chest-height shrine altar!)
-            Box(shrine,new V(0f,.28f,0f),new V(.46f,.24f,.46f),darkStone);           // Stepped square pedestal foot
-            Box(shrine,new V(0f,.44f,0f),new V(.35f,.08f,.35f),goldTrim);            // Gilded lotus collar base
-            Box(shrine,new V(0f,.78f,0f),new V(.20f,.64f,.20f),agedWood);            // Sturdy dark hardwood post
+            // 1. Slim Grounded Pedestal Pillar planted directly into the roadside soil (no wide concrete slab!)
+            Box(shrine,new V(0f,-.26f,0f),new V(.42f,.72f,.42f),darkStone);          // Compact buried stone footing (y=-0.62..+0.10)
+            Box(shrine,new V(0f,.14f,0f),new V(.32f,.07f,.32f),goldTrim);            // Slim gilded lotus base collar
+            Box(shrine,new V(0f,.62f,0f),new V(.20f,.94f,.20f),agedWood);            // Sturdy dark hardwood post
             // Decorative carved capital collar + 4 angled Khmer support brackets under the offering deck
             Box(shrine,new V(0f,1.11f,0f),new V(.34f,.08f,.34f),goldTrim);
             for(int b=0;b<4;b++)
@@ -134,20 +174,21 @@ namespace ThatNight.ChapterTwo
             Box(house,new V(0,.075f,-.298f),new V(.32f,.03f,.02f),goldTrim);
             Box(house,new V(0,.485f,-.298f),new V(.32f,.03f,.02f),goldTrim);
 
-            // A single lamp hangs under the front eave so it can be seen from
-            // either approach. Keep the pool of light on the shrine itself.
-            var amber=Mat(new Color(.83f,.36f,.09f),.28f);
+            // Soft warm sanctuary lantern hanging under the front eave: gentle ForcePixel amber glow
+            // so players spot the Save Shrine in the dark without flooding the surrounding hillside.
+            var amber=Mat(new Color(.94f,.62f,.24f),.30f);
             amber.EnableKeyword("_EMISSION");
-            amber.SetColor("_EmissionColor",new Color(1.35f,.47f,.095f));
+            amber.SetColor("_EmissionColor",new Color(2.05f,1.02f,.24f));
             RoundPart(house,"Lamp hanger",new V(0,.542f,-.405f),.012f,.276f,brassBowl);
             RoundPart(house,"Lamp cap",new V(0,.405f,-.405f),.112f,.021f,goldTrim);
             RoundPart(house,"Lamp glass",new V(0,.332f,-.405f),.084f,.125f,amber);
             RoundPart(house,"Lamp base",new V(0,.26f,-.405f),.098f,.02f,brassBowl);
-            var lamp=Node(house,"Sanctuary light",new V(0,.33f,-.405f)).gameObject.AddComponent<Light>();
+            var lamp=Node(house,"Sanctuary light",new V(0,.33f,-.46f)).gameObject.AddComponent<Light>();
             lamp.type=LightType.Point;
-            lamp.color=new Color(1,.56f,.22f);
-            lamp.intensity=.74f;
-            lamp.range=.95f;
+            lamp.color=new Color(1f,.64f,.26f);
+            lamp.intensity=1.45f;
+            lamp.range=6.2f;
+            lamp.renderMode=LightRenderMode.ForcePixel;
             lamp.shadows=LightShadows.None;
 
             // Vertical timber paneling ribs & gilded corner pilasters
@@ -206,7 +247,10 @@ namespace ThatNight.ChapterTwo
             ash.transform.localScale=new V(.132f,.008f,.132f);
             ash.GetComponent<Renderer>().sharedMaterial=ashMat;
             shrinePlantedIncenseRoot=Node(shrine,"PlantedIncenseSticks",new V(0f,1.34f,-.34f));
-            // Unlit ceremonial candles flank the incense bowl.
+            // Lit ceremonial candles with soft warm flames flank the incense bowl.
+            var flameMat=Mat(new Color(1f,.82f,.42f),.1f);
+            flameMat.EnableKeyword("_EMISSION");
+            flameMat.SetColor("_EmissionColor",new Color(2.35f,1.28f,.32f));
             foreach(int side in new[]{-1,1})
             {
                 var holder=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -223,6 +267,14 @@ namespace ThatNight.ChapterTwo
                 candle.transform.localPosition=new V(side*.19f,1.35f,-.36f);
                 candle.transform.localScale=new V(.028f,.085f,.028f);
                 candle.GetComponent<Renderer>().sharedMaterial=pinkCandle;
+
+                var flame=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                flame.name="CandleFlame";
+                flame.GetComponent<Collider>().enabled=false;
+                flame.transform.SetParent(shrine,false);
+                flame.transform.localPosition=new V(side*.19f,1.452f,-.36f);
+                flame.transform.localScale=new V(.022f,.042f,.022f);
+                flame.GetComponent<Renderer>().sharedMaterial=flameMat;
 
                 // Twin small white porcelain tea/water offering cups outside the candles
                 var cup=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -263,8 +315,8 @@ namespace ThatNight.ChapterTwo
             // Only the imported tree rig gets this dimmer night balance.
             foreach(var lamp in yard.GetComponentsInChildren<Light>(true))
             {
-                if(lamp.name=="Sacred Tree Moonbeam Overhead")lamp.intensity=.23f;
-                if(lamp.name=="Sacred Glade Ghost Moonpool")lamp.intensity=.16f;
+                if(lamp.name=="Sacred Tree Moonbeam Overhead")lamp.intensity=.34f;
+                if(lamp.name=="Sacred Glade Ghost Moonpool")lamp.intensity=.24f;
             }
             var sala=System.Array.Find(yard.GetComponentsInChildren<Transform>(true),t=>t.name=="Wayside sala");
             ledger=Memorial(sala);
@@ -272,6 +324,179 @@ namespace ThatNight.ChapterTwo
             lastCellEye=Trailhead;
             inForest=false;
             GroundHillRoadProps();
+            BuildRoadsideFenceColliders();
+        }
+
+        // Replace both tangled legacy roadside fences (Chapter 1's sparse Batch 0091 chord fence and
+        // Chapter 2's partial Split bamboo/Fence rail) with ONE clean, continuous, curve-hugging
+        // dark-hardwood roadside fence along BOTH sides of the hill road (t=0.06..0.87), snapping every
+        // post strictly to 'Terrain Region Chunk' with solid waist-height colliders (FenceCol_V6).
+        void BuildRoadsideFenceColliders()
+        {
+            if(!yard)return;
+
+            // 1. Grab the authentic Dark hardwood material from Batch 0091, then hide BOTH old overlapping
+            //    legacy fence sets so zero tangled double-rails or buried chords remain!
+            Material fenceWoodMat=null;
+            var legacyFenceBatch=yard.Find("09 RENDER BATCHES - generated performance geometry/Batch 0091 - Dark hardwood");
+            if(legacyFenceBatch)
+            {
+                var mr=legacyFenceBatch.GetComponent<MeshRenderer>();
+                if(mr)fenceWoodMat=mr.sharedMaterial;
+                legacyFenceBatch.gameObject.SetActive(false);
+            }
+            var powerLine=yard.Find("Investigation layout/Power line to the hill");
+            if(powerLine)
+            {
+                for(int i=0;i<powerLine.childCount;i++)
+                {
+                    var ch=powerLine.GetChild(i);
+                    if(ch.name=="Split bamboo" || ch.name=="Fence rail" || ch.name=="Fence barrier")
+                        ch.gameObject.SetActive(false);
+                }
+            }
+
+            // 2. Keep the Spirit House collider strictly around its slim central pedestal post so the chest-high
+            //    altar anchor (Focus.Save) and front incense-planting stance are 100% unobstructed!
+            var shrineObj=yard.Find("Cambodian Spirit House Save Shrine");
+            if(shrineObj)
+            {
+                var sbc=shrineObj.GetComponent<BoxCollider>();
+                if(!sbc)sbc=shrineObj.gameObject.AddComponent<BoxCollider>();
+                sbc.center=new V(0f,.48f,0f);
+                sbc.size=new V(.52f,1.00f,.52f);
+            }
+
+            var existing=yard.Find("RoadsideFenceColliders");
+            if(existing)
+            {
+                if(existing.Find("FenceCol_V7"))return;
+                existing.gameObject.SetActive(false);
+                existing.name="RoadsideFenceColliders_Old";
+                SafeDestroy(existing.gameObject);
+            }
+            var root=Node(yard,"RoadsideFenceColliders",V.zero);
+            Node(root,"FenceCol_V7",V.zero);
+
+            static V VergePoint(float t,float lateral)
+            {
+                var c=SiteLayout.RoadCenter(t);
+                var tangent=(SiteLayout.RoadCenter(t+.01f)-SiteLayout.RoadCenter(t-.01f)).normalized;
+                c+=new Vector2(tangent.y,-tangent.x)*lateral;
+                return new V(c.x,SampleTerrainOnly(c.x,c.y),c.y);
+            }
+
+            // Waist-to-chest barrier height (ground - 1.00m to ground + 1.20m):
+            // Impossible to step over (stepOffset = 0.35m, no jump), yet safely below eye height (1.62m)
+            // so standing at the fence never triggers camera/hand obstruction or blocks sightlines!
+            void SpanBarrier(string name,V a,V b,float thickness=.78f,float height=2.20f)
+            {
+                V diff=b-a;
+                V flat=V.ProjectOnPlane(diff,V.up);
+                float len=flat.magnitude;
+                if(len<.05f)return;
+                var go=new GameObject(name);
+                go.transform.SetParent(root,false);
+                go.transform.position=(a+b)*.5f+V.up*.10f;
+                go.transform.rotation=Quaternion.LookRotation(flat.normalized,V.up);
+                var bc=go.AddComponent<BoxCollider>();
+                bc.size=new V(thickness,height,len+.52f);
+            }
+
+            if(!fenceWoodMat)
+            {
+                fenceWoodMat=new Material(Shader.Find("Standard")){name="RoadsideTimberWood",color=new Color(.17f,.12f,.085f)};
+                fenceWoodMat.SetFloat("_Glossiness",.16f);
+                if(Application.isPlaying)villageMats.Add(fenceWoodMat);
+            }
+
+            var fenceVisuals=Node(root,"RoadsideTimberFence",V.zero);
+            void PlacePost(V groundPt)
+            {
+                var post=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                post.name="TimberFencePost";
+                SafeDestroy(post.GetComponent<Collider>());
+                post.transform.SetParent(fenceVisuals,false);
+                // Sunk 0.44m into the ground up to 1.04m above ground -> zero floating posts on any slope!
+                post.transform.position=groundPt+V.up*.30f;
+                post.transform.localScale=new V(.115f,1.48f,.115f);
+                var pr=post.GetComponent<Renderer>();
+                pr.sharedMaterial=fenceWoodMat;
+                pr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            void PlaceRailsAndCollider(string colName,V a,V b)
+            {
+                SpanBarrier(colName,a,b);
+                V diff=b-a;
+                float len=diff.magnitude;
+                if(len<.05f)return;
+                V mid=(a+b)*.5f;
+                float midBump=Mathf.Max(0f,SampleTerrainOnly(mid.x,mid.z)-mid.y);
+                Quaternion rot=Quaternion.LookRotation(diff.normalized,V.up);
+                foreach(float h in new[]{.44f,.82f})
+                {
+                    var rail=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    rail.name="TimberFenceRail";
+                    SafeDestroy(rail.GetComponent<Collider>());
+                    rail.transform.SetParent(fenceVisuals,false);
+                    rail.transform.SetPositionAndRotation(mid+V.up*(h+midBump*.55f),rot);
+                    rail.transform.localScale=new V(.068f,.072f,len+.06f);
+                    var rr=rail.GetComponent<Renderer>();
+                    rr.sharedMaterial=fenceWoodMat;
+                    rr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+            }
+
+            // 3. Bottom approach road flanks (from southern road start t=0.00 up to fence start t=0.060)
+            const float fenceStartT=0.060f;
+            const float fenceEndT=0.870f;
+            const float fenceLat=4.05f;
+            const int fenceSegments=44;
+            for(int side=-1;side<=1;side+=2)
+            {
+                V p0=VergePoint(0.00f,side*fenceLat);
+                V p1=VergePoint(0.03f,side*fenceLat);
+                V p2=VergePoint(fenceStartT,side*fenceLat);
+                SpanBarrier("RoadFlankCol",p0,p1);
+                SpanBarrier("RoadFlankCol",p1,p2);
+            }
+
+            // 4. ONE continuous, curve-following, terrain-grounded solid timber fence along BOTH sides
+            //    of the entire hill road — running seamlessly behind the Spirit House (which sits cleanly
+            //    in front at lat=+2.55m) with ZERO gaps, ZERO overlaps, and ZERO hillside detours!
+            for(int side=-1;side<=1;side+=2)
+            {
+                V prev=VergePoint(fenceStartT,side*fenceLat);
+                PlacePost(prev);
+                for(int i=1;i<=fenceSegments;i++)
+                {
+                    float t=Mathf.Lerp(fenceStartT,fenceEndT,i/(float)fenceSegments);
+                    V curr=VergePoint(t,side*fenceLat);
+                    PlacePost(curr);
+                    PlaceRailsAndCollider("RoadFenceCol",prev,curr);
+                    prev=curr;
+                }
+            }
+
+            // 5. Connect the top end of the right-side road fence cleanly to the right police barricade corner
+            //    and solidify outer police tape perimeters.
+            float y0=SiteLayout.HillElevation-.12f;
+            V rightRoadEnd=VergePoint(fenceEndT,fenceLat);
+            SpanBarrier("RightTopCornerJoin",rightRoadEnd,new V(18.5f,y0,-15.5f),.78f,2.20f);
+
+            SpanBarrier("PoliceFenceLFront",new V(-18.5f,y0,-15.5f),new V(-4.35f,y0,-15.5f),.68f,2.20f);
+            SpanBarrier("PoliceFenceRFront",new V(4.35f,y0,-15.5f),new V(18.5f,y0,-15.5f),.68f,2.20f);
+            SpanBarrier("PoliceFenceLSide",new V(-18.5f,y0,-15.5f),new V(-18.5f,y0,-3.0f),.68f,2.20f);
+            SpanBarrier("PoliceFenceRSide",new V(18.5f,y0,-15.5f),new V(18.5f,y0,-3.0f),.68f,2.20f);
+            foreach(var tr in yard.GetComponentsInChildren<Transform>(true))
+            {
+                if(tr && tr.name=="Police barricade" && !tr.GetComponent<BoxCollider>())
+                {
+                    var bc=tr.gameObject.AddComponent<BoxCollider>();
+                    bc.center=new V(0f,.65f,0f);
+                    bc.size=new V(2.08f,1.30f,.55f);
+                }
+            }
         }
 
         // Fix floating roadside boulders and overly bright pole bases on the Hill Road (runtime + scene safe)
@@ -291,9 +516,9 @@ namespace ThatNight.ChapterTwo
                     var mr=tr.GetComponent<Renderer>();
                     if(mr && mr.sharedMaterial)
                     {
-                        var mat=new Material(mr.sharedMaterial){color=new Color(.52f,.49f,.43f)};
+                        var mat=new Material(mr.sharedMaterial){name="GroundedPaintedFoot",color=new Color(.52f,.49f,.43f)};
                         mat.SetFloat("_Glossiness",.08f);
-                        villageMats.Add(mat);
+                        if(Application.isPlaying)villageMats.Add(mat);
                         mr.sharedMaterial=mat;
                     }
                 }
@@ -321,25 +546,25 @@ namespace ThatNight.ChapterTwo
         void SetWoodlandNight()
         {
             SetDay(0);
-            grade.forestMist=.15f;
+            grade.forestMist=.13f;
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.fogMode=FogMode.Exponential;
-            RenderSettings.reflectionIntensity=.035f;
-            sun.transform.rotation=Quaternion.Euler(19,211,0);
-            sun.color=new Color(.58f,.84f,.98f);
+            RenderSettings.reflectionIntensity=.05f;
+            sun.transform.rotation=Quaternion.Euler(22,211,0);
+            sun.color=new Color(.62f,.84f,.99f);
             SetWoodlandDepth(1,0);
         }
 
         void SetWoodlandDepth(float woods,float clearing)
         {
-            // Lift silhouettes in the woods without increasing exposure on the beam.
-            RenderSettings.ambientSkyColor=new Color(.043f,.074f,.102f)*Mathf.Lerp(1,2.25f,woods);
-            RenderSettings.ambientEquatorColor=new Color(.023f,.036f,.054f)*Mathf.Lerp(1,2.55f,woods);
-            RenderSettings.ambientGroundColor=new Color(.009f,.014f,.019f)*Mathf.Lerp(1,2.55f,woods);
-            RenderSettings.fogDensity=Mathf.Lerp(Mathf.Lerp(.0018f,.0046f,clearing),.034f,woods);
-            sun.intensity=Mathf.Lerp(.065f,.09f,woods);
-            RenderSettings.fogColor=Color.Lerp(new Color(.027f,.052f,.078f),new Color(.047f,.077f,.112f),woods);
-            cam.SetGrade(.21f,-.12f,1.33f);
+            // Balanced eerie moonlit horror darkness: darker and moodier while keeping silhouettes and rooms readable.
+            RenderSettings.ambientSkyColor=new Color(.078f,.118f,.162f)*Mathf.Lerp(1f,1.42f,woods);
+            RenderSettings.ambientEquatorColor=new Color(.048f,.068f,.095f)*Mathf.Lerp(1f,1.42f,woods);
+            RenderSettings.ambientGroundColor=new Color(.024f,.032f,.045f)*Mathf.Lerp(1f,1.42f,woods);
+            RenderSettings.fogDensity=Mathf.Lerp(Mathf.Lerp(.0016f,.0042f,clearing),.026f,woods);
+            sun.intensity=Mathf.Lerp(.14f,.19f,woods);
+            RenderSettings.fogColor=Color.Lerp(new Color(.038f,.065f,.098f),new Color(.052f,.084f,.122f),woods);
+            cam.SetGrade(.19f,-.10f,1.36f);
         }
 
         void UpdateForest(V p)

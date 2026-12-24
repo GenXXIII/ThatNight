@@ -331,6 +331,7 @@ namespace ThatNight.ChapterTwo
 
             BatchRigidParts(gunModel);
             BatchRigidParts(torchModel);
+            BuildGunEffects();
             BuildIncenseProps();
             Show(gunModel,false);
             Show(torchModel,false);
@@ -459,13 +460,13 @@ namespace ThatNight.ChapterTwo
                     transform=root.worldToLocalMatrix*tr.localToWorldMatrix
                 });
                 renderer.enabled=false;
-                if(tr!=torchLens)Destroy(tr.gameObject);
+                if(tr!=torchLens)SafeDestroy(tr.gameObject);
             }
             foreach(var group in groups)
             {
                 var mesh=new Mesh{name=root.name+" parts"};
                 mesh.CombineMeshes(group.Value.ToArray());
-                gearMeshes.Add(mesh);
+                if(Application.isPlaying)gearMeshes.Add(mesh);
                 var batch=Node(root,"Details",V.zero).gameObject;
                 batch.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var renderer=batch.AddComponent<MeshRenderer>();
@@ -534,10 +535,12 @@ namespace ThatNight.ChapterTwo
                 }
                 else if(pose==FingerPose.PhotoGrip)
                 {
-                    // Lay the fingers along the flat back instead of curling through the wood.
+                    // Wrap the 4 fingers cleanly onto the flat walnut back behind the frame (no wood clipping).
                     var rim=frame.parent;
                     V pad=rim.InverseTransformPoint(bone.position);
-                    V axis=rim.TransformDirection(.03f,.004f,.057f-pad.z);
+                    float targetZ=.051f+j*.002f;
+                    float spreadY=(1.5f-f)*.008f;
+                    V axis=rim.TransformDirection(.042f,spreadY,Mathf.Clamp(targetZ-pad.z,-.015f,.038f));
                     target=Quaternion.FromToRotation(rests[f,j]*V.left,bone.parent.InverseTransformDirection(axis))*rests[f,j];
                 }
                 else if(pose==FingerPose.IncenseGrip)
@@ -571,9 +574,10 @@ namespace ThatNight.ChapterTwo
                 }
                 else if(pose==FingerPose.PhotoGrip)
                 {
+                    // Thumb pad rests naturally along the front left walnut bezel without covering the photograph.
                     var rim=frame.parent;
-                    V corner=j==0?new V(-.193f,-.029f,.023f):
-                        j==1?new V(-.183f,-.021f,-.011f):new V(-.158f,-.015f,-.011f);
+                    V corner=j==0?new V(-.186f,-.020f,.008f):
+                        j==1?new V(-.170f,-.006f,.000f):new V(-.152f,.004f,.002f);
                     V axis=rim.TransformPoint(corner)-thumb[j].position;
                     target=Quaternion.FromToRotation(thumbRest[j]*V.left,thumb[j].parent.InverseTransformDirection(axis))*thumbRest[j];
                 }
@@ -761,17 +765,23 @@ namespace ThatNight.ChapterTwo
             float near=0;
             if(hasGear&&Physics.SphereCast(view.transform.position,.105f,view.transform.forward,
                 out var hit,.77f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
-                near=Mathf.InverseLerp(.68f,.24f,hit.distance);
+            {
+                string hn=hit.transform.name;
+                bool isFenceCol=hn.StartsWith("RoadFence")||hn.StartsWith("RoadFlank")||hn.StartsWith("RightShrine")
+                    ||hn.StartsWith("RightTopCorner")||hn.StartsWith("PoliceFence")||hn.StartsWith("AuntFence")
+                    ||hn.StartsWith("AuntGateWing")||hn.StartsWith("Batch 0091")||hn.StartsWith("ShrineBehind")||hn=="Fence barrier";
+                if(!isFenceCol) near=Mathf.InverseLerp(.68f,.24f,hit.distance);
+            }
             obstruction=Mathf.MoveTowards(obstruction,near,dt*(near>obstruction?12:5));
             bool sight=available&&player.Sidearm&&(switchT>=.8f||HasGun(fromEquip))&&HasGun(toEquip)
                        &&!usingHand&&(reviewAim||player.Aiming);
-            aim=Mathf.MoveTowards(aim,sight?1:0,dt*(sight?4.6f:5.7f));
+            aim=Mathf.MoveTowards(aim,sight?1:0,dt*(sight?6.5f:5.8f));
             float u=Ease(aim)*(1-obstruction);
             bool running=playing&&player.Sprinting&&!sight&&!usingHand;
             sprintCarry=Mathf.MoveTowards(sprintCarry,running?1:0,dt*(running?3.9f:5.2f));
             float run=Ease(sprintCarry);
             if(playing&&!showingLead&&panel==Panel.None&&!diaryUI.IsOpen)
-                view.fieldOfView=Mathf.Lerp(view.fieldOfView,Mathf.Lerp(63+run*3.4f,46,u),1-Mathf.Exp(-14*dt));
+                view.fieldOfView=Mathf.Lerp(view.fieldOfView,Mathf.Lerp(63f,46f,u),1-Mathf.Exp(-14*dt));
 
             // Both hands follow a shared weight shift. Keep the sight picture quiet at full aim.
             Vector2 inertia=Vector2.ClampMagnitude(-player.LookRate*.000072f,.025f);
@@ -793,6 +803,7 @@ namespace ThatNight.ChapterTwo
             if(necklaceHeld&&rightArmActive)FollowClasp();
             if(grabber)PoseApparition();
             if(gunModel.gameObject.activeSelf!=gun)Show(gunModel,gun);
+            if(!gun && muzzleFlashTimer>0f){muzzleFlashTimer=0f;SetMuzzleFlashVisible(false);}
             if(torchModel.gameObject.activeSelf!=light)Show(torchModel,light);
             if(light)PlaceTorch(leftShare);
             else if(player.FlashlightOn)player.AlignBeam(V.zero,V.forward,0);
@@ -862,12 +873,17 @@ namespace ThatNight.ChapterTwo
             float pitch=-handLag.y*135;
             Quaternion swing=Quaternion.Euler(pitch,yaw,-player.Strafe*4+handLag.x*115);
             // Keep pistol barrel dead-straight and level during normal walk/idle; only cant when sprinting or obstructed
-            Quaternion barrel=Quaternion.Slerp(swing*Quaternion.Euler(12f*lower,-18f*lower,8f*lower),Quaternion.identity,u);
+            float reloadDip=ReloadDipAmount();
+            float kick=gunRecoil;
+            Quaternion recoilRot=Quaternion.Euler(-12.5f*kick*(1f-.32f*u),0f,1.8f*kick)
+                *Quaternion.Euler(28f*reloadDip,-24f*reloadDip,18f*reloadDip);
+            Quaternion barrel=Quaternion.Slerp(swing*Quaternion.Euler(12f*lower,-18f*lower,8f*lower),Quaternion.identity,u)*recoilRot;
             Quaternion gunRot=barrel*Quaternion.Inverse(gunModel.localRotation);
             // Line the actual rear sight up with the optical axis, accounting for the scaled skeleton.
             V sightOffset=gunModel.localPosition+gunModel.localRotation*new V(0,.090f,-.022f);
             V aimed=new V(0,0,.443f)-gunRot*V.Scale(sightOffset,rHand.lossyScale);
-            V pistol=V.Lerp(new V(.070f,-.131f,.348f),aimed,u)+motion+tuck;
+            V recoilOffset=new V(0f,.006f*kick,-.030f*kick*(1f-.28f*u))+new V(-.045f,-.145f,-.055f)*reloadDip;
+            V pistol=V.Lerp(new V(.070f,-.131f,.348f),aimed,u)+motion+tuck+recoilOffset;
             V rightHip=new V(.28f,-.48f,.125f),leftHip=new V(-.26f,-.48f,.13f);
             Quaternion lowR=BipHandRotation(new V(-.2f,-.8f,.6f),V.right);
             Quaternion lowL=BipHandRotation(new V(.2f,-.8f,.6f),V.left);
@@ -953,6 +969,7 @@ namespace ThatNight.ChapterTwo
 
         void ReleaseHands()
         {
+            ReleaseGunEffects();
             foreach(var mesh in gearMeshes)if(mesh)Destroy(mesh);
             if(incensePackModel)Destroy(incensePackModel.gameObject);
             if(threeIncenseModel)Destroy(threeIncenseModel.gameObject);

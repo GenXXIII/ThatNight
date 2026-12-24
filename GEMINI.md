@@ -265,3 +265,18 @@ Whenever adding, upgrading, or modifying any feature, system, or mechanic:
 
 - **Mid-Execution / Additional Tasks:** If you are working on a task (or I gave you a task) and I give you another task in a follow-up message before the work is completed, bundle them together, do ALL of them, and state upfront in text: *"I will do the new task together with the previous tasks."*
 - **Completed Tasks Stay Closed:** Once a task or batch of tasks is finished and reported as complete, when I give you a fresh new task, do NOT re-list, carry over, or re-include completed old tasks that are already done, unless I explicitly ask about or request modifications to them.
+
+## 12. Unity Editor & In-Game 1:1 Parity Across the Entire Map (Mandatory)
+
+Whenever you make ANY visual, structural, architectural, prop, lighting, fence, collider, or environment change anywhere in the playable game:
+- The **Unity Editor Scene View** (`UnderTheRoots.unity` and any affected scene) MUST ALWAYS be updated and synced **across the entire map** (Phnom Penh HQ, Highway, Aunt's House, Hill Road & Spirit House, Wedding Compound, House Interior, and Forest) so the Editor looks and behaves identically to the live playable game 1:1.
+- Never leave runtime-only visual, prop, or collider changes unsynced in the saved Editor scene.
+- After code compilation succeeds, run scene sync (`sync_ch2_scene` / `ChapterTwoSceneSync`) and save the scene so what I see in the Unity Editor across the entire map always matches what I see in Play Mode. If Unity is currently in Play Mode and blocks scene saving, exit Play Mode cleanly (or trigger sync immediately once out of Play Mode) and verify the saved scene is updated before reporting completion.
+
+## 13. Visual Capture, Inspect & Iterative Retest Loop (Mandatory)
+
+For EVERY task involving visuals, environment layout, architecture, props, fences, lighting, or UI:
+- Never consider a task done just because the code compiles.
+- Always **capture real screenshots** of the actual result inside Unity (Editor Scene View / Game View from multiple relevant angles), **inspect the images directly**, and judge them critically.
+- If anything looks wrong, misaligned, floating, clipped, tangled, too dark/bright, or messy, **fix it, re-sync the scene, re-capture, and re-inspect again and again** in a loop until the captured screenshots genuinely look clean, polished, and right.
+- Keep temporary verification screenshots inside the conversation scratch folder (never clutter the Unity project's `Assets/` folder).

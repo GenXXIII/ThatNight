@@ -300,24 +300,24 @@
     "scene": "Next door",
     "speaker": "Aunt",
     "role_voice": "aunt_home_grief",
-    "text": "តាំងពីម៉ោង៤ទៀបភ្លឺ ក្រោយឯងទូរស័ព្ទមក នាងភ័យខ្លាចពីសុបិនអាក្រក់ ឃើញស្រីម្នាក់យំក្រោមដើមឈើធំក្នុងព្រៃក្រោយផ្ទះ។",
-    "english": "Ever since four in the morning after you called her, she was shaken by a nightmare—a crying woman beneath the giant tree in the forest behind our house."
+    "text": "នាងមិនបានប្រាប់មីងច្បាស់ទេក្មួយ... តែប៉ុន្មានថ្ងៃមុនការ នាងមើលទៅមិនសូវស្រួលចិត្ត ហើយចូលសម្ងំក្នុងបន្ទប់នាងរហូត។",
+    "english": "She didn't tell me much… only that for a few days before the wedding, she seemed uneasy and kept staying inside her room."
   },
   {
     "id": "MC_Porch4",
     "scene": "Next door",
     "speaker": "Aunt",
     "role_voice": "aunt_home_grief",
-    "text": "មុនពិធីរាំវង់ នាងបានចងសំបុត្រទុកលើសសររោងការថា «ទុកឲ្យបងអូផាន់»។ ហើយកំណត់ហេតុនាងនៅក្នុងបន្ទប់មង្គលលើផ្ទះ។",
-    "english": "Before the evening dance, she tied a letter to the wedding tent post—‘For Brother Opharn,’ she said. And her diary is still upstairs in the bridal bedroom."
+    "text": "មីងមិនទាន់ហ៊ានរើរបស់ក្នុងបន្ទប់នាងទេ។ អូផាន់ ក្មួយទៅមើលក្នុងបន្ទប់នាងទៅ... ប្រហែលជាមានអ្វីមួយនៅក្នុងនោះ។",
+    "english": "I haven't touched anything in her room. Opharn, go look inside her room… there might be something in there."
   },
   {
     "id": "MC_Porch5",
     "scene": "Next door",
     "speaker": "Protagonist",
     "role_voice": "protag_determined",
-    "text": "ខ្ញុំនឹងទៅផ្ទះរោងការឥឡូវនេះ រកតម្រុយដែលបុប្ផាទុកឲ្យ ហើយនាំពួកគេមកវិញ។ មីងសម្រាកនៅទីនេះចុះ។",
-    "english": "I’ll go straight to the wedding house, follow what Bopha left for me, and bring them back. Stay safe here, Auntie."
+    "text": "បាទមីង ខ្ញុំនឹងទៅផ្ទះរោងការពិនិត្យមើលបន្ទប់បុប្ផាឥឡូវនេះ។ មីងសម្រាកនៅទីនេះចុះ។",
+    "english": "I'll go to the wedding house and check Bopha's room right now. Stay safe and rest here, Auntie."
   },
   {
     "id": "MC_PorchWait",

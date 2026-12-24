@@ -85,21 +85,6 @@
     "speaker": "Protagonist"
   },
   {
-    "id": "MC_Porch3",
-    "duration_sec": 8.203,
-    "speaker": "Aunt"
-  },
-  {
-    "id": "MC_Porch4",
-    "duration_sec": 7.899,
-    "speaker": "Aunt"
-  },
-  {
-    "id": "MC_Porch5",
-    "duration_sec": 6.207,
-    "speaker": "Protagonist"
-  },
-  {
     "id": "Clue_Roots",
     "duration_sec": 5.303,
     "speaker": "Protagonist"
@@ -272,6 +257,21 @@
   {
     "id": "MC_PorchThanks",
     "duration_sec": 2.46,
+    "speaker": "Protagonist"
+  },
+  {
+    "id": "MC_Porch3",
+    "duration_sec": 7.648,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_Porch4",
+    "duration_sec": 7.303,
+    "speaker": "Aunt"
+  },
+  {
+    "id": "MC_Porch5",
+    "duration_sec": 5.221,
     "speaker": "Protagonist"
   }
 ]

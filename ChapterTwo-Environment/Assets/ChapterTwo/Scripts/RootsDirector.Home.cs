@@ -31,10 +31,54 @@ namespace ThatNight.ChapterTwo
         /// traditional Khmer spirit house (រានព្រះភូមិ), clay water jars (ពាងទឹក), under-stilt daybed,
         /// Cambodian sugar palms (ដើមត្នោត), banana clusters (ដើមចេក), and lightweight static-batched trees for 60 FPS.
         /// </summary>
+        const string AuntHouseRootName="05  |  Aunt's House (Svay Chrum)";
+
+        void EnsureAuntFenceColliders(Transform root)
+        {
+            if(!root)return;
+            var existingCols=root.Find("AuntFenceColliders");
+            if(existingCols)
+            {
+                if(existingCols.Find("AuntFence_V2"))return;
+                existingCols.gameObject.SetActive(false);
+                existingCols.name="AuntFenceColliders_Old";
+                SafeDestroy(existingCols.gameObject);
+            }
+            var cols=Node(root,"AuntFenceColliders",V.zero);
+            Node(cols,"AuntFence_V2",V.zero);
+            void Wall(string name,V localPos,V size,float yaw=0f)
+            {
+                var go=new GameObject(name);
+                go.transform.SetParent(cols,false);
+                go.transform.localPosition=localPos;
+                go.transform.localRotation=Quaternion.Euler(0f,yaw,0f);
+                go.AddComponent<BoxCollider>().size=size;
+            }
+            Wall("AuntFenceCol_Left",new V(-7.85f,.62f,-.72f),new V(11.9f,1.30f,.52f));
+            Wall("AuntFenceCol_Right",new V(8.05f,.62f,-.72f),new V(11.9f,1.30f,.52f));
+            Wall("AuntGateWingCol_Left",new V(-2.25f,.60f,.02f),new V(.32f,1.25f,1.52f),-16f);
+            Wall("AuntGateWingCol_Right",new V(2.45f,.60f,.02f),new V(.32f,1.25f,1.52f),16f);
+        }
+
         void PrepareNeighbour()
         {
-            village=Target("Svay Chrum / Aunt's Cambodian stilt homestead",VillageCentre);
-            var staticRoot=Node(village,"StaticCambodianHomestead",V.zero);
+            var existing=GameObject.Find(AuntHouseRootName);
+            if(existing)
+            {
+                village=existing.transform;
+                homeFrame=village.Find("StaticCambodianHomestead/Aunt's Khmer Stilt House");
+                EnsureAuntFenceColliders(village);
+                if(Application.isPlaying)
+                {
+                    var staticRoot=village.Find("StaticCambodianHomestead");
+                    if(staticRoot){OptimizeHierarchy(staticRoot,keepLargeShadows:false);CombineStaticGroup(staticRoot);}
+                    Show(village,false);
+                }
+                return;
+            }
+            village=new GameObject(AuntHouseRootName).transform;
+            village.position=VillageCentre;
+            var staticRootNew=Node(village,"StaticCambodianHomestead",V.zero);
 
             Material MakeMat(Color c,float gloss=0.14f,float metal=0f,float emit=0f,string tex=null,float rx=1f,float ry=1f)
             {
@@ -47,7 +91,7 @@ namespace ThatNight.ChapterTwo
                     if(t){m.mainTexture=t;m.mainTextureScale=new Vector2(rx,ry);}
                 }
                 if(emit>0f){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",c*emit);}
-                villageMats.Add(m);
+                if(Application.isPlaying)villageMats.Add(m);
                 return m;
             }
 
@@ -56,8 +100,8 @@ namespace ThatNight.ChapterTwo
                 var go=GameObject.CreatePrimitive(prim);
                 go.name=name;
                 var col=go.GetComponent<Collider>();
-                if(col)Destroy(col);
-                go.transform.SetParent(parent?parent:staticRoot,false);
+                if(col)SafeDestroy(col);
+                go.transform.SetParent(parent?parent:staticRootNew,false);
                 go.transform.localPosition=pos;
                 go.transform.localEulerAngles=euler;
                 go.transform.localScale=scale;
@@ -111,7 +155,7 @@ namespace ThatNight.ChapterTwo
                 Part("Bridge plank",new V(0.15f,.065f,-2.35f+p*.24f),new V(3.6f,.055f,.20f),weatheredWood);
 
             // 2. Authentic Cambodian Wooden Stilt House (ផ្ទះឈើខ្មែរ)
-            var houseRoot=homeFrame=Node(staticRoot,"Aunt's Khmer Stilt House",new V(1.1f,0f,12.2f));
+            var houseRoot=homeFrame=Node(staticRootNew,"Aunt's Khmer Stilt House",new V(1.1f,0f,12.2f));
             houseRoot.localEulerAngles=new V(0f,-6f,0f);
 
             // Packed earthen plinth under stilts
@@ -247,13 +291,14 @@ namespace ThatNight.ChapterTwo
             // Open rustic bamboo slatted gate wings swung neatly inward right from the gateposts (Z = -0.72 -> +0.75)
             foreach(int side in new[]{-1,1})
             {
-                var wing=Node(staticRoot,side<0?"Open gate wing L":"Open gate wing R",new V(side<0?-2.05f:2.25f,0f,-.72f));
+                var wing=Node(staticRootNew,side<0?"Open gate wing L":"Open gate wing R",new V(side<0?-2.05f:2.25f,0f,-.72f));
                 wing.localEulerAngles=new V(0f,side<0?-16f:16f,0f);
                 Part("Gate stile near",new V(0f,.58f,.08f),new V(.08f,1.08f,.08f),darkTeak,PrimitiveType.Cube,wing);
                 Part("Gate stile far",new V(0f,.58f,1.42f),new V(.08f,1.08f,.08f),darkTeak,PrimitiveType.Cube,wing);
                 foreach(float ry in new[]{.30f,.64f,.96f})
                     Part("Gate slat",new V(0f,ry,.75f),new V(.06f,.075f,1.42f),bambooMat,PrimitiveType.Cube,wing);
             }
+            EnsureAuntFenceColliders(village);
 
             // 5. Rural Cambodian Wooden Utility Poles + Overhead Lines along the opposite side of the East-West Road
             for(int i=0;i<5;i++)
@@ -279,7 +324,7 @@ namespace ThatNight.ChapterTwo
 
             void SpawnSugarPalm(V pos,float h,float yaw)
             {
-                var p=Node(staticRoot,"Sugar palm",pos);
+                var p=Node(staticRootNew,"Sugar palm",pos);
                 p.localEulerAngles=new V(0f,yaw,0f);
                 Part("TrunkA",new V(0f,h*.28f,0f),new V(.28f,h*.29f,.28f),palmBark,PrimitiveType.Cylinder,p);
                 Part("TrunkB",new V(.14f,h*.74f,.06f),new V(.20f,h*.27f,.20f),palmBark,PrimitiveType.Cylinder,p,new V(1.4f,0f,-2.2f));
@@ -304,7 +349,7 @@ namespace ThatNight.ChapterTwo
                     for(int s=0;s<3;s++)
                     {
                         float a=(yaw+s*120f)*Mathf.Deg2Rad;
-                        var b=Instantiate(shrubTpl,staticRoot);
+                        var b=Instantiate(shrubTpl,staticRootNew);
                         b.name="Yard tropical foliage";
                         b.localPosition=pos+new V(Mathf.Cos(a)*.55f,0f,Mathf.Sin(a)*.55f);
                         b.localRotation=Quaternion.Euler(0f,yaw+s*115f,0f);
@@ -343,12 +388,12 @@ namespace ThatNight.ChapterTwo
                 };
                 foreach(var tp in treeSpots)
                 {
-                    var t=Instantiate(treeTpl,staticRoot);
+                    var t=Instantiate(treeTpl,staticRootNew);
                     t.name="Village mango tree";
                     t.localPosition=tp+new V(NextR(-1.0f,1.0f),0f,NextR(-1.0f,1.0f));
                     t.localRotation=Quaternion.Euler(0f,NextR(0f,360f),0f);
                     t.localScale=treeTpl.localScale*NextR(0.95f,1.45f);
-                    foreach(var c in t.GetComponentsInChildren<Collider>(true))Destroy(c);
+                    foreach(var c in t.GetComponentsInChildren<Collider>(true))SafeDestroy(c);
                 }
             }
 
@@ -363,7 +408,7 @@ namespace ThatNight.ChapterTwo
                     // Keep road corridor & front yard clear
                     if(sz>-9.8f && sz<-1.2f)continue;
                     if(Mathf.Abs(sx-1.1f)<6.5f && sz>5.5f && sz<18.5f)continue;
-                    var bush=Instantiate(shrubTpl,staticRoot);
+                    var bush=Instantiate(shrubTpl,staticRootNew);
                     bush.name="Roadside shrub";
                     bush.localPosition=new V(sx,0f,sz);
                     bush.localRotation=Quaternion.Euler(0f,NextR(0f,360f),0f);
@@ -405,7 +450,7 @@ namespace ThatNight.ChapterTwo
             {
                 foreach(V pos in new V[]{new(-21,0,12),new(24,0,14),new(-13,0,-25),new(20,0,-24)})
                 {
-                    var building=Instantiate(neighbour,staticRoot);
+                    var building=Instantiate(neighbour,staticRootNew);
                     building.localPosition=pos;
                     building.localRotation=Quaternion.Euler(0,(pos.z<0?180:0)+NextR(-16,16),0);
                     building.localScale=V.one*NextR(.52f,.7f);
@@ -418,7 +463,7 @@ namespace ThatNight.ChapterTwo
                 if(Mathf.Abs(location.z+5.2f)<5)continue;
                 if(treeTpl)
                 {
-                    var canopy=Instantiate(treeTpl,staticRoot);
+                    var canopy=Instantiate(treeTpl,staticRootNew);
                     canopy.localPosition=location;
                     canopy.localScale=treeTpl.localScale*NextR(1.28f,2.13f);
                     canopy.localRotation=Quaternion.Euler(0,i*137,0);
@@ -449,8 +494,8 @@ namespace ThatNight.ChapterTwo
                 float x=NextR(-5.7f,6);
                 SpawnBananaCluster(new V(x,0,NextR(17.5f,20.4f)),NextR(1.4f,2.6f),i*51);
             }
-            OptimizeHierarchy(staticRoot,keepLargeShadows:false);
-            CombineStaticGroup(staticRoot);
+            OptimizeHierarchy(staticRootNew,keepLargeShadows:false);
+            if(Application.isPlaying)CombineStaticGroup(staticRootNew);
 
             // Warm Cambodian evening lighting: gatepost lantern, porch lamp, under-stilt lamp, road pole lamp
             var gateLamp=Practical(VillageCentre+new V(-1.38f,2.05f,-.72f),new Color(1f,.68f,.32f),1.72f,10f);
@@ -464,7 +509,7 @@ namespace ThatNight.ChapterTwo
             var roadPoleLamp=Practical(VillageCentre+new V(0f,5.15f,-7.15f),new Color(1f,.72f,.36f),1.9f,15f);
             roadPoleLamp.transform.SetParent(village,true);
             roadPoleLamp.renderMode=LightRenderMode.ForceVertex;
-            Show(village,false);
+            if(Application.isPlaying)Show(village,false);
         }
 
         IEnumerator VillageVisit()
@@ -705,24 +750,72 @@ namespace ThatNight.ChapterTwo
         }
 
         Transform callPhone;
-        float phoneLift,phoneEar,dialTap,photoReach;
+        float phoneLift,phoneEar,dialTap,photoReach,photoHold;
+        Material screenOnMat,screenOffMat;
+
+        void SetComputerScreen(bool on)
+        {
+            if(report)report.gameObject.SetActive(on);
+            if(screen)
+            {
+                var mr=screen.GetComponent<Renderer>();
+                if(mr)
+                {
+                    if(!screenOnMat)screenOnMat=mr.sharedMaterial;
+                    if(!on)
+                    {
+                        if(!screenOffMat)
+                        {
+                            screenOffMat=new Material(Shader.Find("Standard")){color=new Color(.014f,.016f,.020f,1f)};
+                            screenOffMat.SetFloat("_Glossiness",.74f);
+                            screenOffMat.SetFloat("_Metallic",.08f);
+                            screenOffMat.DisableKeyword("_EMISSION");
+                            screenOffMat.SetColor("_EmissionColor",Color.black);
+                            villageMats.Add(screenOffMat);
+                        }
+                        mr.sharedMaterial=screenOffMat;
+                    }
+                    else if(screenOnMat)
+                    {
+                        mr.sharedMaterial=screenOnMat;
+                    }
+                }
+                if(screen.parent)
+                {
+                    foreach(var lt in screen.parent.GetComponentsInChildren<Light>(true))
+                    {
+                        // Toggle only the cool cyan laptop-display bounce light, leaving the warm emerald desk lamp on.
+                        if(lt.transform.localPosition.x<.35f && lt.color.b>lt.color.r)
+                            lt.enabled=on;
+                    }
+                }
+            }
+        }
 
         void HoldPhotograph()
         {
             var rim=frame.parent;
             var desk=screen.parent;
-            // Grip the left rim, with the thumb on the front and fingers behind the walnut.
-            var grip=BipHandRotation(rim.right+rim.up*.18f,rim.forward);
-            V wrist=rim.TransformPoint(-.231f,-.073f,.061f);
-            V start=DeskPoint(-.17f,.81f,.115f);
+            // Anatomically natural left-hand grip along the left wooden rim:
+            // palm wraps the left bezel, 4 fingers rest behind the walnut back, thumb presses the front bezel.
+            V fingersDir=(rim.forward*.78f+rim.right*.44f+rim.up*.24f).normalized;
+            V backDir=(-rim.right*.86f-rim.forward*.42f+rim.up*.12f).normalized;
+            var grip=BipHandRotation(fingersDir,backDir);
+            V wrist=rim.TransformPoint(-.224f,-.053f,-.042f);
+            V approach=rim.TransformPoint(-.295f,-.065f,-.115f);
+            V start=DeskPoint(-.185f,.805f,.115f);
+            float reachIn=Ease(photoReach);
+            // Smooth two-stage curve: rise clear of the desk/laptop, approach the left rim, then settle onto the grip.
+            V mid=V.Lerp(start,approach,Ramp(photoReach,0f,.72f))+V.up*(.068f*Mathf.Sin(Mathf.PI*reachIn));
             leftArmActive=true;
-            leftHandTargetW=V.Lerp(start,wrist,photoReach)+V.up*(.082f*Mathf.Sin(Mathf.PI*photoReach));
-            leftHandRotW=Quaternion.Slerp(BipHandRotation(desk.forward,-desk.right),grip,Ramp(photoReach,0,.91f));
-            leftFingerPose=photoReach>.94f?FingerPose.PhotoGrip:FingerPose.OpenPalm;
-            leftElbowHintW=DeskPoint(-.28f,.78f,.16f);
-            V shoulder=DeskPoint(-.116f,1.016f,.068f);
+            leftHandTargetW=V.Lerp(mid,wrist,Ramp(photoReach,.52f,1f));
+            var travelRot=BipHandRotation((desk.forward*.75f+desk.right*.45f+desk.up*.12f).normalized,(-desk.right*.75f+desk.up*.55f).normalized);
+            leftHandRotW=Quaternion.Slerp(travelRot,grip,Ramp(photoReach,.18f,.96f));
+            leftFingerPose=photoHold>.15f||photoReach>.90f?FingerPose.PhotoGrip:photoReach>.32f?FingerPose.OpenPalm:FingerPose.Relaxed;
+            leftElbowHintW=V.Lerp(DeskPoint(-.30f,.78f,.12f),DeskPoint(-.24f,.85f,.24f),photoHold);
+            V shoulder=DeskPoint(-.122f,1.028f,.068f);
             V reach=leftHandTargetW-shoulder;
-            shoulder+=reach.normalized*Mathf.Clamp(reach.magnitude-.445f,0,.096f);
+            shoulder+=reach.normalized*Mathf.Clamp(reach.magnitude-.43f,0,.105f);
             leftShoulderCam=view.transform.InverseTransformPoint(shoulder);
         }
 
@@ -799,6 +892,7 @@ namespace ThatNight.ChapterTwo
         IEnumerator CallHome()
         {
             allowGlance=false;
+            SetComputerScreen(false);
             callPhone=TouchPhone(out var label);
             callPhone.localScale=V.one*1.14f;
             V desk=DeskPoint(.004f,1.22f,.015f);
@@ -834,21 +928,47 @@ namespace ThatNight.ChapterTwo
             var keepsake=frame.parent;
             V rest=keepsake.localPosition;
             Quaternion facing=keepsake.localRotation;
+            bool touchedPhoto=false,setDownPhoto=false;
             try
             {
                 for(int n=1;n<=12 && !skip;n++)
                 {
                     string id=$"MC_Call{n:00}";
                     yield return Shot(id,2.35f,t=>{
-                        // As Aunt describes Bopha running away, bring the picture into view.
-                        // Set it down when Opharn promises to come home. Keep the gaze player-controlled.
+                        // Realistic multi-stage photograph pickup, living human hold, and gentle set-down:
+                        // 1) Reach and close fingers cleanly on the frame while still on the desk
+                        // 2) Lift smoothly with slight upward weight arc toward eyeline
+                        // 3) Hold with subtle organic breathing & thoughtful wrist tilt
+                        // 4) Set back down onto the desk with soft contact before withdrawing hand
                         float beat=n+t;
-                        photoReach=Ramp(beat,5.24f,5.49f)*(1-Ramp(beat,10.69f,10.97f));
-                        float lift=Ramp(beat,5.53f,5.94f)*(1-Ramp(beat,10.12f,10.64f));
+                        photoReach=Ramp(beat,5.08f,5.44f)*(1-Ramp(beat,10.68f,11.02f));
+                        float lift=Ramp(beat,5.54f,6.02f)*(1-Ramp(beat,10.05f,10.56f));
+                        photoHold=lift;
+                        if(!touchedPhoto && beat>=5.44f)
+                        {
+                            touchedPhoto=true;
+                            if(!review && effects && doorStop)effects.PlayOneShot(doorStop,.14f);
+                        }
+                        if(!setDownPhoto && beat>=10.56f)
+                        {
+                            setDownPhoto=true;
+                            if(!review && effects && doorStop)effects.PlayOneShot(doorStop,.18f);
+                        }
                         float arc=Mathf.Sin(lift*Mathf.PI);
-                        keepsake.localPosition=V.Lerp(rest,new V(.185f,1.082f,.437f),lift)
-                            +new V(0,.042f,-.041f)*arc;
-                        keepsake.localRotation=Quaternion.Slerp(facing,Quaternion.Euler(16,22,-4),lift);
+                        float holdSteady=Ramp(beat,6.0f,6.35f)*(1-Ramp(beat,9.85f,10.15f));
+                        float swayT=Time.time;
+                        V breathOffset=new V(
+                            Mathf.Sin(swayT*1.15f)*.0028f,
+                            Mathf.Sin(swayT*1.85f)*.0032f,
+                            Mathf.Cos(swayT*1.35f)*.0020f)*holdSteady;
+                        float studyTiltX=Mathf.Sin(swayT*.82f)*1.8f*holdSteady;
+                        float studyTiltY=Mathf.Cos(swayT*.64f)*2.4f*holdSteady;
+                        float studyRoll=Mathf.Sin(swayT*.95f)*1.3f*holdSteady;
+
+                        V holdPos=new V(.158f,1.078f,.388f)+breathOffset;
+                        Quaternion holdRot=Quaternion.Euler(14f+studyTiltX,19f+studyTiltY,-3.5f+studyRoll);
+                        keepsake.localPosition=V.Lerp(rest,holdPos,lift)+new V(-.018f,.052f,-.028f)*arc;
+                        keepsake.localRotation=Quaternion.Slerp(facing,holdRot,lift);
                         Look(desk,focus,callLens);
                         grade.focusDist=V.Distance(desk,frame.position);
                         grade.focusRange=.65f;
@@ -859,6 +979,7 @@ namespace ThatNight.ChapterTwo
             finally
             {
                 photoReach=0;
+                photoHold=0;
                 keepsake.SetLocalPositionAndRotation(rest,facing);
             }
             if(!skip)sound.PlayPhoneHangup(.34f);

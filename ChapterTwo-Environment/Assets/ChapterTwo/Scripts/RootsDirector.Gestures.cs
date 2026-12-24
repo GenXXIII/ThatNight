@@ -88,31 +88,39 @@ namespace ThatNight.ChapterTwo
         }
 
         V leanAnchor;
-        float HoldUntil=>handling==Focus.Case&&!openedCase?.89f:handling==Focus.Mirror?.97f:.72f;
+
+        float ActiveHoldProgress()
+        {
+            if(activeOpening!=null)
+                return Mathf.Clamp01(Mathf.Abs(activeOpening.fraction-activeOpening.dragStart)/OpeningHoldThreshold);
+            if(activeBox!=null)
+                return Mathf.Clamp01(Mathf.Abs(activeBox.fraction-activeBox.dragStart)/OpeningHoldThreshold);
+            return 0f;
+        }
 
         void BeginHandling(Focus item)
         {
             handling=item;
-            leanAnchor=item==Focus.Case&&lid?lid.TransformPoint(0,.012f,-.248f):Aim(item);
+            leanAnchor=Aim(item);
             gestureClock=0;
             player.LockAction(true);
         }
 
         void TickHandling()
         {
-            gestureClock+=Time.deltaTime;
-            float u=Mathf.Clamp01(gestureClock/(HoldUntil+.49f));
-            reachAmount=Ramp(gestureClock,.14f,.53f)*(1-Ramp(gestureClock,HoldUntil,HoldUntil+.35f));
-            if(handling==Focus.Case&&!openedCase)
+            float dur=handling==Focus.Save?.18f:.30f;
+            gestureClock=Mathf.Min(dur,gestureClock+Time.deltaTime);
+            float prog=Mathf.Clamp01(gestureClock/dur);
+            reachAmount=Ramp(prog,.04f,.65f);
+
+            if(prog>=1f)
             {
-                lidAngle=Mathf.InverseLerp(.57f,1.20f,gestureClock);
-                lid.localEulerAngles=V.right*(108*Ease(lidAngle));
+                var item=handling;
+                handling=Focus.None;
+                reachAmount=0f;
+                player.LockAction(false);
+                Examine(item);
             }
-            if(u<1)return;
-            var item=handling;
-            handling=Focus.None;
-            player.LockAction(false);
-            Examine(item);
         }
 
         // One beat per character, alternating hands. A finger lifts while its neighbour lands.
@@ -234,7 +242,8 @@ namespace ThatNight.ChapterTwo
                 return;
             }
             bool door=activeOpening!=null;
-            bool working=door||handling!=Focus.None;
+            bool boxDrag=activeBox!=null;
+            bool working=door||boxDrag||handling!=Focus.None;
             if(working&&!usingHand)
             {
                 // Preserve the light in its current hand throughout the interaction.
@@ -250,37 +259,30 @@ namespace ThatNight.ChapterTwo
                 contactNormal=contactPanel.TransformDirection(panelNormal);
                 contactPose=activeOpening.dragOpening?FingerPose.OpenPalm:FingerPose.Hook;
             }
+            else if(boxDrag)
+            {
+                contactPoint=activeBox.WorldLatch();
+                contactNormal=-view.transform.forward;
+                contactPose=activeBox.dragOpening?FingerPose.Hook:FingerPose.OpenPalm;
+            }
             else if(handling!=Focus.None)
             {
                 contactPoint=Aim(handling);
                 contactNormal=-view.transform.forward;
                 contactPose=FingerPose.Pinch;
-                if(handling==Focus.Case&&lid)
-                {
-                    // Ride the latch while it lifts, then withdraw along the same arc
-                    // without chasing the lid all the way to the far hinge.
-                    float angle=Mathf.Min(60,108*Ease(lidAngle));
-                    V latch=Quaternion.Euler(angle,0,0)*new V(0,.012f,-.248f);
-                    contactPoint=lid.parent.TransformPoint(lid.localPosition+latch);
-                    contactPose=FingerPose.Hook;
-                }
                 if(handling==Focus.Journal&&diary)
                     contactPoint+=V.ProjectOnPlane(view.transform.position-contactPoint,V.up).normalized*.064f;
-                if(handling==Focus.Mirror)
-                {
-                    contactPose=FingerPose.OpenPalm;
-                    contactPoint+=view.transform.right*Mathf.Lerp(-.05f,.068f,Ramp(gestureClock,.48f,.94f));
-                }
             }
 
-            bool extend=door&&!panelReleased||(handling!=Focus.None&&gestureClock<HoldUntil);
+            bool extend=door&&!panelReleased||boxDrag||handling!=Focus.None;
             stow=Mathf.MoveTowards(stow,extend||handTravel>0?1:0,dt*7.2f);
             if(!extend||stow>=1)
                 handTravel=Mathf.MoveTowards(handTravel,extend?1:0,dt*(extend?2.65f:3.05f));
             if(working)
             {
-                float bend=door?Ease(handTravel):Ramp(gestureClock,.025f,.43f)*(1-Ramp(gestureClock,HoldUntil+.06f,HoldUntil+.45f));
-                player.LeanTo(door?contactPoint:leanAnchor,bend,door,dt);
+                float bend=door||boxDrag?Ease(handTravel):Ramp(gestureClock,.025f,.43f);
+                V leanPt=door?contactPoint:boxDrag?activeBox.WorldAim():leanAnchor;
+                player.LeanTo(leanPt,bend,door,dt);
             }
             if(stow<=0&&!working)usingHand=false;
         }

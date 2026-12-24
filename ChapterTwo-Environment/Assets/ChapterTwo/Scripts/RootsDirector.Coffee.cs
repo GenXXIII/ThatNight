@@ -28,6 +28,7 @@ namespace ThatNight.ChapterTwo
                 new(.06f,.128f),new(.059f,.133f),new(.055f,.133f),new(.054f,.128f),
                 new(.048f,.031f),new(.042f,.026f),new(0,.026f)};
             var vertices=new V[profile.Length*sides];
+            var uvs=new Vector2[profile.Length*sides];
             var triangles=new int[(profile.Length-1)*sides*6];
             int k=0;
             for(int j=0;j<profile.Length;j++)
@@ -36,12 +37,14 @@ namespace ThatNight.ChapterTwo
                 int a=j*sides+i,b=j*sides+(i+1)%sides;
                 float angle=i*(Mathf.PI*2/sides);
                 vertices[a]=new V(Mathf.Sin(angle)*profile[j].x,profile[j].y,Mathf.Cos(angle)*profile[j].x);
+                uvs[a]=new Vector2(i/(float)sides*2f,j/(float)(profile.Length-1));
                 if(j==0)continue;
                 triangles[k++]=a-sides;triangles[k++]=b-sides;triangles[k++]=a;
                 triangles[k++]=a;triangles[k++]=b-sides;triangles[k++]=b;
             }
-            var mesh=new Mesh{name="Glazed coffee cup",vertices=vertices,triangles=triangles};
+            var mesh=new Mesh{name="Glazed coffee cup",vertices=vertices,uv=uvs,triangles=triangles};
             mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
             gearMeshes.Add(mesh);
             shell.SetLocalPositionAndRotation(V.zero,Quaternion.identity);
             shell.localScale=V.one;
@@ -134,6 +137,8 @@ namespace ThatNight.ChapterTwo
             neck.localRotation=Quaternion.FromToRotation(V.up,tip-basePoint);
             V kettleRest=spot+new V(.304f,0,.089f);
             kettle.position=kettleRest;
+            UpgradeHierarchyRealisticPBR(kettle);
+            UpgradeCoffeeMugPBR(coffeeMug);
             var stream=RoundPart(bar,"Pour",V.zero,.008f,.1f,liquid.GetComponent<Renderer>().sharedMaterial);
             Show(stream,false);
             void Pour(V source,float top,float width)
@@ -161,29 +166,29 @@ namespace ThatNight.ChapterTwo
                 grade.focusRange=.52f;
             }
             brewLeft=true;brewPose=FingerPose.Cup;
-            yield return Shot("05_TakeCup",2.55f,t=>{
+            yield return Shot("05_TakeCup",3.10f,t=>{
                 fade=1-Ramp(t,0,.23f);
-                float move=Ramp(t,.29f,.77f);
+                float move=Ramp(t,.26f,.78f);
                 coffeeMug.position=spot+new V(-.209f*(1-move),.103f*Mathf.Sin(move*Mathf.PI),.04f*(1-move));
                 brewGrip=coffeeMug.TransformPoint(-.093f,.075f,0);
-                brewReach=Ramp(t,.06f,.29f)*(1-Ramp(t,.79f,1));
+                brewReach=Ramp(t,.06f,.26f)*(1-Ramp(t,.80f,1));
                 float follow=Ramp(t,.11f,.92f);
                 Frame(V.Lerp(cupView-V.right*.143f,cupView,follow),follow-1);
             });
             brewLeft=false;brewPose=FingerPose.Sachet;
-            yield return Shot("MC_Off01",3.05f,t=>{
-                float move=Ramp(t,.16f,.43f)*(1-Ramp(t,.75f,.94f));
-                float pour=Ramp(t,.46f,.51f)*(1-Ramp(t,.68f,.72f));
+            yield return Shot("MC_Off01",4.85f,t=>{
+                float move=Ramp(t,.11f,.34f)*(1-Ramp(t,.79f,.95f));
+                float pour=Ramp(t,.37f,.44f)*(1-Ramp(t,.72f,.78f));
                 sachet.SetPositionAndRotation(V.Lerp(sachetRest,spot+V.up*.208f,move),
-                    Quaternion.Euler(90*(1-move),0,move*(-32+4*Mathf.Sin(t*65))));
-                brewReach=Ramp(t,0,.16f)*(1-Ramp(t,.94f,1));
+                    Quaternion.Euler(90*(1-move),0,move*(-32+3.5f*Mathf.Sin(t*36))));
+                brewReach=Ramp(t,0,.14f)*(1-Ramp(t,.93f,1));
                 brewGrip=sachet.TransformPoint(.024f,.064f,0);
-                Pour(sachet.position,.031f,.008f*pour);
-                Show(liquid,t>.465f);
-                liquid.position=spot+V.up*(.028f+.009f*Ramp(t,.46f,.7f));
-                float pan=Ramp(t,0,.83f);
+                Pour(sachet.position,.031f,.0075f*pour);
+                Show(liquid,t>.38f);
+                liquid.position=spot+V.up*(.028f+.009f*Ramp(t,.38f,.76f));
+                float pan=Ramp(t,0,.85f);
                 Frame(V.Lerp(cupView,pourView,pan*.55f),pan*.5f);
-            },"MC_Off01",.59f,continuous:true);
+            },null,.56f,continuous:true);
             var water=new Material(incenseSmokeMat){color=new Color(.75f,.89f,.94f,.52f)};
             water.SetFloat("_Glossiness",.97f);
             villageMats.Add(water);
@@ -201,26 +206,26 @@ namespace ThatNight.ChapterTwo
             }
             Show(vapour,false);
             brewPose=FingerPose.Kettle;
-            yield return Shot("MC_Off02",3.65f,t=>{
-                float move=Ramp(t,.17f,.43f)*(1-Ramp(t,.73f,.93f));
-                float tilt=Ramp(t,.29f,.46f)*(1-Ramp(t,.7f,.83f));
+            yield return Shot("MC_Off02",6.20f,t=>{
+                float move=Ramp(t,.10f,.29f)*(1-Ramp(t,.81f,.95f));
+                float tilt=Ramp(t,.22f,.36f)*(1-Ramp(t,.76f,.86f));
                 kettleRoll=tilt*48;
                 kettle.rotation=Quaternion.Euler(0,0,kettleRoll);
                 kettle.position=V.Lerp(kettleRest,spot+V.up*.235f-kettle.rotation*tip,move)
                     +V.up*(.05f*Mathf.Sin(move*Mathf.PI));
                 brewGrip=kettle.TransformPoint(.133f,.106f,0);
-                brewReach=Ramp(t,0,.17f)*(1-Ramp(t,.93f,1));
-                float fill=Ramp(t,.435f,.714f);
-                Show(vapour,fill>.3f);
+                brewReach=Ramp(t,0,.13f)*(1-Ramp(t,.94f,1));
+                float fill=Ramp(t,.34f,.78f);
+                Show(vapour,fill>.28f);
                 liquid.position=spot+V.up*Mathf.Lerp(.037f,.122f,fill);
-                Pour(kettle.TransformPoint(tip),liquid.position.y-spot.y,.009f*Ramp(t,.428f,.46f)*(1-Ramp(t,.69f,.72f)));
-                float pourViewWeight=Ramp(t,0,.42f)*(1-Ramp(t,.64f,1));
+                Pour(kettle.TransformPoint(tip),liquid.position.y-spot.y,.0085f*Ramp(t,.33f,.38f)*(1-Ramp(t,.75f,.79f)));
+                float pourViewWeight=Ramp(t,0,.38f)*(1-Ramp(t,.72f,1));
                 Frame(V.Lerp(cupView,pourView,.55f+.45f*pourViewWeight),.5f+.5f*pourViewWeight,
                     22.5f-1.8f*pourViewWeight);
-            },"MC_Off02",.57f,continuous:true);
+            },null,.56f,continuous:true);
             Show(stream,false);
             brewPose=FingerPose.CoffeePinch;
-            yield return Shot("MC_Off03",2.55f,t=>{
+            yield return Shot("MC_Off03",3.15f,t=>{
                 float move=Ramp(t,.16f,.65f);
                 spoon.position=V.Lerp(spoonRest,spot+V.up*.159f+V.right*.019f,move)+V.up*(.183f*Mathf.Sin(move*Mathf.PI));
                 spoon.rotation=Quaternion.Euler(90*(1-move),0,-13.5f*move);
@@ -228,7 +233,7 @@ namespace ThatNight.ChapterTwo
                 brewReach=Ramp(t,0,.16f);
                 float settle=Ramp(t,.09f,.91f);
                 Frame(V.Lerp(pourView,cupView,.45f+.55f*settle),.5f*(1-settle),22.5f+1.5f*settle);
-            },"MC_Off03",continuous:true);
+            },null,continuous:true);
             brewLean=V.zero;
             brewReach=0;
             spoon.SetParent(coffeeMug,true);

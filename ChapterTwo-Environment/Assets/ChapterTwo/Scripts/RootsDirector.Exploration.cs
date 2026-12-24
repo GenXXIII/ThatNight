@@ -17,10 +17,11 @@ namespace ThatNight.ChapterTwo
             SetEvidence();
             SetupTrail();
             ApplyZonePerformance(PerfZone.VillageRoad);
-            cam.Restore();cam.SetGrade(.21f,-.12f,1.33f);
+            cam.Restore();cam.SetGrade(.19f,-.10f,1.36f);
             view.nearClipPlane=.035f;
             // Start with flashlight only (full walk/run speed); press G for realistic hand-switch + Harries gun stance
             player.Sidearm=false;
+            ResetGunAmmo();
             player.restrictToVillage=false;
             view.fieldOfView=63;
             player.EnableAt(Trailhead,Quaternion.Euler(-5,0,0));
@@ -83,8 +84,8 @@ namespace ThatNight.ChapterTwo
                     Fx("BedsheetRustle",.32f);
                 }
                 if(!player.Busy&&!story.IsPlaying&&panel==Panel.None&&inForest)CheckLead(p);
-                if(!showingLead)Interact();
-                if(!player.Busy && panel==Panel.None && (p.y<1.5f || Input.GetKeyDown(KeyCode.R)))
+                if(!showingLead){Interact();TickGun(Time.deltaTime);}
+                if(!player.Busy && panel==Panel.None && (p.y<1.5f || Input.GetKeyDown(KeyCode.F8)))
                     player.EnableAt(inForest?RoadPoint(p.x,p.z):checkpoint,Quaternion.Euler(0,yaw,0));
                 yield return null;
             }
@@ -182,7 +183,7 @@ namespace ThatNight.ChapterTwo
             yield return Record("43_Gate");
             Walk(RoadPoint(0,-14));
             Walk(RoadPoint(-1.15f,-12.35f));
-            foreach(var item in new[]{Focus.Letter,Focus.Entrance,Focus.Case,Focus.Bedroom,Focus.Mirror,Focus.Journal})
+            foreach(var item in new[]{Focus.Entrance,Focus.Case,Focus.Bedroom,Focus.Journal})
             {
                 Physics.SyncTransforms();
                 switch(item)
@@ -193,7 +194,6 @@ namespace ThatNight.ChapterTwo
                         Walk(House(0,1.19f,-10.84f));Walk(House(0,2.5f,-7.52f));break;
                     case Focus.Case:Walk(House(0,2.5f,-4.7f));Walk(House(-.52f,2.5f,-.93f));break;
                     case Focus.Bedroom:Walk(House(-3.75f,2.5f,-.18f));break;
-                    case Focus.Mirror:Walk(House(-3.75f,2.5f,2.05f));Walk(House(-2.25f,2.5f,2.25f));break;
                     case Focus.Journal:Walk(House(-2.96f,2.5f,4.67f));break;
                 }
                 player.ReviewLook(Aim(item));
@@ -219,6 +219,14 @@ namespace ThatNight.ChapterTwo
                         for(int n=0;n<11;n++){Push(item,.057f);yield return null;}
                     else Push(item,.63f);
                     activeOpening=null;ReleaseDoor();player.LockAction(false);
+                }
+                else if(item==Focus.Case && caseChest!=null)
+                {
+                    BeginBoxDrag(caseChest);
+                    for(int frame=0;frame<90&&handTravel<.90f;frame++)yield return null;
+                    caseChest.fraction=1f;caseChest.isOpen=true;caseChest.Apply();SyncBoxFloats();
+                    yield return Record("43_Use"+item);
+                    activeBox=null;dragging=Focus.None;player.LockAction(false);
                 }
                 else
                 {
@@ -273,7 +281,7 @@ namespace ThatNight.ChapterTwo
             if(FindFocus()!=Focus.Necklace)Debug.LogError("Review could not inspect necklace on foot");
             var late=Snapshot();
             RestoreRecord(late);
-            if(!metAunt||!readDiary||!foundLetter||!openedCase||entrance<1||bedroom<1)
+            if(!metAunt||!readDiary||!openedCase||entrance<1||bedroom<1)
                 Debug.LogError("Save mismatch for investigation");
             player.EnableAt(jewel.position-GroveAxis*1.22f,Quaternion.LookRotation(GroveAxis));
             UpdateForest(view.transform.position);

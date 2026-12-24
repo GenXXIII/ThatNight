@@ -367,8 +367,8 @@ namespace ThatNight.ChapterTwo.Editor
             Box("Lid", new V(0f, .969f, .638f), new V(.446f, .32f, .021f), ink, false, desk);
             d.screen = Box("Panel", new V(0f, .971f, .626f), new V(.416f, .278f, .004f), Mat("Phosphor", "122834", .06f, 0f, null, 1f, .58f), false, desk);
             d.report = Group("Field log", new V(-.191f, 1.088f, .621f), desk).gameObject.AddComponent<TextMesh>();
-            d.report.fontSize = 56; d.report.characterSize = .00318f; d.report.color = ColorOf("baf1e1");
-            d.report.text = "CO-MANAGER    /    06-118";
+            d.report.fontSize = 56; d.report.characterSize = .00275f; d.report.color = ColorOf("baf1e1");
+            d.report.text = "PHNOM PENH, 2014";
 
             // Case files, leather field bag, Svay Chrum 2001 family photo & executive brass-emerald lamp
             d.files = Group("Writs", new V(-.477f, .81f, .51f), desk);

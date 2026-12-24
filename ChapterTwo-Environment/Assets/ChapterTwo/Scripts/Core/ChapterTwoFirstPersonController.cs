@@ -51,7 +51,9 @@ namespace ThatNight.ChapterTwo
 
         internal float Stamina=1;
         internal bool Sidearm;
-        internal bool Aiming=>ControlEnabled&&!Busy&&!useSceneGround&&Sidearm&&Input.GetMouseButton(1)&&Cursor.lockState==CursorLockMode.Locked;
+        internal bool Scoped;
+        internal float FireSprintLock;
+        internal bool Aiming=>ControlEnabled&&!Busy&&!useSceneGround&&Sidearm&&Scoped&&Cursor.lockState==CursorLockMode.Locked;
         internal bool Busy { get; private set; }
         bool winded;
         internal void RestoreEnergy(float value)
@@ -66,7 +68,11 @@ namespace ThatNight.ChapterTwo
         {
             if(active==Busy)return;
             Busy=active;
-            if(active)reachBase=transform.position-leanOffset;
+            if(active)
+            {
+                Scoped=false;
+                reachBase=transform.position-leanOffset;
+            }
             facing=yaw;elevation=pitch;
             smoothedMove=Vector3.zero;
             ResetMotion();
@@ -120,11 +126,11 @@ namespace ThatNight.ChapterTwo
                 flashlight.shadowNormalBias = 0.40f;
                 flashlight.shadowStrength = 0.72f;
             }
-            // Apply the same narrow beam to the authored light and the runtime fallback.
-            flashlight.intensity=1.05f;
-            flashlight.range=26f;
-            flashlight.spotAngle=40f;
-            flashlight.innerSpotAngle=13f;
+            // Balanced tactical beam for moody night visibility in the wedding house and forest.
+            flashlight.intensity=1.32f;
+            flashlight.range=30f;
+            flashlight.spotAngle=44f;
+            flashlight.innerSpotAngle=16f;
             flashlight.renderMode=LightRenderMode.ForcePixel;
             beamIntensity=flashlight.intensity;
         }
@@ -243,8 +249,10 @@ namespace ThatNight.ChapterTwo
             if(!useSceneGround && Cursor.lockState==CursorLockMode.Locked)
             {
                 if(Input.GetKeyDown(KeyCode.F)||Input.GetKeyDown(KeyCode.L))SetFlashlight(!FlashlightOn);
-                if(Input.GetKeyDown(KeyCode.G))Sidearm=!Sidearm;
+                if(Input.GetKeyDown(KeyCode.G)){Sidearm=!Sidearm;if(!Sidearm)Scoped=false;}
             }
+            if(!Sidearm)Scoped=false;
+            if(FireSprintLock>0f)FireSprintLock=Mathf.Max(0f,FireSprintLock-Time.deltaTime);
 
             if (Input.GetKeyDown(KeyCode.Escape))
             {
@@ -301,6 +309,15 @@ namespace ThatNight.ChapterTwo
         }
 
         internal void SyncView()=>ReviewLook(transform.position+transform.forward);
+        internal void ApplyRecoilKick(float pitchKickDeg,float yawKickDeg)
+        {
+            if(!ControlEnabled||Busy)return;
+            pitch=Mathf.Clamp(pitch-pitchKickDeg,-78f,78f);
+            yaw+=yawKickDeg;
+            LookRate=Vector2.ClampMagnitude(LookRate+new Vector2(yawKickDeg*28f,-pitchKickDeg*32f),540f);
+            if(rig)rig.rotation=Quaternion.Euler(0f,yaw,0f);
+            transform.rotation=Quaternion.Euler(pitch+landDip*18f,yaw,curRoll);
+        }
         internal void ReviewLook(Vector3 point)
         {
             Vector3 look=Quaternion.LookRotation(point-transform.position).eulerAngles;
@@ -350,7 +367,7 @@ namespace ThatNight.ChapterTwo
             var local=SiteLayout.HouseLocal(before);
             OnWood=local.y>.06f && local.z>-11.8f && local.z<6.4f && Mathf.Abs(local.x)<7.7f;
             if(Stamina>=.35f)winded=false;
-            sprint &= !Aiming && !useSceneGround && !winded && desired.sqrMagnitude>.01f;
+            sprint &= !Aiming && FireSprintLock<=0f && !useSceneGround && !winded && desired.sqrMagnitude>.01f;
             // Exact 5.0-second continuous Shift sprint from full stamina (0.20/sec drain)
             float regenRate = desired.sqrMagnitude > .01f ? .115f : .155f;
             Stamina=Mathf.Clamp01(Stamina+dt*(sprint?-.20f:regenRate));

@@ -13,6 +13,7 @@ namespace ThatNight.ChapterTwo
             var chief = office.Find("Senior Manager Executive Office");
             var hall = office.Find("Central HQ Corridor");
             if (!room || !chief || !hall) { Debug.LogError("Missing HQ room in opening set"); return; }
+            if (room.Find("Open office hinge")) return;
             var walnut = room.Find("Credenza body").GetComponent<Renderer>().sharedMaterial;
             var brass = room.Find("West sill").GetComponent<Renderer>().sharedMaterial;
             var dark = hall.Find("Hall lobby mullion C").GetComponent<Renderer>().sharedMaterial;
@@ -45,11 +46,20 @@ namespace ThatNight.ChapterTwo
             }
             // Keep the laptop, props, lights, seat and all hand anchors in the same frame.
             var desk=screen.parent;
-            // Leave the keepsake beside the keyboard, within reach of the free hand.
-            frame.parent.localPosition=new V(.405f,.954f,.374f);
+            // Proportion the tabletop photo frame naturally with a rear easel stand, seated squarely on the desk.
+            var keepsake=frame.parent;
+            keepsake.localScale=V.one*.72f;
+            keepsake.localPosition=new V(.352f,.904f,.415f);
+            keepsake.localEulerAngles=new V(-11f,24f,0f);
+            if(!keepsake.Find("EaselStand"))
+            {
+                var easel=Box(keepsake,new V(0f,-.086f,.082f),new V(.068f,.195f,.012f),walnut);
+                easel.name="EaselStand";
+                easel.localEulerAngles=new V(22f,0f,0f);
+            }
             var door=room.Find("Manager office door");
-            desk.position=new V(-8.35f,0,-1.05f);
-            desk.rotation=Quaternion.LookRotation(V.ProjectOnPlane(door.position-desk.position,V.up));
+            desk.localPosition=new V(-8.35f,0,-1.05f);
+            desk.localRotation=Quaternion.LookRotation(V.ProjectOnPlane(door.localPosition-desk.localPosition,V.up));
             Doorway(room,"Partition base wall","Manager office door","Door pull");
             Doorway(chief,"Director west base","Director office door","Director door pull");
 
@@ -80,7 +90,7 @@ namespace ThatNight.ChapterTwo
             }
 
             // A pool of window light on the listeners, separate from the warm pendants.
-            var bounce = Practical(new V(6.92f,2.33f,3.32f),new Color(.72f,.85f,1f),1.15f,4.65f);
+            var bounce = Practical(office.TransformPoint(new V(6.92f,2.33f,3.32f)),new Color(.72f,.85f,1f),1.15f,4.65f);
             bounce.transform.SetParent(office,true);
             var deskLight = Practical(DeskPoint(.54f,1.42f,.55f),new Color(1f,.68f,.38f),.48f,1.55f);
             deskLight.transform.SetParent(office,true);

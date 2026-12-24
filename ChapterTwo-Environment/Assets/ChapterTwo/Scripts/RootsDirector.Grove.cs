@@ -17,6 +17,19 @@ namespace ThatNight.ChapterTwo
 
         void DressGrove()
         {
+            var existingChain=jewel?jewel.Find("HeroAntiqueNecklace"):null;
+            if(existingChain)
+            {
+                chain=existingChain;
+                pendant=chain.Find("GoldPendant") ?? (chain.childCount>0?chain.GetChild(0):chain);
+                chainRest=chain.rotation;
+                for(int i=0;i<beads.Length;i++)beads[i]=chain.Find("ChainLink_"+i);
+                strand=chain.GetComponent<LineRenderer>();
+                if(strand && pendant)DrapeChain(0);
+                managedLights.RemoveAll(x=>x.light && x.light.transform.IsChildOf(glade));
+                return;
+            }
+
             // The low eastern fork touches the soil 36 m beyond the original
             // ghost mark. Move only the evidence, leaving the water and tree intact.
             V axis=GroveAxis;
@@ -33,8 +46,10 @@ namespace ThatNight.ChapterTwo
             pendant=props.AttachHeroAntiqueNecklace(jewel);
             var gold=Resources.Load<Shader>("ChapterTwo/AntiqueGold");
             if(gold)props.AntiqueGold.shader=props.BrightGold.shader=gold;
-            villageMats.AddRange(props.AllMaterials);
+            if(Application.isPlaying)villageMats.AddRange(props.AllMaterials);
             chain=pendant.parent;
+            chain.name="HeroAntiqueNecklace";
+            pendant.name="GoldPendant";
             chain.localPosition=V.zero;
             chain.rotation=Quaternion.LookRotation(V.up,Quaternion.AngleAxis(-23,V.up)*axis);
             chainRest=chain.rotation;
@@ -72,8 +87,8 @@ namespace ThatNight.ChapterTwo
             for(int i=0;i<strand.positionCount;i++)
                 strand.SetPosition(i,Link(2*Mathf.PI*i/strand.positionCount));
             for(int i=0;i<beads.Length;i++)
-                beads[i].localPosition=Link(Mathf.PI+Mathf.Lerp(-1.49f,1.49f,i/13f));
-            pendant.localPosition=new V(0,-.107f-.019f*taut,0);
+                if(beads[i])beads[i].localPosition=Link(Mathf.PI+Mathf.Lerp(-1.49f,1.49f,i/13f));
+            if(pendant)pendant.localPosition=new V(0,-.107f-.019f*taut,0);
         }
     }
 }

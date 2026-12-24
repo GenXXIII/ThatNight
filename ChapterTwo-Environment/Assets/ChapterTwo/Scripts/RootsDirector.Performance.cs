@@ -115,12 +115,15 @@ namespace ThatNight.ChapterTwo
             {
                 if (!lt || !lt.enabled || lt.type == LightType.Directional) continue;
                 lt.shadows = LightShadows.None;
-                if (lt.range < 7f) lt.renderMode = LightRenderMode.ForceVertex;
+                bool isShrineBeacon = lt.name == "Sanctuary light";
+                if (isShrineBeacon) lt.renderMode = LightRenderMode.ForcePixel;
+                else if (lt.renderMode != LightRenderMode.ForcePixel && lt.range < 7f) lt.renderMode = LightRenderMode.ForceVertex;
+                float keepDist = isShrineBeacon ? 65f : Mathf.Max(28f, lt.range + 22f);
                 managedLights.Add(new CulledLight
                 {
                     light = lt,
                     pos = lt.transform.position,
-                    maxRangeSq = Mathf.Pow(Mathf.Max(28f, lt.range + 22f), 2f)
+                    maxRangeSq = keepDist * keepDist
                 });
             }
         }
@@ -165,7 +168,7 @@ namespace ThatNight.ChapterTwo
                     break;
 
                 case PerfZone.VillageRoad:
-                    QualitySettings.pixelLightCount = 2;
+                    QualitySettings.pixelLightCount = lowPowerGpu ? 3 : 4;
                     QualitySettings.shadowCascades = 0;
                     QualitySettings.shadowDistance = lowPowerGpu ? 20f : 28f;
                     // Player flashlight casts crisp dynamic shadows; disable dim moonlight cascades to double FPS!
