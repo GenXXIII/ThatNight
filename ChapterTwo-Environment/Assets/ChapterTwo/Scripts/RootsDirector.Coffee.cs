@@ -11,7 +11,7 @@ namespace ThatNight.ChapterTwo
         {
             var obj=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             obj.name=name;
-            Destroy(obj.GetComponent<Collider>());
+            SafeDestroy(obj.GetComponent<Collider>());
             obj.GetComponent<Renderer>().sharedMaterial=finish;
             var piece=obj.transform;
             piece.SetParent(parent,false);

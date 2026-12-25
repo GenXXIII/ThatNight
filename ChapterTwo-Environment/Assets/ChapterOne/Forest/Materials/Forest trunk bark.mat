@@ -24,11 +24,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: 6d149ee6beb92b444a24201c7b683d7c, type: 3}
+        m_Texture: {fileID: 2800000, guid: 10d523dd2bd28d247bb813708bf25008, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: f4deb65f806f32444afecd35f8f0aafa, type: 3}
+        m_Texture: {fileID: 2800000, guid: c42b9cf852204a941a251e6fdd168d8b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _RoughnessMap:
@@ -37,10 +37,11 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BumpScale: 1.45
-    - _MossAmount: 0.5
+    - _BarkTiling: 1
+    - _BumpScale: 2.25
+    - _MossAmount: 0.34
     m_Colors:
-    - _Color: {r: 0.62, g: 0.58, b: 0.49, a: 1}
+    - _Color: {r: 0.88, g: 0.85, b: 0.78, a: 1}
     - _MossColor: {r: 0.13999996, g: 0.20999995, b: 0.11999995, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

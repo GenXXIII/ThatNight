@@ -141,26 +141,57 @@ namespace ThatNight.ChapterTwo
         {
             if (!mug) return;
             EnsurePbrTextures();
+            var stdShader = Shader.Find("Standard");
+
+            Material MakeCupMat(string cleanName, SurfaceKind kind, Color tint, float gloss, float metal, float bumpScale, Vector2 tiling)
+            {
+                string key = "CUP_PBR3|" + cleanName;
+                if (pbrMaterialCache.TryGetValue(key, out var cached) && cached) return cached;
+                var m = new Material(stdShader) { name = cleanName };
+                if (pbrTextures.TryGetValue(kind, out var pair))
+                {
+                    if (pair.color) { m.SetTexture("_MainTex", pair.color); m.SetTextureScale("_MainTex", tiling); }
+                    if (pair.normal && m.HasProperty("_BumpMap"))
+                    {
+                        m.SetTexture("_BumpMap", pair.normal);
+                        m.SetTextureScale("_BumpMap", tiling);
+                        m.SetFloat("_BumpScale", bumpScale);
+                        m.EnableKeyword("_NORMALMAP");
+                    }
+                }
+                m.color = tint;
+                if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", gloss);
+                if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
+                if (Application.isPlaying) villageMats.Add(m);
+                pbrMaterialCache[key] = m;
+                return m;
+            }
+
             foreach (var r in mug.GetComponentsInChildren<Renderer>(true))
             {
                 if (!r) continue;
                 string n = r.name.ToLowerInvariant();
                 var src = r.sharedMaterial;
-                if (!src) continue;
+                bool validClean = src != null && src.shader != null && src.shader.isSupported
+                    && src.shader.name != "Hidden/InternalErrorShader"
+                    && src.name.StartsWith("CoffeeCup_", StringComparison.Ordinal)
+                    && src.name.Contains("_RPBR3");
+                if (validClean) continue;
+
                 if (n == "coffee")
                 {
-                    r.sharedMaterial = GetOrBuildPbrMaterial(src, SurfaceKind.BrewedCoffeeLiquid,
-                        new Color(1f, 1f, 1f), 0.78f, 0.04f, 0.25f, new Vector2(1f, 1f), forceReplaceTex: true, tag: "CoffeeLiq");
+                    r.sharedMaterial = MakeCupMat("CoffeeCup_Liquid_RPBR3", SurfaceKind.BrewedCoffeeLiquid,
+                        new Color(1f, 1f, 1f), 0.78f, 0.04f, 0.25f, new Vector2(1f, 1f));
                 }
                 else if (n == "spoon")
                 {
-                    r.sharedMaterial = GetOrBuildPbrMaterial(src, SurfaceKind.BrushedMetal,
-                        new Color(0.84f, 0.86f, 0.88f), 0.68f, 0.78f, 0.35f, new Vector2(2f, 2f), forceReplaceTex: true, tag: "CupSpoon");
+                    r.sharedMaterial = MakeCupMat("CoffeeCup_Spoon_RPBR3", SurfaceKind.BrushedMetal,
+                        new Color(0.84f, 0.86f, 0.88f), 0.68f, 0.78f, 0.35f, new Vector2(2f, 2f));
                 }
                 else if (n == "porcelain" || n == "saucer" || n == "handle")
                 {
-                    r.sharedMaterial = GetOrBuildPbrMaterial(src, SurfaceKind.CeramicCup,
-                        new Color(0.86f, 0.82f, 0.75f), 0.44f, 0.02f, 0.32f, new Vector2(1.8f, 1.8f), forceReplaceTex: true, tag: "CupCeramic");
+                    r.sharedMaterial = MakeCupMat("CoffeeCup_Porcelain_RPBR3", SurfaceKind.CeramicCup,
+                        new Color(0.86f, 0.82f, 0.75f), 0.44f, 0.02f, 0.32f, new Vector2(1.8f, 1.8f));
                 }
             }
         }
@@ -190,12 +221,38 @@ namespace ThatNight.ChapterTwo
                     var mat = mats[m];
                     if (!mat || !mat.shader) continue;
                     string sh = mat.shader.name;
-                    // Skip text, UI, custom water, skybox, particles, and already-upgraded PBR clones
-                    if (sh.Contains("GUI") || sh.Contains("Text") || sh.Contains("Particle") || sh.Contains("Water") || sh.Contains("Print2001"))
+                    // Skip text, UI, custom water, skybox, particles, photorealistic nature shaders, and already-upgraded PBR clones
+                    if (sh.Contains("GUI") || sh.Contains("Text") || sh.Contains("Particle") || sh.Contains("Water") || sh.Contains("Print2001")
+                        || sh.Contains("VillageGround") || sh.Contains("ForestFoliage") || sh.Contains("ForestBark") || sh.Contains("WildGrassBlade"))
                         continue;
-                    if (!mat.HasProperty("_MainTex") || !mat.HasProperty("_Color")) continue;
 
                     string matName = mat.name ?? "";
+                    string mlCheck = matName.ToLowerInvariant();
+                    string olCheck = r.name.ToLowerInvariant();
+                    // Unify ALL tree bark & leaves onto the ONE shared Forest trunk bark + Mango leaves materials (zero clones!)
+                    if (mlCheck.Contains("rough bark") && (olCheck.Contains("orchard") || olCheck.Contains("mango") || olCheck.Contains("tree") || olCheck.Contains("canopy") || olCheck.Contains("verge")))
+                    {
+                        mats[m] = ChapterTwoRealisticNature.GetWeddingHardwoodBarkMaterial();
+                        changed = true;
+                        continue;
+                    }
+                    if (mlCheck.Contains("mango leaves") || mlCheck.Contains("mango_leaves"))
+                    {
+                        if (ChapterTwoRealisticNature.TryGetSharedTreeAsset(null, out _, out _, out var sharedLeaf) && sharedLeaf)
+                        {
+                            if (mats[m] != sharedLeaf) { mats[m] = sharedLeaf; changed = true; }
+                        }
+                        continue;
+                    }
+                    if (mlCheck.Contains("realisticpalm") || mlCheck.Contains("realisticmossyboulder") || mlCheck.Contains("realisticwildgrass") || mlCheck.Contains("realistictropicalbush") || mlCheck.Contains("weddingroughforestbark") || mlCheck.Contains("abandonedshrine") || mlCheck.Contains("realcar_"))
+                        continue;
+
+                    // Preserve Wedding House ThatNight/WeatheredSurface PBR materials untouched on Wedding, Aunt's House & Save Place!
+                    if (sh.Contains("WeatheredSurface") && mat.HasProperty("_MainTex") && mat.GetTexture("_MainTex") != null)
+                        continue;
+
+                    if (!mat.HasProperty("_MainTex") || !mat.HasProperty("_Color")) continue;
+
                     if (matName.Contains("_RPBR3")) continue;
 
                     bool isLegacyRpbr = matName.Contains("_RPBR");
@@ -213,7 +270,9 @@ namespace ThatNight.ChapterTwo
                     if (ml.Contains("mirror") || ml.Contains("photo") || ml.Contains("art_") || ml.Contains("sign_")
                         || ml.Contains("whiteboard") || ml.Contains("flag_") || ml.Contains("plate")
                         || ml.Contains("dashboard") || ml.Contains("police_") || ml.Contains("portrait")
-                        || ml.Contains("font") || ml.Contains("phosphor"))
+                        || ml.Contains("font") || ml.Contains("phosphor") || ml.Contains("print stock")
+                        || ml.Contains("office_evidence") || objLower.Contains("family photograph")
+                        || objLower == "negative")
                         continue;
 
                     // If material ALREADY has an authentic photo albedo, ONLY attach a matching subtle NormalMap
@@ -271,7 +330,7 @@ namespace ThatNight.ChapterTwo
             if (ml.Contains("precast") || ml.Contains("paver") || ml.Contains("curb") || ml.Contains("asphalt") || ml.Contains("slate"))
                 return SurfaceKind.ConcreteStone;
             if (ml.Contains("terrazzo") || ml.Contains("architectural white")) return SurfaceKind.PlasterWall;
-            if (ml.Contains("lawn") || ml.Contains("mango") || ml.Contains("foliage")) return SurfaceKind.OrganicPlant;
+            if (ml.Contains("lawn") || ml.Contains("foliage")) return SurfaceKind.OrganicPlant;
             if (ml.Contains("drain") || ml.Contains("metal") || ml.Contains("gold") || ol.Contains("necklace") || ol.Contains("chain") || ol.Contains("spire"))
                 return SurfaceKind.BrushedMetal;
             if (ml.Contains("curtain glass")) return SurfaceKind.CarGlass;
@@ -380,66 +439,69 @@ namespace ThatNight.ChapterTwo
                 if (ol.Contains("roof slope") || ol.Contains("roof ridge"))
                 {
                     kind = SurfaceKind.ClayRoofTile;
-                    tint = new Color(0.74f, 0.40f, 0.30f);
-                    gloss = 0.14f; metal = 0f; bumpScale = 1.35f; tiling = new Vector2(8.5f, 5.5f); tag = "AuntRoof";
+                    // Aged, weathered dark rustic Cambodian clay tiles (matches realistic dark neighbor houses — NEVER cartoon red!)
+                    tint = new Color(0.32f, 0.21f, 0.17f);
+                    gloss = 0.08f; metal = 0f; bumpScale = 1.45f; tiling = new Vector2(8.5f, 5.5f); tag = "AuntRoofDark";
                     return true;
                 }
                 if (ol.Contains("awning") || ol.Contains("tin"))
                 {
                     kind = SurfaceKind.CorrugatedTin;
-                    tint = new Color(0.76f, 0.78f, 0.80f);
-                    gloss = 0.34f; metal = 0.56f; bumpScale = 1.15f; tiling = new Vector2(5.5f, 2.5f); tag = "AuntTin";
+                    // Heavily weathered oxidized dark zinc/rust veranda awning (NEVER bright cartoon silver-blue!)
+                    tint = new Color(0.30f, 0.29f, 0.27f);
+                    gloss = 0.18f; metal = 0.42f; bumpScale = 1.35f; tiling = new Vector2(6.5f, 2.8f); tag = "AuntTinAged";
                     return true;
                 }
                 if (ol.Contains("footing") || ol.Contains("concrete"))
                 {
                     kind = SurfaceKind.ConcreteStone;
-                    tint = new Color(0.84f, 0.81f, 0.75f);
-                    gloss = 0.10f; metal = 0f; bumpScale = 0.85f; tiling = new Vector2(2f, 2f); tag = "AuntConcrete";
+                    tint = new Color(0.38f, 0.36f, 0.33f);
+                    gloss = 0.08f; metal = 0f; bumpScale = 1.05f; tiling = new Vector2(2f, 2f); tag = "AuntStoneDark";
                     return true;
                 }
                 if (ol.Contains("bamboo"))
                 {
                     kind = SurfaceKind.Bamboo;
-                    tint = new Color(0.66f, 0.54f, 0.34f);
-                    gloss = 0.20f; metal = 0f; bumpScale = 0.80f; tiling = new Vector2(2.5f, 2f); tag = "AuntBamboo";
+                    tint = new Color(0.46f, 0.38f, 0.25f);
+                    gloss = 0.12f; metal = 0f; bumpScale = 0.90f; tiling = new Vector2(2.5f, 2f); tag = "AuntBambooAged";
                     return true;
                 }
                 if (ol.Contains("water jar") && !ol.Contains("lid"))
                 {
                     kind = SurfaceKind.EarthenwareJar;
-                    tint = new Color(0.50f, 0.34f, 0.24f);
-                    gloss = 0.30f; metal = 0f; bumpScale = 0.85f; tiling = new Vector2(2.2f, 2.2f); tag = "AuntJar";
+                    tint = new Color(0.34f, 0.25f, 0.19f);
+                    gloss = 0.18f; metal = 0f; bumpScale = 1.15f; tiling = new Vector2(2.5f, 2.5f); tag = "AuntJarAged";
                     return true;
                 }
                 if (ol.Contains("reed mat") || ol.Contains("krama") || ol.Contains("sash") || ol.Contains("pillow"))
                 {
                     kind = SurfaceKind.WovenFabric;
-                    tint = LiftColor(orig, 0.74f, 1.18f);
-                    gloss = 0.08f; metal = 0f; bumpScale = 0.85f; tiling = new Vector2(4f, 4f); tag = "AuntCloth";
+                    tint = LiftColor(orig, 0.74f, 0.92f);
+                    gloss = 0.06f; metal = 0f; bumpScale = 0.95f; tiling = new Vector2(4f, 4f); tag = "AuntClothAged";
                     return true;
                 }
                 if (ol.Contains("finial") || ol.Contains("gold") || ol.Contains("brooch") || ol.Contains("lamp shade"))
                 {
-                    kind = SurfaceKind.BrassGold;
-                    tint = LiftColor(orig, 0.68f, 1.15f);
-                    gloss = 0.44f; metal = Mathf.Max(origM, 0.55f); bumpScale = 0.50f; tiling = new Vector2(2f, 2f); tag = "AuntMetal";
+                    kind = SurfaceKind.Hardwood;
+                    tint = new Color(0.34f, 0.24f, 0.16f);
+                    gloss = 0.12f; metal = 0.06f; bumpScale = 0.85f; tiling = new Vector2(2f, 2f); tag = "AuntCarvedWood";
                     return true;
                 }
-                if (ol.Contains("stilt") || ol.Contains("joist") || ol.Contains("beam") || ol.Contains("facade") || ol.Contains("rail") || ol.Contains("stair") || ol.Contains("step"))
+                if (ol.Contains("stilt") || ol.Contains("joist") || ol.Contains("beam") || ol.Contains("facade") || ol.Contains("rail") || ol.Contains("stair") || ol.Contains("step") || ol.Contains("rafter"))
                 {
                     kind = SurfaceKind.Hardwood;
-                    tint = new Color(0.46f, 0.32f, 0.22f);
-                    gloss = 0.14f; metal = 0f; bumpScale = 0.80f; tiling = new Vector2(2f, 2.5f); tag = "AuntHardwood";
+                    tint = new Color(0.28f, 0.20f, 0.14f);
+                    gloss = 0.10f; metal = 0f; bumpScale = 1.05f; tiling = new Vector2(2.2f, 2.8f); tag = "AuntHardwoodDark";
                     return true;
                 }
-                if (ol.Contains("wall") || ol.Contains("deck") || ol.Contains("bridge") || ol.Contains("fence") || ol.Contains("lid") || ol.Contains("arm") || ol.Contains("post") || ol.Contains("gable") || ol.Contains("door") || ol.Contains("shutter") || ol.Contains("table") || ol.Contains("bench"))
+                if (ol.Contains("wall") || ol.Contains("deck") || ol.Contains("bridge") || ol.Contains("fence") || ol.Contains("lid") || ol.Contains("arm") || ol.Contains("post") || ol.Contains("gable") || ol.Contains("door") || ol.Contains("shutter") || ol.Contains("table") || ol.Contains("bench") || ol.Contains("daybed") || ol.Contains("louver"))
                 {
                     kind = SurfaceKind.TimberPlank;
-                    tint = new Color(0.76f, 0.56f, 0.40f);
-                    gloss = 0.15f; metal = 0f; bumpScale = 0.85f;
-                    float rep = Mathf.Clamp(span * 0.45f, 1.5f, 4.5f);
-                    tiling = new Vector2(rep, Mathf.Max(1.5f, rep * 0.75f)); tag = "AuntPlank";
+                    // Authentic dark aged weathered Cambodian teak matching the neighbor stilt houses!
+                    tint = new Color(0.42f, 0.31f, 0.22f);
+                    gloss = 0.10f; metal = 0f; bumpScale = 1.10f;
+                    float rep = Mathf.Clamp(span * 0.55f, 1.8f, 5.2f);
+                    tiling = new Vector2(rep, Mathf.Max(1.6f, rep * 0.78f)); tag = "AuntPlankAged";
                     return true;
                 }
                 if (ol.Contains("trunk"))
@@ -573,8 +635,8 @@ namespace ThatNight.ChapterTwo
                 return true;
             }
 
-            // Paper, diary pages, files, folders, calendars, newspapers, invitations
-            if (ml.Contains("paper") || ml.Contains("parchment") || ml.Contains("diarypages") || ml.Contains("news") || ml.Contains("calendar") || ml.Contains("print stock") || ml.Contains("folder") || ml == "ivory" || ml.Contains("ledger"))
+            // Paper, diary pages, files, folders, calendars, newspapers, invitations (never photographic prints!)
+            if (ml.Contains("paper") || ml.Contains("parchment") || ml.Contains("diarypages") || ml.Contains("news") || ml.Contains("calendar") || ml.Contains("folder") || ml == "ivory" || ml.Contains("ledger"))
             {
                 kind = SurfaceKind.Paper;
                 tint = LiftColor(orig, 0.90f, 1.02f);
@@ -680,6 +742,12 @@ namespace ThatNight.ChapterTwo
             if (pbrMaterialCache.TryGetValue(key, out var cached) && cached) return cached;
 
             string baseName = StripRpbr(src.name);
+            if (!string.IsNullOrEmpty(tag))
+            {
+                string suffix = "_" + tag;
+                while (baseName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                    baseName = baseName.Substring(0, baseName.Length - suffix.Length);
+            }
             var m = new Material(src)
             {
                 name = string.IsNullOrEmpty(tag) ? (baseName + "_RPBR3") : (baseName + "_" + tag + "_RPBR3")

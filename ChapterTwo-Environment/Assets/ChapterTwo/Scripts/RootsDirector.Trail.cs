@@ -54,10 +54,9 @@ namespace ThatNight.ChapterTwo
             var existingShrine=yard?yard.Find("Cambodian Spirit House Save Shrine"):null;
             if(existingShrine)
             {
-                if(existingShrine.Find("SpiritHouse_V6"))
+                if(existingShrine.Find("SpiritHouse_V13_KhmerOpenFront"))
                 {
                     existingShrine.SetPositionAndRotation(origin,rot);
-                    // Ensure runtime Blackout never left the save shrine dark or dimmed
                     foreach(var lt in existingShrine.GetComponentsInChildren<Light>(true))
                     {
                         if(!lt)continue;
@@ -74,8 +73,6 @@ namespace ThatNight.ChapterTwo
                 existingShrine.name="Cambodian Spirit House Save Shrine_Old";
                 SafeDestroy(existingShrine.gameObject);
             }
-            // Hide legacy wayside shelter AND hide any duplicate spirit house near the wedding house so the
-            // grand Khmer Spirit House (រានព្រះភូមិ) belongs uniquely to this iconic Save Place!
             if(sala)
             {
                 for(int i=0;i<sala.childCount;i++)
@@ -88,220 +85,290 @@ namespace ThatNight.ChapterTwo
                         tr.gameObject.SetActive(false);
             }
 
-            // AUTHENTIC RURAL CAMBODIAN SPIRIT HOUSE SAVE SHRINE (រានព្រះភូមិ)
-            // Compact single-pillar roadside shrine tucked cleanly against the fence at chest height (~1.2m altar deck)
-            // so the player can clearly see the offerings and comfortably plant 3 lit incense sticks (ធូប ៣ សរសៃ)!
+            // AUTHENTIC ABANDONED KHMER ONE-LEG OPEN-FRONT SPIRIT HOUSE (រានព្រះភូមិឈើចាស់ជើងមួយ)
+            // Single rugged hand-hewn hardwood pillar with 4 flush flared Khmer corbel struts, faded tied spirit cloth sash,
+            // individually warped weathered planks, wide-open sanctuary with weathered clapboard back & side walls,
+            // traditional tiered Khmer fish-scale clay-tile roof, and offerings placed cleanly INSIDE the shrine!
             var root=Node(yard,"Cambodian Spirit House Save Shrine",origin);
             root.rotation=rot;
-            Node(root,"SpiritHouse_V6",V.zero);
+            Node(root,"SpiritHouse_V13_KhmerOpenFront",V.zero);
 
-            Material Mat(Color c,float gloss=0.14f,float metal=0f,string matName=null)
+            var wed=ChapterTwoRealisticNature.LoadWeddingHousePalette(yard);
+
+            Material MakeAbandonedPbr(string matName,string pbrBase,Color tint,float bumpScale,float gloss=0.05f,float metal=0f)
             {
-                var m=new Material(Shader.Find("Standard")){color=c};
-                if(!string.IsNullOrEmpty(matName))m.name=matName;
-                m.SetFloat("_Glossiness",gloss);
-                m.SetFloat("_Metallic",metal);
+                var sh=Shader.Find("ThatNight/WeatheredSurface") ?? Shader.Find("Standard");
+                var m=new Material(sh){name="AbandonedShrine_"+matName,color=tint,enableInstancing=true};
+                var cTex=ChapterTwoRealisticNature.LoadPbrTex(pbrBase+"_Color");
+                var nTex=ChapterTwoRealisticNature.LoadPbrTex(pbrBase+"_Normal");
+                if(cTex) m.SetTexture("_MainTex",cTex);
+                if(nTex && m.HasProperty("_BumpMap"))
+                {
+                    m.SetTexture("_BumpMap",nTex);
+                    if(m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale",bumpScale);
+                    m.EnableKeyword("_NORMALMAP");
+                }
+                if(m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness",gloss);
+                if(m.HasProperty("_Metallic")) m.SetFloat("_Metallic",metal);
+                if(m.HasProperty("_MacroBreakup")) m.SetFloat("_MacroBreakup",0.16f);
                 if(Application.isPlaying)villageMats.Add(m);
                 return m;
             }
-            var stone      = Mat(new Color(.26f,.24f,.23f),.14f,0f,"ShrineStone");
-            var darkStone  = Mat(new Color(.18f,.17f,.17f),.18f,0f,"ShrineStoneDark");
-            var agedWood   = Mat(new Color(.17f,.12f,.09f),.20f,0f,"ShrineAgedWood");
-            var deckWood   = Mat(new Color(.23f,.16f,.115f),.22f,0f,"ShrineDeckWood");
-            var roofTile   = Mat(new Color(.28f,.15f,.12f),.24f,0f,"ShrineRoofTile");
-            var ridgeTile  = Mat(new Color(.21f,.11f,.09f),.20f,0f,"ShrineRidgeTile");
-            var goldTrim   = Mat(new Color(.78f,.58f,.22f),.54f,.72f,"ShrineGoldTrim");
-            var shrineInner= Mat(new Color(.18f,.10f,.05f),.10f,0f,"ShrineAgedWoodInner");
-            shrineInner.EnableKeyword("_EMISSION");
-            shrineInner.SetColor("_EmissionColor",new Color(.20f,.09f,.025f));
-            var brassBowl  = Mat(new Color(.56f,.42f,.20f),.50f,.68f,"ShrineBrassBowl");
-            var ashMat     = Mat(new Color(.34f,.32f,.30f),.04f,0f,"ShrineAsh");
-            var porcelain  = Mat(new Color(.88f,.86f,.82f),.55f,0f,"ShrinePorcelain");
-            var pinkCandle = Mat(new Color(.78f,.24f,.34f),.30f,0f,"ShrineCandle");
-            var lotusPink  = Mat(new Color(.88f,.62f,.68f),.20f,0f,"ShrineLotusPink");
-            var lotusLeaf  = Mat(new Color(.18f,.34f,.15f),.18f,0f,"ShrineLotusLeaf");
 
-            // Local -X faces the red dirt road! Orient shrine front smoothly toward the approaching player (-X)!
+            Material MakeAccent(string matName,Color c,float gloss=0.05f,float emit=0f)
+            {
+                var m=new Material(Shader.Find("Standard")){name="AbandonedShrine_"+matName,color=c,enableInstancing=true};
+                m.SetFloat("_Glossiness",gloss);
+                if(emit>0f){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",c*emit);}
+                if(Application.isPlaying)villageMats.Add(m);
+                return m;
+            }
+
+            // Deeply textured, cracked, mossy, ZERO-smooth-skin abandoned Khmer materials!
+            var woodAgedPlank = MakeAbandonedPbr("WeatheredPlanks","AbandonedKhmerWood",new Color(.92f,.88f,.80f),2.35f,.05f);
+            var woodDarkPost  = MakeAbandonedPbr("DarkHewnTimber", "AbandonedKhmerWood",new Color(.62f,.57f,.50f),2.55f,.05f);
+            var roofFishTile  = MakeAbandonedPbr("KhmerFishTiles", "AbandonedKhmerRoof",new Color(.96f,.92f,.86f),2.60f,.07f);
+            var fadedSashMat  = new Material(Shader.Find("ThatNight/WeatheredSurface") ?? Shader.Find("Standard")){name="AbandonedShrine_FadedSpiritSash",color=new Color(.42f,.15f,.12f),enableInstancing=true};
+            var fabC=Resources.Load<Texture2D>("RemasterPBR/Fabric035_Color");
+            var fabN=Resources.Load<Texture2D>("RemasterPBR/Fabric035_Normal");
+            if(fabC){ fadedSashMat.SetTexture("_MainTex",fabC); fadedSashMat.SetTextureScale("_MainTex",new Vector2(2f,2f)); }
+            if(fabN && fadedSashMat.HasProperty("_BumpMap")){ fadedSashMat.SetTexture("_BumpMap",fabN); fadedSashMat.SetFloat("_BumpScale",1.45f); fadedSashMat.EnableKeyword("_NORMALMAP"); }
+            if(fadedSashMat.HasProperty("_Glossiness")) fadedSashMat.SetFloat("_Glossiness",0.04f);
+            if(Application.isPlaying)villageMats.Add(fadedSashMat);
+            var witheredGold  = MakeAbandonedPbr("WitheredGarland","OrganicFoliage",new Color(.56f,.42f,.14f),1.35f,.05f);
+            var roughClayPot  = MakeAbandonedPbr("CrackedClayPot", "EarthenwareClay",new Color(.46f,.34f,.24f),1.90f,.12f);
+
+            var pitchDarkMat  = MakeAccent("HollowInterior",new Color(.03f,.025f,.02f),.02f);
+            var ashMat        = MakeAccent("IncenseAsh",new Color(.42f,.40f,.36f),.04f);
+            var incRedMat     = MakeAccent("IncenseStem",new Color(.52f,.14f,.10f),.05f);
+            var incAshMat     = MakeAccent("IncenseTip",new Color(.46f,.42f,.36f),.04f);
+            var waxStubMat    = MakeAccent("BeeswaxCandle",new Color(.78f,.64f,.36f),.18f);
+            var emberGlowMat  = MakeAccent("CandleFlame",new Color(1f,.58f,.18f),.10f,2.6f);
+
+            // Local -Z faces the red dirt road! Slight authentic 1.8° weathered age-lean so it feels old & abandoned.
             var shrine=Node(root,"Rong Preah Phum",V.zero);
-            shrine.localRotation=Quaternion.Euler(0f,90f,0f); // Local -Z faces the red dirt road!
+            shrine.localRotation=Quaternion.Euler(0f,90f,0f);
 
-            // 1. Slim Grounded Pedestal Pillar planted directly into the roadside soil (no wide concrete slab!)
-            Box(shrine,new V(0f,-.26f,0f),new V(.42f,.72f,.42f),darkStone);          // Compact buried stone footing (y=-0.62..+0.10)
-            Box(shrine,new V(0f,.14f,0f),new V(.32f,.07f,.32f),goldTrim);            // Slim gilded lotus base collar
-            Box(shrine,new V(0f,.62f,0f),new V(.20f,.94f,.20f),agedWood);            // Sturdy dark hardwood post
-            // Decorative carved capital collar + 4 angled Khmer support brackets under the offering deck
-            Box(shrine,new V(0f,1.11f,0f),new V(.34f,.08f,.34f),goldTrim);
-            for(int b=0;b<4;b++)
+            // 1. THE ONE-LEG STAND: Single Rugged Hand-Hewn Chamfered Hardwood Pillar planted deep into the earth!
+            var oneLeg=new GameObject("KhmerOneLegPillar");
+            oneLeg.transform.SetParent(shrine,false);
+            oneLeg.transform.localPosition=new V(0f,-.46f,.04f);
+            oneLeg.transform.localEulerAngles=new V(1.4f,0f,-1.8f);
+            oneLeg.AddComponent<MeshFilter>().sharedMesh=ChapterTwoRealisticNature.BuildRoughHewnPostMesh(1.62f,.095f,41);
+            var legMr=oneLeg.AddComponent<MeshRenderer>();
+            legMr.sharedMaterial=woodDarkPost;
+            legMr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            var sDark  = new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            var sPlank = new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            var sRoof  = new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            var sCloth = new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+
+            // Stepped weathered timber ground-collar around base of the single leg + 4 exact flush Khmer corbel struts!
+            sDark.AddBox(new V(0f,.04f,.04f),new V(.28f,.16f,.28f),new V(0f,4f,-1.5f),1.45f,1.45f);
+            sDark.AddBox(new V(0f,.14f,.04f),new V(.23f,.08f,.23f),new V(0f,-3f,-1.5f),1.45f,1.45f);
+            void AddFlushCorbel(V fromPost,V toDeck)
             {
-                float a=b*90f*Mathf.Deg2Rad;
-                var br=Box(shrine,new V(Mathf.Cos(a)*.23f,1.02f,Mathf.Sin(a)*.23f),new V(.072f,.29f,.072f),agedWood);
-                br.localEulerAngles=new V(Mathf.Sin(a)*40f,0f,-Mathf.Cos(a)*40f);
+                V d=toDeck-fromPost;
+                V eul=Quaternion.LookRotation(d.normalized,V.up).eulerAngles;
+                sDark.AddBox((fromPost+toDeck)*.5f,new V(.072f,.084f,d.magnitude),eul,1.4f,1.4f);
+            }
+            // All 4 diagonal Khmer wooden corbel brackets connect 100% flush from the ONE leg up into the deck bearers!
+            AddFlushCorbel(new V(0f,.72f,.04f),new V(-.42f,1.11f,.04f));
+            AddFlushCorbel(new V(0f,.72f,.04f),new V( .42f,1.11f,.04f));
+            AddFlushCorbel(new V(0f,.72f,.04f),new V(0f,1.11f,-.38f));
+            AddFlushCorbel(new V(0f,.72f,.04f),new V(0f,1.11f, .44f));
+            // Cross-bearer girders notched right across the top of the single pillar
+            sDark.AddBox(new V(0f,1.10f,.04f),new V(.98f,.095f,.115f),new V(0f,0f,-1.4f),1.35f,1.35f);
+            sDark.AddBox(new V(0f,1.10f,.04f),new V(.115f,.095f,.94f),new V(1.2f,0f,0f),1.35f,1.35f);
+
+            // Soft weathered tied crimson Khmer spirit cloth sash wrapped cleanly around the single pillar neck (y=0.56..0.67)
+            for(int seg=0;seg<12;seg++)
+            {
+                float a0=seg*(Mathf.PI*2f/12f);
+                float a1=(seg+1)*(Mathf.PI*2f/12f);
+                float am=(a0+a1)*.5f;
+                float r=.108f+Mathf.Sin(am*3f)*.005f;
+                float yOff=.60f+Mathf.Sin(am*2f)*.012f;
+                V cp=new V(Mathf.Cos(am)*r,yOff,.04f+Mathf.Sin(am)*r);
+                sCloth.AddBox(cp,new V(.022f,.095f,.064f),new V(0f,-am*Mathf.Rad2Deg,0f),2.4f,2.4f);
+            }
+            // Tapered draped weathered cloth tail hanging naturally down the side of the single leg
+            for(int t=0;t<4;t++)
+            {
+                float u=t/3f;
+                sCloth.AddBox(new V(.110f+u*.012f,.52f-t*.068f,.01f-u*.018f),new V(.012f,.078f,Mathf.Lerp(.068f,.038f,u)),new V(5f+t*3f,14f,-6f-t*4f),2.4f,2.4f);
             }
 
-            // 3. Carved Hardwood Offering Deck (1.16m x 1.16m at y=1.18m chest height) with Miniature Perimeter Rail
-            Box(shrine,new V(0f,1.18f,0f),new V(1.16f,.09f,1.16f),deckWood);
-            Box(shrine,new V(0f,1.23f,0f),new V(1.06f,.02f,1.06f),agedWood);
-            // Delicate raised perimeter wooden rail + miniature corner posts around the offering terrace
-            float ry=1.34f,re=.53f;
-            foreach(int s in new[]{-1,1})
+            // 2. INDIVIDUALLY WARPED, GAPPED WEATHERED OFFERING DECK PLANKS (y = 1.17m — ZERO smooth flat slab!)
+            float[] plankTilt={-1.6f,0.9f,-0.8f,1.4f,-1.1f,0.6f,-1.8f};
+            for(int dp=0;dp<7;dp++)
             {
-                Box(shrine,new V(0f,ry,s*re),new V(1.08f,.030f,.030f),agedWood);
-                Box(shrine,new V(s*re,ry,0f),new V(.030f,.030f,1.08f),agedWood);
-                foreach(int s2 in new[]{-1,1})
-                    Box(shrine,new V(s*re,1.285f,s2*re),new V(.040f,.12f,.040f),agedWood);
+                float pz=-.46f+dp*.152f;
+                float py=1.175f+(dp%2==0?.004f:-.004f);
+                float pw=1.08f+((dp%3)-1)*.024f;
+                sPlank.AddBox(new V(0f,py,pz),new V(pw,.042f,.136f),new V(plankTilt[dp],0f,-1.5f+plankTilt[dp]*.5f),1.35f,1.35f);
             }
-            // Mid-rail miniature spindles
-            for(int m=-2;m<=2;m++)
-            {
-                if(m==0)continue;
-                Box(shrine,new V(m*.19f,1.285f,.53f),new V(.025f,.105f,.025f),agedWood);
-                Box(shrine,new V(.53f,1.285f,m*.19f),new V(.025f,.105f,.025f),agedWood);
-                Box(shrine,new V(-.53f,1.285f,m*.19f),new V(.025f,.105f,.025f),agedWood);
-            }
+            // Rough nailed skirt edge boards framing the veranda platform
+            sDark.AddBox(new V(0f,1.15f,-.545f),new V(1.12f,.075f,.038f),new V(0f,0f,-1.4f),1.4f,1.4f);
+            sDark.AddBox(new V(0f,1.15f, .525f),new V(1.12f,.075f,.038f),new V(0f,0f,-1.4f),1.4f,1.4f);
 
-            // 4. High-Detail Miniature Khmer Spirit House Chamber (sits back slightly to leave front offering altar!)
-            var house=Node(shrine,"Spirit House Sanctuary",new V(0f,1.24f,.10f));
-            // Leave a recessed opening in the front wall for the sanctuary lamp.
-            Box(house,new V(0,.32f,.10f),new V(.70f,.64f,.38f),agedWood);
-            Box(house,new V(0,.28f,-.095f),new V(.25f,.38f,.01f),shrineInner);
+            // Weathered porch corner posts & aged/partially broken side veranda balustrade rails (authentic abandoned look!)
             foreach(int side in new[]{-1,1})
             {
-                Box(house,new V(side*.2375f,.32f,-.19f),new V(.225f,.64f,.20f),agedWood);
-                Box(house,new V(side*.1425f,.28f,-.298f),new V(.035f,.38f,.02f),goldTrim);
+                float px=side*.47f;
+                sDark.AddBox(new V(px,1.56f,-.46f),new V(.068f,.78f,.068f),new V(1.2f,0f,side*1.4f-1.5f),1.5f,1.2f);
+                // Side low wooden railing + slightly crooked pickets (skip 1 picket on right side as decayed/missing!)
+                sDark.AddBox(new V(px,1.40f,-.24f),new V(.048f,.045f,.46f),new V(side<0?1.8f:-2.8f,0f,0f),1.5f,1.5f);
+                for(int pk=0;pk<3;pk++)
+                {
+                    if(side>0 && pk==1)continue; // Missing broken baluster for authentic abandoned horror feel!
+                    sPlank.AddBox(new V(px,1.29f,-.38f+pk*.13f),new V(.032f,.22f,.038f),new V((pk-1)*3.5f,0f,side*2.2f),1.6f,1.6f);
+                }
             }
-            Box(house,new V(0,.045f,-.19f),new V(.25f,.09f,.20f),agedWood);
-            Box(house,new V(0,.555f,-.19f),new V(.25f,.17f,.20f),agedWood);
-            Box(house,new V(0,.075f,-.298f),new V(.32f,.03f,.02f),goldTrim);
-            Box(house,new V(0,.485f,-.298f),new V(.32f,.03f,.02f),goldTrim);
+            sDark.AddBox(new V(0f,1.94f,-.46f),new V(1.06f,.078f,.078f),new V(0f,0f,-1.6f),1.4f,1.4f);
 
-            // Soft warm sanctuary lantern hanging under the front eave: gentle ForcePixel amber glow
-            // so players spot the Save Shrine in the dark without flooding the surrounding hillside.
-            var amber=Mat(new Color(.94f,.62f,.24f),.30f);
-            amber.EnableKeyword("_EMISSION");
-            amber.SetColor("_EmissionColor",new Color(2.05f,1.02f,.24f));
-            RoundPart(house,"Lamp hanger",new V(0,.542f,-.405f),.012f,.276f,brassBowl);
-            RoundPart(house,"Lamp cap",new V(0,.405f,-.405f),.112f,.021f,goldTrim);
-            RoundPart(house,"Lamp glass",new V(0,.332f,-.405f),.084f,.125f,amber);
-            RoundPart(house,"Lamp base",new V(0,.26f,-.405f),.098f,.02f,brassBowl);
-            var lamp=Node(house,"Sanctuary light",new V(0,.33f,-.46f)).gameObject.AddComponent<Light>();
+            // 3. WEATHERED CLAPBOARD KHMER SANCTUARY HOUSE (overlapping stepped planks -> ZERO smooth flat walls!)
+            // Back wall: 6 individually lapped weathered horizontal clapboard planks
+            for(int row=0;row<6;row++)
+            {
+                float ry=1.25f+row*.124f;
+                float rz=.42f+(row%2)*.008f;
+                sPlank.AddBox(new V(0f,ry,rz),new V(.94f,.132f,.042f),new V(-6.5f,0f,-1.4f+((row%3)-1)*.6f),1.45f,1.45f);
+            }
+            // Left & right walls: individual stepped clapboard planks + crooked wooden side window shutter (ajar on left!)
+            foreach(int side in new[]{-1,1})
+            {
+                float wx=side*.45f;
+                for(int row=0;row<6;row++)
+                {
+                    float ry=1.25f+row*.124f;
+                    bool winRow=(row==2 || row==3);
+                    if(!winRow)
+                        sPlank.AddBox(new V(wx,ry,.17f),new V(.042f,.132f,.56f),new V(0f,0f,side*6.5f-1.2f),1.45f,1.45f);
+                    else
+                    {
+                        sPlank.AddBox(new V(wx,ry,-.01f),new V(.042f,.132f,.18f),new V(0f,0f,side*6.5f-1.2f),1.45f,1.45f);
+                        sPlank.AddBox(new V(wx,ry, .35f),new V(.042f,.132f,.18f),new V(0f,0f,side*6.5f-1.2f),1.45f,1.45f);
+                    }
+                }
+                // Corner rough vertical timber posts & weathered side window frame + crooked ajar wooden shutter!
+                sDark.AddBox(new V(wx,1.59f,-.08f),new V(.068f,.78f,.068f),new V(0f,0f,-1.5f),1.5f,1.2f);
+                sDark.AddBox(new V(wx,1.59f, .42f),new V(.068f,.78f,.068f),new V(0f,0f,-1.5f),1.5f,1.2f);
+                sDark.AddBox(new V(wx+side*.025f,1.43f,.17f),new V(.048f,.040f,.26f),default,1.5f,1.5f);
+                sDark.AddBox(new V(wx+side*.025f,1.72f,.17f),new V(.048f,.040f,.26f),default,1.5f,1.5f);
+                // Side shutter hanging crookedly outward!
+                sPlank.AddBox(new V(wx+side*.075f,1.57f,.06f),new V(.028f,.25f,.18f),new V(side<0?7f:-3f,side*38f,0f),1.6f,1.6f);
+            }
+            // Wide-open front sanctuary chamber (removed inner front wall partition & smooth dark cover panel so
+            // the authentic weathered clapboard interior walls are completely open and visible!)
+            sDark.AddBox(new V(0f,1.93f,-.08f),new V(.94f,.065f,.065f),new V(0f,0f,-1.4f),1.4f,1.4f);
+
+            // 4. TRADITIONAL TIERED KHMER FISH-SCALE CLAY-TILE ROOF (AbandonedKhmerRoof 1K texture + upturned Naga eaves!)
+            // Main steeply pitched Cambodian gable roof (42° pitch, authentic narrow steep silhouette!)
+            sRoof.AddBox(new V(-.39f,2.30f,.02f),new V(1.06f,.058f,1.32f),new V(0f,0f, 42f-1.4f),1.30f,1.30f);
+            sRoof.AddBox(new V( .39f,2.30f,.02f),new V(1.06f,.058f,1.32f),new V(0f,0f,-42f-1.4f),1.30f,1.30f);
+            sRoof.AddBox(new V(0f,2.68f,.02f),new V(.12f,.11f,1.38f),new V(0f,0f,-1.4f),1.40f,1.40f);
+
+            // Secondary tiered Khmer front porch sub-gable canopy (iconic double-gable Cambodian Rong Preah Phum profile!)
+            sRoof.AddBox(new V(-.26f,2.04f,-.46f),new V(.68f,.048f,.44f),new V(0f,0f, 38f-1.5f),1.35f,1.35f);
+            sRoof.AddBox(new V( .26f,2.04f,-.46f),new V(.68f,.048f,.44f),new V(0f,0f,-38f-1.5f),1.35f,1.35f);
+            sRoof.AddBox(new V(0f,2.27f,-.46f),new V(.095f,.085f,.48f),new V(0f,0f,-1.5f),1.40f,1.40f);
+
+            // Planked triangular gables (main front/rear + porch front sub-gable) + stepped dark bargeboards + upturned Naga eave tips!
+            foreach(float gz in new[]{-.42f,.42f})
+            {
+                sPlank.AddTriangularGable(new V(0f,1.94f,gz),0.96f,.68f,.052f,1.45f);
+                float bz=gz+(gz<0?-.21f:.24f);
+                // Main angled Khmer bargeboards (Chorm)
+                sDark.AddBox(new V(-.39f,2.28f,bz),new V(1.08f,.082f,.042f),new V(0f,0f, 42f-1.4f),1.4f,1.4f);
+                sDark.AddBox(new V( .39f,2.28f,bz),new V(1.08f,.082f,.042f),new V(0f,0f,-42f-1.4f),1.4f,1.4f);
+                // Upturned carved Khmer Naga-tail eave tips at bottom corners of the roof!
+                sDark.AddBox(new V(-.79f,1.96f,bz),new V(.052f,.19f,.042f),new V(0f,0f, 24f),1.6f,1.6f);
+                sDark.AddBox(new V( .79f,1.96f,bz),new V(.052f,.19f,.042f),new V(0f,0f,-24f),1.6f,1.6f);
+                // Traditional Khmer Chong Kong spire finial (slightly tilted from age!)
+                sDark.AddBox(new V(0f,2.86f,bz),new V(.048f,.38f,.044f),new V(0f,0f,gz<0?-3.5f:2.5f),1.5f,1.5f);
+                sDark.AddBox(new V(-.055f,2.76f,bz),new V(.038f,.24f,.040f),new V(0f,0f,-26f),1.5f,1.5f);
+                sDark.AddBox(new V( .055f,2.76f,bz),new V(.038f,.24f,.040f),new V(0f,0f, 26f),1.5f,1.5f);
+            }
+            // Porch sub-gable triangle + miniature front spire finial
+            sPlank.AddTriangularGable(new V(0f,1.92f,-.52f),.62f,.33f,.042f,1.55f);
+            sDark.AddBox(new V(-.26f,2.03f,-.67f),new V(.68f,.065f,.036f),new V(0f,0f, 38f-1.5f),1.4f,1.4f);
+            sDark.AddBox(new V( .26f,2.03f,-.67f),new V(.68f,.065f,.036f),new V(0f,0f,-38f-1.5f),1.4f,1.4f);
+            sDark.AddBox(new V(0f,2.39f,-.67f),new V(.038f,.24f,.036f),new V(0f,0f,-2.5f),1.5f,1.5f);
+
+            // Exposed uneven wooden underside rafters
+            for(int rf=0;rf<5;rf++)
+            {
+                float rz=-.52f+rf*.265f;
+                sDark.AddBox(new V(-.37f,2.24f,rz),new V(.98f,.046f,.038f),new V(0f,0f, 42f-1.4f),1.4f,1.4f);
+                sDark.AddBox(new V( .37f,2.24f,rz),new V(.98f,.046f,.038f),new V(0f,0f,-42f-1.4f),1.4f,1.4f);
+            }
+
+            void EmitShrineMesh(string name,ChapterTwoRealisticNature.WorldUvBoxBuilder b,Material mat)
+            {
+                var go=new GameObject(name);
+                go.transform.SetParent(shrine,false);
+                go.AddComponent<MeshFilter>().sharedMesh=b.ToMesh(name);
+                var mr=go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial=mat;
+                mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            EmitShrineMesh("KhmerShrine_DarkTimber",sDark,woodDarkPost);
+            EmitShrineMesh("KhmerShrine_WeatheredPlanks",sPlank,woodAgedPlank);
+            EmitShrineMesh("KhmerShrine_FishScaleRoof",sRoof,roofFishTile);
+            EmitShrineMesh("KhmerShrine_SpiritClothSash",sCloth,fadedSashMat);
+
+            // 5. Eerie Abandoned Khmer Offerings arranged cleanly INSIDE the open wooden shrine chamber!
+            //    (z = +0.04 .. +0.26 = safely sheltered inside under the roof & between the weathered side walls!)
+            var potGo=new GameObject("IncenseBowl");
+            potGo.transform.SetParent(shrine,false);
+            potGo.transform.localPosition=new V(0f,1.195f,.06f);
+            potGo.transform.localScale=new V(.19f,.13f,.19f);
+            potGo.AddComponent<MeshFilter>().sharedMesh=ChapterTwoRealisticNature.BuildKhmerWaterJarMesh();
+            var potMr=potGo.AddComponent<MeshRenderer>();
+            potMr.sharedMaterial=roughClayPot;
+            potMr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            RoundPart(shrine,"IncenseAsh",new V(0f,1.295f,.06f),.105f,.012f,ashMat);
+            for(int s=0;s<9;s++)
+            {
+                float ang=s*41f*Mathf.Deg2Rad;
+                var st=Box(shrine,new V(Mathf.Cos(ang)*.022f,1.365f,.06f+Mathf.Sin(ang)*.022f),new V(.006f,.15f,.006f),s%2==0?incRedMat:incAshMat);
+                st.localEulerAngles=new V(Mathf.Sin(ang)*20f,0f,Mathf.Cos(ang)*22f);
+            }
+            // Two fallen old burnt incense sticks lying diagonally across the weathered interior planks
+            var fallenA=Box(shrine,new V(-.17f,1.202f,-.04f),new V(.006f,.13f,.006f),incRedMat);
+            fallenA.localEulerAngles=new V(88f,34f,0f);
+            var fallenB=Box(shrine,new V(.15f,1.202f,-.07f),new V(.006f,.11f,.006f),incAshMat);
+            fallenB.localEulerAngles=new V(88f,-52f,0f);
+
+            // Tarnished brass offering dish & small ceremonial water cup tucked neatly inside the open shrine doorway
+            RoundPart(shrine,"BrassOfferingTray",new V(-.19f,1.212f,.14f),.135f,.020f,wed.ceremonialBrass);
+            RoundPart(shrine,"BrassOfferingCup", new V( .18f,1.232f,.14f),.072f,.062f,wed.ceremonialBrass);
+
+            // Melted beeswax candle stub & warm haunting sanctuary flame tucked toward the back of the wooden shrine
+            RoundPart(shrine,"CandleHolder",new V(-.12f,1.215f,.24f),.058f,.022f,wed.ceremonialBrass);
+            RoundPart(shrine,"BeeswaxCandle",new V(-.12f,1.265f,.24f),.022f,.084f,waxStubMat);
+            var ember=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ember.name="CandleFlame";
+            SafeDestroy(ember.GetComponent<Collider>());
+            ember.transform.SetParent(shrine,false);
+            ember.transform.localPosition=new V(-.12f,1.320f,.24f);
+            ember.transform.localScale=new V(.015f,.028f,.015f);
+            ember.GetComponent<Renderer>().sharedMaterial=emberGlowMat;
+
+            var lamp=Node(shrine,"Sanctuary light",new V(0f,1.52f,.06f)).gameObject.AddComponent<Light>();
             lamp.type=LightType.Point;
-            lamp.color=new Color(1f,.64f,.26f);
-            lamp.intensity=1.45f;
-            lamp.range=6.2f;
+            lamp.color=new Color(1f,.56f,.20f);
+            lamp.intensity=1.35f;
+            lamp.range=6.5f;
             lamp.renderMode=LightRenderMode.ForcePixel;
             lamp.shadows=LightShadows.None;
 
-            // Vertical timber paneling ribs & gilded corner pilasters
-            foreach(int px in new[]{-1,1})
-            foreach(int pz in new[]{-1,1})
-            {
-                Box(house,new V(px*.345f,.32f,pz*.285f),new V(.062f,.66f,.062f),deckWood);
-                Box(house,new V(px*.345f,.62f,pz*.285f),new V(.078f,.045f,.078f),goldTrim);
-            }
-            for(int p=-2;p<=2;p++)
-                Box(house,new V(p*.12f,.32f,.292f),new V(.024f,.58f,.016f),deckWood);
-
-            // Miniature golden Khmer arch pediment above the doorway
-            var archL=Box(house,new V(-.09f,.52f,-.306f),new V(.20f,.034f,.028f),goldTrim);
-            archL.localEulerAngles=new V(0f,0f,28f);
-            var archR=Box(house,new V(.09f,.52f,-.306f),new V(.20f,.034f,.028f),goldTrim);
-            archR.localEulerAngles=new V(0f,0f,-28f);
-
-            // 5. Multi-Tiered Sculpted Khmer Clay-Tile Roof with Ribbed Tiles & Curved Chofa Horns (ជហ្វា)!
-            foreach(int side in new[]{-1,1})
-            {
-                var lowPitch=Box(house,new V(0f,.78f,side*.24f),new V(1.06f,.065f,.58f),roofTile);
-                lowPitch.localEulerAngles=new V(side*30f,0f,0f);
-                for(int r=-6;r<=6;r++)
-                {
-                    var rib=Box(house,new V(r*.078f,.81f,side*.25f),new V(.026f,.030f,.56f),ridgeTile);
-                    rib.localEulerAngles=new V(side*30f,0f,0f);
-                }
-                var hiPitch=Box(house,new V(0f,1.04f,side*.12f),new V(.94f,.055f,.34f),ridgeTile);
-                hiPitch.localEulerAngles=new V(side*42f,0f,0f);
-            }
-            foreach(int gx in new[]{-1,1})
-            {
-                Box(house,new V(gx*.44f,.86f,0f),new V(.045f,.30f,.52f),agedWood);
-                Box(house,new V(gx*.455f,.94f,0f),new V(.038f,.22f,.30f),goldTrim);
-                var chofa=Box(house,new V(gx*.48f,1.24f,0f),new V(.045f,.28f,.045f),goldTrim);
-                chofa.localEulerAngles=new V(0f,0f,-gx*24f);
-            }
-            Box(house,new V(0f,1.15f,0f),new V(.98f,.075f,.095f),ridgeTile);
-            Box(house,new V(0f,1.195f,0f),new V(.96f,.032f,.052f),goldTrim);
-
-            // 6. Iconic Khmer Offerings on the Front Altar Ledge (at reachable chest height!)
-            // Center bronze incense bowl filled with ash; fresh 3 lit sticks are planted when saving!
-            var pot=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            pot.name="IncenseBowl";
-            pot.GetComponent<Collider>().enabled=false;
-            pot.transform.SetParent(shrine,false);
-            pot.transform.localPosition=new V(0f,1.29f,-.34f);
-            pot.transform.localScale=new V(.155f,.052f,.155f);
-            pot.GetComponent<Renderer>().sharedMaterial=brassBowl;
-            var ash=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ash.name="IncenseAsh";
-            ash.GetComponent<Collider>().enabled=false;
-            ash.transform.SetParent(shrine,false);
-            ash.transform.localPosition=new V(0f,1.338f,-.34f);
-            ash.transform.localScale=new V(.132f,.008f,.132f);
-            ash.GetComponent<Renderer>().sharedMaterial=ashMat;
-            shrinePlantedIncenseRoot=Node(shrine,"PlantedIncenseSticks",new V(0f,1.34f,-.34f));
-            // Lit ceremonial candles with soft warm flames flank the incense bowl.
-            var flameMat=Mat(new Color(1f,.82f,.42f),.1f);
-            flameMat.EnableKeyword("_EMISSION");
-            flameMat.SetColor("_EmissionColor",new Color(2.35f,1.28f,.32f));
-            foreach(int side in new[]{-1,1})
-            {
-                var holder=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                holder.GetComponent<Collider>().enabled=false;
-                holder.transform.SetParent(shrine,false);
-                holder.transform.localPosition=new V(side*.19f,1.265f,-.36f);
-                holder.transform.localScale=new V(.055f,.022f,.055f);
-                holder.GetComponent<Renderer>().sharedMaterial=brassBowl;
-
-                var candle=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                candle.name="CeremonialCandle";
-                candle.GetComponent<Collider>().enabled=false;
-                candle.transform.SetParent(shrine,false);
-                candle.transform.localPosition=new V(side*.19f,1.35f,-.36f);
-                candle.transform.localScale=new V(.028f,.085f,.028f);
-                candle.GetComponent<Renderer>().sharedMaterial=pinkCandle;
-
-                var flame=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                flame.name="CandleFlame";
-                flame.GetComponent<Collider>().enabled=false;
-                flame.transform.SetParent(shrine,false);
-                flame.transform.localPosition=new V(side*.19f,1.452f,-.36f);
-                flame.transform.localScale=new V(.022f,.042f,.022f);
-                flame.GetComponent<Renderer>().sharedMaterial=flameMat;
-
-                // Twin small white porcelain tea/water offering cups outside the candles
-                var cup=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                cup.name="OfferingCup";
-                cup.GetComponent<Collider>().enabled=false;
-                cup.transform.SetParent(shrine,false);
-                cup.transform.localPosition=new V(side*.35f,1.285f,-.35f);
-                cup.transform.localScale=new V(.072f,.045f,.072f);
-                cup.GetComponent<Renderer>().sharedMaterial=porcelain;
-            }
-
-            // Sculpted pink lotus blossom offering on a green lotus leaf pad
-            var leaf=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            leaf.GetComponent<Collider>().enabled=false;
-            leaf.transform.SetParent(shrine,false);
-            leaf.transform.localPosition=new V(-.36f,1.252f,-.15f);
-            leaf.transform.localScale=new V(.15f,.008f,.15f);
-            leaf.GetComponent<Renderer>().sharedMaterial=lotusLeaf;
-            for(int p=0;p<6;p++)
-            {
-                float a=p*60f*Mathf.Deg2Rad;
-                var petal=Box(shrine,new V(-.36f+Mathf.Cos(a)*.032f,1.285f,-.15f+Mathf.Sin(a)*.032f),new V(.032f,.052f,.015f),lotusPink);
-                petal.localEulerAngles=new V(26f,-p*60f,0f);
-            }
-
-            // Anchor returned as `ledger` right at the front offering altar so Focus.Save & Map pin target the Spirit House!
-            var altarAnchor=Node(shrine,"SpiritHouseSaveAnchor",new V(0f,1.34f,-.34f));
+            // Preserve exact Save Place anchor & planted incense root centered cleanly on the incense pot inside!
+            shrinePlantedIncenseRoot=Node(shrine,"PlantedIncenseSticks",new V(0f,1.298f,.06f));
+            var altarAnchor=Node(shrine,"SpiritHouseSaveAnchor",new V(0f,1.30f,.02f));
 
             foreach(var r in root.GetComponentsInChildren<Renderer>(true))
                 r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -325,6 +392,176 @@ namespace ThatNight.ChapterTwo
             inForest=false;
             GroundHillRoadProps();
             BuildRoadsideFenceColliders();
+            EnsureWeddingAndForestGroundDetails();
+        }
+
+        /// <summary>
+        /// Upgrades Wedding Compound, Hill Road, and Horror Forest ground/soil to Image 1 survival-horror
+        /// realism: dense GPU-instanced 3D wild grass tufts, weathered mossy boulders, cut tree stumps,
+        /// and Wedding-style deep rough tree bark on all roadside/verge trees.
+        /// </summary>
+        void EnsureWeddingAndForestGroundDetails()
+        {
+            if(!yard)return;
+
+            // Ensure every Forest verge / Hill tree uses the deep rough Wedding tree bark (never smooth!)
+            var weddingBark=ChapterTwoRealisticNature.GetWeddingHardwoodBarkMaterial();
+            foreach(var mr in yard.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if(!mr)continue;
+                var ms=mr.sharedMaterials;
+                if(ms==null || ms.Length==0)continue;
+                bool changed=false;
+                for(int i=0;i<ms.Length;i++)
+                {
+                    var m=ms[i];
+                    if(!m)continue;
+                    string mn=m.name.ToLowerInvariant();
+                    if(mn.Contains("rough bark"))
+                    {
+                        ms[i]=weddingBark;
+                        changed=true;
+                    }
+                    else if(mn.Contains("packed brown soil") || mn.Contains("garden earth"))
+                    {
+                        ChapterTwoRealisticNature.ConfigureGroundMaterial(m,isMountainRidge:false);
+                    }
+                    else if(mn.Contains("tropical understory shrub") || mn.Contains("moonlit fern"))
+                    {
+                        ChapterTwoRealisticNature.ConfigureCutoutFoliageMaterial(
+                            m,"RealisticTropicalBush_Color","RealisticTropicalBush_Normal",
+                            mn.Contains("fern")?new Color(0.92f,0.98f,0.88f,1f):new Color(0.88f,0.96f,0.86f,1f),
+                            mn.Contains("fern")?0.055f:0.042f,0.36f);
+                    }
+                }
+                if(changed)mr.sharedMaterials=ms;
+                // Remove old cartoon spiky green undergrowth regions & baked Banana green batches across Forest & Hill Road
+                // (completely eliminates the Image 2 cartoon spiky plant style everywhere on the map!)
+                string rn=mr.name;
+                if(rn.StartsWith("Jungle Ground Undergrowth Region") || (rn.StartsWith("Batch ") && rn.Contains("Banana green")))
+                    mr.gameObject.SetActive(false);
+            }
+
+            var existing=yard.Find("RealisticGroundDetails_V10");
+            if(existing)return;
+
+            foreach(string oldName in new[]{"RealisticGroundDetails_V9","RealisticGroundDetails_V8","RealisticGroundDetails_V7","RealisticGroundDetails_V6","RealisticGroundDetails_V5","RealisticGroundDetails_V4","RealisticGroundDetails_V3","RealisticGroundDetails_V2","RealisticGroundDetails_V1","RealisticGroundDetails"})
+            {
+                var oldObj=yard.Find(oldName);
+                if(oldObj){ oldObj.gameObject.SetActive(false); oldObj.name=oldName+"_Old"; SafeDestroy(oldObj.gameObject); }
+            }
+
+            var root=Node(yard,"RealisticGroundDetails_V10",V.zero);
+            var grassMesh=ChapterTwoRealisticNature.GetSharedGrassPatchMesh();
+            var grassMat=ChapterTwoRealisticNature.GetSharedGrassPatchMaterial();
+            var bushMesh=ChapterTwoRealisticNature.BuildTropicalBushMesh(lushFernStyle:true);
+            var bushMat=ChapterTwoRealisticNature.CreateTropicalBushMaterial();
+            var boulderMesh=ChapterTwoRealisticNature.BuildWeatheredBoulderMesh(311);
+            var boulderMat=ChapterTwoRealisticNature.CreateCliffRockMaterial();
+            var stumpMesh=ChapterTwoRealisticNature.BuildTreeStumpMesh();
+            if(Application.isPlaying)
+            {
+                villageMats.Add(bushMat);
+                villageMats.Add(boulderMat);
+            }
+
+            var rng=new System.Random(20261225);
+            float NextR(float lo,float hi)=>lo+(hi-lo)*(float)rng.NextDouble();
+
+            V gladePos=jewel?jewel.position:new V(-899f,20.88f,966.6f);
+
+            // 1. Streamed Full-Map GPU-Instanced 20cm Square Grass Carpet covering the ENTIRE Horror Forest,
+            //    Sacred World Tree Glade, Hill Road shoulders, and Wedding outskirts using ONE shared grass asset!
+            var grassGridGo=new GameObject("FullMapProceduralGrassField");
+            grassGridGo.transform.SetParent(root,false);
+            var grassGrid=grassGridGo.AddComponent<ChapterTwoProceduralGrassGrid>();
+            grassGrid.grassMesh=grassMesh;
+            grassGrid.grassMaterial=grassMat;
+            grassGrid.tileSize=32f;
+            grassGrid.drawDistance=76f;
+            grassGrid.farDrawDistance=175f;
+            grassGrid.patchSpacing=1.34f;
+            grassGrid.sacredGladeCenter=gladePos;
+
+            var forestBushPos=new System.Collections.Generic.List<V>(140);
+            var forestBushRS=new System.Collections.Generic.List<V>(140);
+            var rockPos=new System.Collections.Generic.List<V>(65);
+            var rockRS=new System.Collections.Generic.List<V>(65);
+            var stumpPos=new System.Collections.Generic.List<V>(26);
+            var stumpRS=new System.Collections.Generic.List<V>(26);
+
+            // 2. Photorealistic fern clusters framing the Sacred World Tree Glade
+            for(int i=0;i<120;i++)
+            {
+                float ang=NextR(0f,Mathf.PI*2f);
+                float dist=NextR(6.5f,38f);
+                float x=gladePos.x+Mathf.Cos(ang)*dist;
+                float z=gladePos.z+Mathf.Sin(ang)*dist;
+                float clump=Mathf.PerlinNoise(x*0.15f+19.1f,z*0.15f+3.4f);
+                if(clump<0.36f)continue;
+                float y=SampleTerrainOnly(x,z);
+                forestBushPos.Add(new V(x,y,z));
+                forestBushRS.Add(new V(NextR(0f,360f),NextR(0.90f,1.55f),NextR(0.80f,1.35f)));
+            }
+
+            // 3. Weathered Mossy Boulders & Cut Tree Stumps around Wedding perimeter, Hill Road banks & Forest glade
+            for(int i=0;i<36;i++)
+            {
+                float t=NextR(0.04f,0.90f);
+                Vector2 rc=SiteLayout.RoadCenter(t);
+                Vector2 tan=(SiteLayout.RoadCenter(t+0.01f)-SiteLayout.RoadCenter(t-0.01f)).normalized;
+                Vector2 right=new Vector2(tan.y,-tan.x);
+                int side=(i%2==0)?1:-1;
+                Vector2 p=rc+right*(side*NextR(4.8f,11.5f));
+                if(SiteLayout.DistanceToHillRoad(p)<4.5f)continue;
+                if(t>0.28f && t<0.37f && side>0)continue;
+                float y=SampleTerrainOnly(p.x,p.y);
+                float sXZ=NextR(0.65f,1.75f);
+                float sY=sXZ*NextR(0.55f,0.88f);
+                // Sink roadside hillside boulders firmly into steep slopes so none ever float!
+                rockPos.Add(new V(p.x,y-sY*0.18f,p.y));
+                rockRS.Add(new V(NextR(0f,360f),sXZ,sY));
+            }
+            for(int i=0;i<30;i++)
+            {
+                float ang=NextR(0f,Mathf.PI*2f);
+                float dist=NextR(7.5f,30f);
+                float x=(i<14?0f:gladePos.x)+Mathf.Cos(ang)*(i<14?NextR(26f,42f):dist);
+                float z=(i<14?15f:gladePos.z)+Mathf.Sin(ang)*(i<14?NextR(26f,42f):dist);
+                if(SiteLayout.IsInsideWeddingOrHouseZone(x,z,6f))continue;
+                if(SiteLayout.DistanceToHillRoad(new Vector2(x,z))<4.8f)continue;
+                float y=SampleTerrainOnly(x,z);
+                if(i%3==0)
+                {
+                    stumpPos.Add(new V(x,y,z));
+                    stumpRS.Add(new V(NextR(0f,360f),NextR(0.85f,1.45f),NextR(0.80f,1.30f)));
+                }
+                else
+                {
+                    float sXZ=NextR(0.80f,2.05f);
+                    float sY=sXZ*NextR(0.55f,0.92f);
+                    rockPos.Add(new V(x,y+sY*0.14f,z));
+                    rockRS.Add(new V(NextR(0f,360f),sXZ,sY));
+                }
+            }
+
+            void AddField(string name,Mesh m,Material mat,System.Collections.Generic.List<V> pos,System.Collections.Generic.List<V> rs,float dist)
+            {
+                if(pos.Count==0)return;
+                var go=new GameObject(name);
+                go.transform.SetParent(root,false);
+                var f=go.AddComponent<ChapterTwoInstancedMeshField>();
+                f.mesh=m;
+                f.materials=new[]{mat};
+                f.positions=pos.ToArray();
+                f.rotScale=rs.ToArray();
+                f.drawDistance=dist;
+                f.RebuildBatches();
+            }
+
+            AddField("ForestRealisticFernBushes",bushMesh,bushMat,forestBushPos,forestBushRS,95f);
+            AddField("WeddingAndForestBoulders",boulderMesh,boulderMat,rockPos,rockRS,140f);
+            AddField("WeddingAndForestStumps",stumpMesh,weddingBark,stumpPos,stumpRS,130f);
         }
 
         // Replace both tangled legacy roadside fences (Chapter 1's sparse Batch 0091 chord fence and
@@ -356,15 +593,15 @@ namespace ThatNight.ChapterTwo
                 }
             }
 
-            // 2. Keep the Spirit House collider strictly around its slim central pedestal post so the chest-high
-            //    altar anchor (Focus.Save) and front incense-planting stance are 100% unobstructed!
+            // 2. Keep the Spirit House collider strictly around its slim central pedestal post (0.32m wide) so the
+            //    chest-high altar anchor (Focus.Save) and front incense-planting stance are 100% unobstructed!
             var shrineObj=yard.Find("Cambodian Spirit House Save Shrine");
             if(shrineObj)
             {
                 var sbc=shrineObj.GetComponent<BoxCollider>();
                 if(!sbc)sbc=shrineObj.gameObject.AddComponent<BoxCollider>();
                 sbc.center=new V(0f,.48f,0f);
-                sbc.size=new V(.52f,1.00f,.52f);
+                sbc.size=new V(.32f,1.00f,.32f);
             }
 
             var existing=yard.Find("RoadsideFenceColliders");

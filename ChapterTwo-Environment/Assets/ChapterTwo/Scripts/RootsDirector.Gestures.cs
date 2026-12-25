@@ -544,12 +544,35 @@ namespace ThatNight.ChapterTwo
             V bowl=shrinePlantedIncenseRoot.position;
             try
             {
-                // Walk to the road-facing side of the bowl while keeping it in view.
-                V stance=bowl-shrinePlantedIncenseRoot.forward*.55f;
-                for(float elapsed=0;elapsed<3.8f;elapsed+=Time.deltaTime)
+                // Walk cleanly to an unobstructed road-facing stance (0.74m clear of the single pillar collider!)
+                V shrineFront=V.ProjectOnPlane(-shrinePlantedIncenseRoot.forward,V.up).normalized;
+                if(shrineFront.sqrMagnitude<0.01f)shrineFront=V.left;
+                V stance=bowl+shrineFront*0.74f;
+                V lookTarget=bowl+V.up*.11f;
+
+                // If standing beside or behind the shrine, step cleanly out toward the road first so the pillar never blocks the path
+                V toPlayer=V.ProjectOnPlane(eye.position-bowl,V.up);
+                bool needClearArc=V.Dot(toPlayer,shrineFront)<0.35f;
+                V waypoint=bowl+shrineFront*1.12f;
+
+                float bestDist=float.MaxValue,stuckTime=0f;
+                for(float elapsed=0;elapsed<1.65f;elapsed+=Time.deltaTime)
                 {
-                    bool arrived=player.StepTowardPoint(stance,.045f,Time.deltaTime,bowl+V.up*.11f);
-                    if(arrived&&elapsed>.4f&&switchT>=1)break;
+                    V walkGoal=needClearArc?waypoint:stance;
+                    float tol=needClearArc?0.22f:0.12f;
+                    bool arrived=player.StepTowardPoint(walkGoal,tol,Time.deltaTime,lookTarget);
+                    V flatGap=V.ProjectOnPlane(walkGoal-eye.position,V.up);
+                    float curDist=flatGap.magnitude;
+                    if(needClearArc && (arrived || curDist<0.28f || elapsed>0.55f))
+                    {
+                        needClearArc=false;
+                        bestDist=float.MaxValue;
+                        stuckTime=0f;
+                        continue;
+                    }
+                    if(curDist<bestDist-0.012f){bestDist=curDist;stuckTime=0f;}
+                    else stuckTime+=Time.deltaTime;
+                    if((arrived || stuckTime>0.24f) && elapsed>.22f && switchT>=1)break;
                     yield return null;
                 }
 
@@ -559,7 +582,7 @@ namespace ThatNight.ChapterTwo
                 V forward=V.ProjectOnPlane(bowl-upright,V.up).normalized;
                 // Keep joined hands anchored to the chest as the head bows over them.
                 prayerChest=upright+facing*new V(0,-.194f,.37f);
-                float reach=Mathf.Clamp(V.ProjectOnPlane(bowl-upright,V.up).magnitude-.42f,.09f,.26f);
+                float reach=Mathf.Clamp(V.ProjectOnPlane(bowl-upright,V.up).magnitude-.42f,.09f,.36f);
                 if(recordInserts)BeginInsert("Offering");
                 Show(threeIncenseModel,true);
                 Fx("BedsheetRustle",.14f);

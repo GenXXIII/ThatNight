@@ -12,6 +12,10 @@ namespace ThatNight.ChapterOne
     [ExecuteAlways]
     public sealed class InstancedForestTrees : MonoBehaviour
     {
+        // Runtime zone controls for locked 60 FPS across Chapter 1 & Chapter 2!
+        public static float GlobalMaxDrawDistance = 580f;
+        public static float GlobalShadowDistance = 58f;
+
         public Mesh treeMesh;
         public Material barkMaterial;
         public Material leafMaterial;
@@ -49,7 +53,9 @@ namespace ThatNight.ChapterOne
             if (positions == null || rotScale == null || positions.Length == 0 || positions.Length != rotScale.Length) return;
             if ((cam.cullingMask & (1 << gameObject.layer)) == 0) return;
 
-            float maxDist = Application.isPlaying ? Mathf.Min(playDrawDistance, cam.farClipPlane + 80f) : editDrawDistance;
+            float maxDist = Application.isPlaying
+                ? Mathf.Min(playDrawDistance, Mathf.Min(GlobalMaxDrawDistance, cam.farClipPlane + 45f))
+                : editDrawDistance;
             Vector3 camPos = cam.transform.position;
             float cdx = camPos.x - cellCenter.x;
             float cdz = camPos.z - cellCenter.z;
@@ -69,7 +75,8 @@ namespace ThatNight.ChapterOne
 
             Vector3 camFwd = cam.transform.forward;
             float maxDistSq = maxDist * maxDist;
-            float shadowDistSq = shadowDrawDistance * shadowDrawDistance;
+            float effShadowDist = Application.isPlaying ? Mathf.Min(shadowDrawDistance, GlobalShadowDistance) : shadowDrawDistance;
+            float shadowDistSq = effShadowDist > 0.5f ? effShadowDist * effShadowDist : -1f;
             int layer = gameObject.layer;
 
             int nearCount = 0;
@@ -84,14 +91,14 @@ namespace ThatNight.ChapterOne
                 float dSq = px * px + pz * pz;
                 if (dSq > maxDistSq) continue;
 
-                // Fast view-cone cull for trees more than 65m away (keeps close shadow-casting trees right beside camera!)
-                if (dSq > 4225f)
+                // Fast view-cone cull for trees more than 45m away (culls offscreen behind-camera trees!)
+                if (dSq > 2025f)
                 {
                     float dot = px * camFwd.x + py * camFwd.y + pz * camFwd.z;
-                    if (dot < -55f) continue;
+                    if (dot < -42f) continue;
                 }
 
-                if (dSq <= shadowDistSq)
+                if (shadowDistSq > 0f && dSq <= shadowDistSq)
                 {
                     shadowBatch[nearCount++] = matrices[i];
                     if (nearCount == 1023) { Flush(cam, shadowBatch, nearCount, layer, true); nearCount = 0; }

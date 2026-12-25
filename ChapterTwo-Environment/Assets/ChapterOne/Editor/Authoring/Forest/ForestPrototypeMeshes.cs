@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -5,61 +6,101 @@ using Random = UnityEngine.Random;
 namespace ThatNight.ChapterOne.Editor
 {
     /// <summary>
-    /// Procedural foliage & undergrowth prototype meshes (ferns, tropical shrubs, understory saplings)
-    /// used by RealisticForestUpgrade for GPU-instanced forest floor density.
+    /// Procedural foliage & undergrowth prototype meshes (photorealistic alpha-cutout curved ferns,
+    /// tropical shrubs, and slender understory saplings) shared across Horror Forest,
+    /// Hill Road, Wedding Compound, and Aunt's House. Zero flat diamond cartoon triangles!
     /// </summary>
     static class ForestPrototypeMeshes
     {
         public static Mesh BuildLushFernAndGrass(string assetsRoot)
         {
-            var m = new ForestMesh();
-            for (int f = 0; f < 7; f++)
-            {
-                float a = f * (Mathf.PI * 2f / 7f) + Random.Range(-0.22f, 0.22f);
-                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                var side = Vector3.Cross(dir, Vector3.up);
-                float len = Random.Range(0.95f, 1.55f);
-                float arch = Random.Range(0.55f, 0.90f);
-                for (int l = 1; l <= 6; l++)
-                {
-                    float t = l / 7f;
-                    var stem = dir * (t * len) + Vector3.up * (Mathf.Sin(t * 2.4f) * arch + 0.05f);
-                    float w = Mathf.Sin(t * Mathf.PI) * len * 0.28f;
-                    var tint = Color.Lerp(new Color(0.52f, 0.66f, 0.45f), new Color(1.05f, 1.12f, 0.84f), t);
-                    m.Leaf(stem, stem + side * w + dir * 0.14f, dir * 0.075f, tint);
-                    m.Leaf(stem, stem - side * w + dir * 0.14f, dir * 0.075f, tint);
-                }
-            }
-            for (int g = 0; g < 12; g++)
-            {
-                float a = Random.Range(0f, Mathf.PI * 2f);
-                var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                var b = d * Random.Range(0.08f, 0.65f);
-                var tint = Color.Lerp(new Color(0.56f, 0.66f, 0.36f), new Color(0.84f, 0.88f, 0.56f), Random.value);
-                m.Leaf(b, b + d * Random.Range(0.25f, 0.55f) + Vector3.up * Random.Range(0.32f, 0.85f),
-                    Vector3.Cross(d, Vector3.up) * 0.032f, tint);
-            }
-            return SavePrototypeMesh(assetsRoot, "LushFernAndGrass.asset", "Lush fern and forest grass", m);
+            var mesh = BuildCurvedBotanicalBushMesh(lushFernStyle: true);
+            return SaveReadyMesh(assetsRoot, "LushFernAndGrass.asset", "Lush fern and forest grass", mesh);
         }
 
         public static Mesh BuildTropicalUnderstoryShrub(string assetsRoot)
         {
-            var m = new ForestMesh();
-            for (int s = 0; s < 9; s++)
+            var mesh = BuildCurvedBotanicalBushMesh(lushFernStyle: false);
+            return SaveReadyMesh(assetsRoot, "TropicalShrub.asset", "Tropical understory shrub", mesh);
+        }
+
+        public static Mesh BuildCurvedBotanicalBushMesh(bool lushFernStyle)
+        {
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var cols = new List<Color>();
+            var tris = new List<int>();
+
+            var rng = new System.Random(lushFernStyle ? 88421 : 44913);
+            float Next(float lo, float hi) => lo + (hi - lo) * (float)rng.NextDouble();
+
+            int cardCount = lushFernStyle ? 7 : 6;
+            for (int c = 0; c < cardCount; c++)
             {
-                float a = s * (Mathf.PI * 2f / 9f) + Random.Range(-0.25f, 0.25f);
-                var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                var side = Vector3.Cross(d, Vector3.up);
-                float h = Random.Range(0.95f, 1.95f);
-                float reach = Random.Range(0.65f, 1.35f);
-                var tip = d * reach + Vector3.up * h;
-                var stalkMid = d * (reach * 0.45f) + Vector3.up * (h * 0.62f);
-                m.Rod(Vector3.zero, stalkMid, 0.025f, 0.015f, new Color(0.36f, 0.45f, 0.28f), 4);
-                var leafTint = Color.Lerp(new Color(0.56f, 0.72f, 0.46f), new Color(0.95f, 1.05f, 0.76f), Random.value);
-                m.Leaf(stalkMid, tip, side * Random.Range(0.16f, 0.28f), leafTint);
-                m.Leaf(stalkMid + Vector3.up * 0.10f, tip - Vector3.up * 0.14f + side * 0.18f, side * 0.14f, leafTint * 0.92f);
+                bool inner = c < 2;
+                float yaw = (c * (360f / cardCount) + Next(-18f, 18f)) * Mathf.Deg2Rad;
+                Vector3 outDir = new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw));
+                Vector3 sideDir = new Vector3(-outDir.z, 0f, outDir.x);
+
+                float w = (lushFernStyle ? Next(0.95f, 1.38f) : Next(1.15f, 1.55f)) * (inner ? 0.85f : 1.0f);
+                float h = (lushFernStyle ? Next(0.75f, 1.15f) : Next(0.95f, 1.42f)) * (inner ? 1.08f : 0.94f);
+                float lean = inner ? Next(0.10f, 0.24f) : Next(0.34f, 0.56f);
+                float droop = inner ? Next(0.05f, 0.14f) : Next(0.18f, 0.34f);
+                float cup = Next(0.09f, 0.17f);
+                Vector3 rootPos = outDir * (inner ? 0.05f : Next(0.10f, 0.22f)) + Vector3.down * 0.06f;
+
+                Color tint = new Color(Next(0.86f, 1.08f), Next(0.92f, 1.12f), Next(0.82f, 1.02f), 1f);
+                if (inner) tint *= 0.84f;
+                tint.a = 1f;
+
+                int baseIdx = verts.Count;
+                const int rows = 3;
+                const int segs = 2;
+                for (int r = 0; r <= rows; r++)
+                {
+                    float v = r / (float)rows;
+                    float archOut = lean * v * v * h;
+                    float y = h * v - droop * Mathf.Pow(v, 2.3f) * h;
+                    float rowW = w * Mathf.Lerp(0.76f, 1.08f, Mathf.Sin(v * Mathf.PI * 0.72f));
+                    float ao = Mathf.Lerp(0.68f, 1.08f, v);
+                    Color vc = new Color(tint.r * ao, tint.g * ao, tint.b * ao, 1f);
+
+                    for (int s = 0; s <= segs; s++)
+                    {
+                        float u = s / (float)segs;
+                        float xOff = (u - 0.5f) * rowW;
+                        float edge = Mathf.Abs(u - 0.5f) * 2f;
+                        float zCup = -edge * edge * cup * Mathf.Sin(v * Mathf.PI * 0.85f);
+                        float yCup = -edge * edge * 0.06f * v;
+
+                        verts.Add(rootPos + outDir * (archOut + zCup) + sideDir * xOff + Vector3.up * (y + yCup));
+                        uvs.Add(new Vector2(u, v));
+                        cols.Add(vc);
+                    }
+                }
+
+                int stride = segs + 1;
+                for (int r = 0; r < rows; r++)
+                for (int s = 0; s < segs; s++)
+                {
+                    int i00 = baseIdx + r * stride + s;
+                    int i10 = baseIdx + (r + 1) * stride + s;
+                    int i11 = i10 + 1;
+                    int i01 = i00 + 1;
+                    tris.Add(i00); tris.Add(i10); tris.Add(i11);
+                    tris.Add(i00); tris.Add(i11); tris.Add(i01);
+                }
             }
-            return SavePrototypeMesh(assetsRoot, "TropicalShrub.asset", "Tropical understory shrub", m);
+
+            var mesh = new Mesh { name = lushFernStyle ? "LushFernAndGrass" : "TropicalShrub" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetColors(cols);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         public static Mesh BuildSlenderSapling(string assetsRoot)
@@ -83,17 +124,24 @@ namespace ThatNight.ChapterOne.Editor
                 Vector3 orig = b == 0 ? p1 : p2;
                 m.Rod(orig, orig + new Vector3(Mathf.Cos(ba) * 1.4f, 0.85f, Mathf.Sin(ba) * 1.4f), 0.045f, 0.015f, Color.white, 4);
             }
-            return SavePrototypeMesh(assetsRoot, "JungleSapling.asset", "Jungle understory sapling", m);
+            return SaveReadyMesh(assetsRoot, "JungleSapling.asset", "Jungle understory sapling", m.Create("Jungle understory sapling", Vector3.zero));
         }
 
-        static Mesh SavePrototypeMesh(string assetsRoot, string fileName, string meshName, ForestMesh builder)
+        static Mesh SaveReadyMesh(string assetsRoot, string fileName, string meshName, Mesh mesh)
         {
             string path = assetsRoot + "/Meshes/" + fileName;
-            var mesh = builder.Create(meshName, Vector3.zero);
+            mesh.name = meshName;
             mesh.Optimize();
             MeshUtility.SetMeshCompression(mesh, ModelImporterMeshCompression.Medium);
-            if (AssetDatabase.LoadAssetAtPath<Mesh>(path) != null)
-                AssetDatabase.DeleteAsset(path);
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing != null)
+            {
+                EditorUtility.CopySerialized(mesh, existing);
+                existing.name = meshName;
+                EditorUtility.SetDirty(existing);
+                Object.DestroyImmediate(mesh);
+                return existing;
+            }
             AssetDatabase.CreateAsset(mesh, path);
             EditorUtility.SetDirty(mesh);
             return mesh;

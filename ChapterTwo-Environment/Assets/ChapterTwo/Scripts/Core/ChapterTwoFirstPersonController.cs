@@ -55,6 +55,7 @@ namespace ThatNight.ChapterTwo
         internal float FireSprintLock;
         internal bool Aiming=>ControlEnabled&&!Busy&&!useSceneGround&&Sidearm&&Scoped&&Cursor.lockState==CursorLockMode.Locked;
         internal bool Busy { get; private set; }
+        internal bool MapPaused { get; private set; }
         bool winded;
         internal void RestoreEnergy(float value)
         {
@@ -212,6 +213,7 @@ namespace ThatNight.ChapterTwo
 
         internal void SetReading(bool reading)
         {
+            MapPaused = false;
             ControlEnabled = !reading;
             ResetMotion();
             smoothedMove = Vector3.zero;
@@ -219,9 +221,23 @@ namespace ThatNight.ChapterTwo
             Cursor.visible = reading;
         }
 
+        internal void SetMapPaused(bool paused)
+        {
+            MapPaused = paused;
+            ResetMotion();
+            smoothedMove = Vector3.zero;
+            if (paused)
+            {
+                Scoped = false;
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+        }
+
         public void DisableControl()
         {
             if(body)body.enabled=false;
+            MapPaused = false;
             ControlEnabled = false;
             ResetMotion();
             SetFlashlight(false);
@@ -229,7 +245,7 @@ namespace ThatNight.ChapterTwo
 
         void Update()
         {
-            if (!ControlEnabled || !rig || !body) return;
+            if (!ControlEnabled || MapPaused || !rig || !body) return;
 
             if(Busy)
             {

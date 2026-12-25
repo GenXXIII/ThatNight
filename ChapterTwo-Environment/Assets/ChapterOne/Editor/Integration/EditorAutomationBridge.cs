@@ -137,6 +137,11 @@ namespace ThatNight.ChapterOne.Editor
                     bool ok = EditorApplication.ExecuteMenuItem("THAT NIGHT/Chapter 2/Sync Scene To Match Game");
                     WriteResult(ok ? "OK sync_ch2_scene" : "ERROR sync_ch2_scene menu failed");
                 }
+                else if (string.Equals(cmd, "capture_env_verify", StringComparison.OrdinalIgnoreCase))
+                {
+                    bool ok = EditorApplication.ExecuteMenuItem("THAT NIGHT/Chapter 2/Capture Environment Verification Shots");
+                    WriteResult(ok ? "OK capture_env_verify" : "ERROR capture_env_verify menu failed");
+                }
                 else
                 {
                     WriteResult("ERROR unknown command: " + cmd);

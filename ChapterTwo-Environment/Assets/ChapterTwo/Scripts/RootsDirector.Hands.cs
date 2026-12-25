@@ -750,7 +750,7 @@ namespace ThatNight.ChapterTwo
             DeskHands();
             WheelHands();
             float dt=Mathf.Min(Time.deltaTime,.1f);
-            bool available=playing&&!visiting&&!diaryUI.IsOpen&&panel==Panel.None&&!interviewing
+            bool available=playing&&!visiting&&!diaryUI.IsOpen&&(panel==Panel.None||panel==Panel.Map)&&!interviewing
                            &&!showingLead&&!prayingAtShrine&&!receivingIncense&&!leftArmActive&&!rightArmActive;
             var desired=(player.Sidearm,player.FlashlightOn) switch
             {
@@ -780,7 +780,7 @@ namespace ThatNight.ChapterTwo
             bool running=playing&&player.Sprinting&&!sight&&!usingHand;
             sprintCarry=Mathf.MoveTowards(sprintCarry,running?1:0,dt*(running?3.9f:5.2f));
             float run=Ease(sprintCarry);
-            if(playing&&!showingLead&&panel==Panel.None&&!diaryUI.IsOpen)
+            if(playing&&!showingLead&&(panel==Panel.None||panel==Panel.Map)&&!diaryUI.IsOpen)
                 view.fieldOfView=Mathf.Lerp(view.fieldOfView,Mathf.Lerp(63f,46f,u),1-Mathf.Exp(-14*dt));
 
             // Both hands follow a shared weight shift. Keep the sight picture quiet at full aim.
@@ -975,8 +975,7 @@ namespace ThatNight.ChapterTwo
             if(threeIncenseModel)Destroy(threeIncenseModel.gameObject);
             if(fpsRig)Destroy(fpsRig);
             foreach(var resource in new Object[]{fpsArmsMesh,fpsSkinMat,steel,gunDark,barrelMetal,rubber,lensGlow,sightDot,
-                incenseWrapMat,incenseGoldMat,incenseStemMat,incenseBodyMat,incenseEmberMat,incenseSmokeMat,
-                mapPaperTex,mapConeTex,mapGlowTex})if(resource)Destroy(resource);
+                incenseWrapMat,incenseGoldMat,incenseStemMat,incenseBodyMat,incenseEmberMat,incenseSmokeMat})if(resource)Destroy(resource);
         }
     }
 }

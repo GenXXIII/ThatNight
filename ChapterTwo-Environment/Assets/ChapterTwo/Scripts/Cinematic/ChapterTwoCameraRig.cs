@@ -56,6 +56,7 @@ namespace ThatNight.ChapterTwo
                 Grade.warmthShift = 0f;
                 Grade.exposure = 1f;
                 Grade.flashBoost = 0f;
+                Grade.uiBlurStrength = 0f;
                 Grade.horrorBlend = 0.12f;
             }
         }

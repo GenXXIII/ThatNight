@@ -123,14 +123,17 @@ namespace ThatNight.ChapterTwo
         HingeOpening pendingApproachOpening;
         LootChest pendingApproachBox;
         float pendingApproachTimer;
+        float pendingApproachBestDist;
+        float pendingApproachStuckTimer;
         const float PanelReach=.54f;
         static float ApproachDistance(Focus item)=>item switch
         {
             Focus.Letter=>.49f,
             Focus.Case=>.66f,
             Focus.Chest=>.76f,
-            Focus.Ammo=>.74f,
-            Focus.Save=>1.55f,
+            Focus.Ammo=>1.05f,
+            Focus.Save=>2.95f,
+            Focus.Journal=>2.95f,
             Focus.Necklace=>1.25f,
             _=>.79f
         };
@@ -756,22 +759,36 @@ namespace ThatNight.ChapterTwo
                 score = dot + .08f; // Clear priority over open box rim/lid so bullets inside are always easy to grab
             }
 
-            // 1. Check story/clue props (all require hold-LMB to interact)
+            // 1. Check story/clue props (natural interaction ranges so player doesn't click across rooms/roads)
             foreach (var item in propItems)
             {
                 if (item == Focus.Save && (shrineOffered || prayingAtShrine)) continue;
                 if (item == Focus.Necklace && !inForest) continue;
                 V d = Aim(item) - eye;
                 float range = d.magnitude;
-                if (range > 4.20f || range < .001f) continue;
+                float maxRange = item == Focus.Journal ? 2.95f : item == Focus.Save ? 3.25f : 3.80f;
+                if (range > maxRange || range < .001f) continue;
                 float dot = V.Dot(fwd, d / range);
-                float minDot = range > 2.5f ? .93f : .87f;
+                float minDot = range > 2.3f ? .91f : .84f;
                 if (dot < minDot || dot <= score) continue;
                 if (Physics.Raycast(eye, d / range, out var hit, range - .17f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
-                    Transform h = hit.transform;
-                    if (!(item == Focus.Journal && h.name.Contains("bridal canopy bed") ||
-                          item == Focus.Save && (h.name.Contains("Spirit House") || h.name.Contains("Shrine") || h.name.Contains("Rong Preah")))) continue;
+                    bool allowedHit = false;
+                    for (Transform cur = hit.transform; cur != null; cur = cur.parent)
+                    {
+                        string cn = cur.name.ToLowerInvariant();
+                        if (item == Focus.Journal && (cur == diary || cn.Contains("diary") || cn.Contains("canopy bed") || cn.Contains("bolster") || cn.Contains("mattress") || cn.Contains("pillow")))
+                        {
+                            allowedHit = true;
+                            break;
+                        }
+                        if (item == Focus.Save && (cn.Contains("spirit house") || cn.Contains("shrine") || cn.Contains("rong preah") || cn.Contains("incense")))
+                        {
+                            allowedHit = true;
+                            break;
+                        }
+                    }
+                    if (!allowedHit) continue;
                 }
                 best = item; hoveredAmmo = null; score = dot;
             }
@@ -1102,13 +1119,13 @@ namespace ThatNight.ChapterTwo
 
             // Handle smooth auto-walk into exact hand range:
             // - Doors, windows, closets, and boxes require holding LMB while approaching
-            // - Pickups and the Spirit House save shrine complete on a single click without holding
+            // - Uses true radial closing-distance stuck detection so sliding against beds/tables never stalls the player
             if (pendingApproachFocus != Focus.None || pendingApproachOpening != null || pendingApproachBox != null)
             {
                 bool needsHold = pendingApproachOpening != null || pendingApproachBox != null;
                 bool userMoved = Mathf.Abs(Input.GetAxisRaw("Horizontal")) > 0.1f || Mathf.Abs(Input.GetAxisRaw("Vertical")) > 0.1f;
                 pendingApproachTimer += dt;
-                if (userMoved || pendingApproachTimer > 4f || Cursor.lockState != CursorLockMode.Locked
+                if (userMoved || pendingApproachTimer > 1.85f || Cursor.lockState != CursorLockMode.Locked
                     || (needsHold && !Input.GetMouseButton(0)))
                 {
                     pendingApproachFocus = Focus.None;
@@ -1127,11 +1144,36 @@ namespace ThatNight.ChapterTwo
                         : pendingApproachBox != null ? ApproachDistance(pendingApproachBox.key) : ApproachDistance(pendingApproachFocus);
                     player.LockAction(true);
                     bool arrived = player.StepTowardPoint(targetWorld, stopDist, dt);
-                    // A counter or bed can stop the capsule short of the ideal wrist position.
+                    // Measure real horizontal distance closing (catches sideways collider sliding where Pace stays > 0!)
                     V gap = targetWorld - view.transform.position;
-                    gap.y = 0;
-                    if (!arrived && pendingApproachTimer > .35f && player.Pace < .08f)
-                        arrived = gap.magnitude <= (pendingApproachOpening != null ? .86f : 1.35f);
+                    gap.y = 0f;
+                    float curDist = gap.magnitude;
+                    if (curDist < pendingApproachBestDist - 0.015f)
+                    {
+                        pendingApproachBestDist = curDist;
+                        pendingApproachStuckTimer = 0f;
+                    }
+                    else
+                    {
+                        pendingApproachStuckTimer += dt;
+                    }
+                    if (!arrived && pendingApproachStuckTimer >= 0.22f)
+                    {
+                        float maxReachWhenBlocked = pendingApproachOpening != null ? 1.25f : 1.75f;
+                        if (curDist <= maxReachWhenBlocked)
+                        {
+                            arrived = true;
+                        }
+                        else
+                        {
+                            pendingApproachFocus = Focus.None;
+                            pendingApproachOpening = null;
+                            pendingApproachBox = null;
+                            handlingAmmo = null;
+                            player.LockAction(false);
+                            return;
+                        }
+                    }
                     if (arrived && switchT >= 1)
                     {
                         var opToUse = pendingApproachOpening;
@@ -1186,6 +1228,8 @@ namespace ThatNight.ChapterTwo
                     pendingApproachBox = null;
                     pendingApproachFocus = Focus.None;
                     pendingApproachTimer = 0f;
+                    pendingApproachBestDist = d.magnitude;
+                    pendingApproachStuckTimer = 0f;
                     return;
                 }
                 BeginOpeningDrag(hoveredOpening);
@@ -1201,6 +1245,8 @@ namespace ThatNight.ChapterTwo
                     pendingApproachOpening = null;
                     pendingApproachFocus = Focus.None;
                     pendingApproachTimer = 0f;
+                    pendingApproachBestDist = d.magnitude;
+                    pendingApproachStuckTimer = 0f;
                     return;
                 }
                 BeginBoxDrag(hoveredChest);
@@ -1252,7 +1298,18 @@ namespace ThatNight.ChapterTwo
             }
             else if (Input.GetMouseButtonDown(0) && handling == Focus.None && focus != Focus.None && hoveredOpening == null && hoveredChest == null && switchT >= 1)
             {
-                // Pickups & simple interactables (ammo, diary, letter, necklace, Spirit House save) trigger on a single click!
+                // Spirit House save shrine and Bopha's Diary interact directly on click with ZERO stuck auto-walking!
+                if (focus == Focus.Save)
+                {
+                    Examine(Focus.Save);
+                    return;
+                }
+                if (focus == Focus.Journal)
+                {
+                    BeginHandling(Focus.Journal);
+                    return;
+                }
+                // Other pickups (ammo, letter, necklace) trigger on a single click
                 if (focus == Focus.Ammo) handlingAmmo = hoveredAmmo;
                 V d = Aim(focus) - view.transform.position;
                 d.y = 0f;
@@ -1262,6 +1319,8 @@ namespace ThatNight.ChapterTwo
                     pendingApproachOpening = null;
                     pendingApproachBox = null;
                     pendingApproachTimer = 0f;
+                    pendingApproachBestDist = d.magnitude;
+                    pendingApproachStuckTimer = 0f;
                     return;
                 }
                 BeginHandling(focus);

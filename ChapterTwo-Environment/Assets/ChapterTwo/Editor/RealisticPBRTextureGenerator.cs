@@ -105,7 +105,14 @@ namespace ThatNight.ChapterTwo.Editor
                 string rel = (OutDir + "/" + Path.GetFileName(file)).Replace('\\', '/');
                 var ti = AssetImporter.GetAtPath(rel) as TextureImporter;
                 if (!ti) continue;
-                bool isNormal = Path.GetFileNameWithoutExtension(file).EndsWith("_Normal", StringComparison.OrdinalIgnoreCase);
+                string fileName = Path.GetFileNameWithoutExtension(file);
+                bool isNormal = fileName.EndsWith("_Normal", StringComparison.OrdinalIgnoreCase);
+                bool isCutout = fileName.Equals("RealisticGrassClump_Color", StringComparison.OrdinalIgnoreCase)
+                             || fileName.Equals("RealisticPalmFrond_Color", StringComparison.OrdinalIgnoreCase)
+                             || fileName.Equals("RealisticTropicalBush_Color", StringComparison.OrdinalIgnoreCase);
+                bool isCutoutNorm = fileName.Equals("RealisticGrassClump_Normal", StringComparison.OrdinalIgnoreCase)
+                                 || fileName.Equals("RealisticPalmFrond_Normal", StringComparison.OrdinalIgnoreCase)
+                                 || fileName.Equals("RealisticTropicalBush_Normal", StringComparison.OrdinalIgnoreCase);
                 bool dirty = false;
                 if (isNormal && ti.textureType != TextureImporterType.NormalMap)
                 {
@@ -117,9 +124,17 @@ namespace ThatNight.ChapterTwo.Editor
                     ti.textureType = TextureImporterType.Default;
                     dirty = true;
                 }
-                if (ti.wrapMode != TextureWrapMode.Repeat) { ti.wrapMode = TextureWrapMode.Repeat; dirty = true; }
-                if (ti.anisoLevel < 4) { ti.anisoLevel = 6; dirty = true; }
+                TextureWrapMode wantWrap = (isCutout || isCutoutNorm) ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                if (ti.wrapMode != wantWrap) { ti.wrapMode = wantWrap; dirty = true; }
+                if (isCutout)
+                {
+                    if (!ti.alphaIsTransparency) { ti.alphaIsTransparency = true; dirty = true; }
+                    if (!ti.mipMapsPreserveCoverage) { ti.mipMapsPreserveCoverage = true; dirty = true; }
+                    if (Mathf.Abs(ti.alphaTestReferenceValue - 0.36f) > 0.01f) { ti.alphaTestReferenceValue = 0.36f; dirty = true; }
+                }
+                if (ti.anisoLevel < 6) { ti.anisoLevel = 8; dirty = true; }
                 if (!ti.mipmapEnabled) { ti.mipmapEnabled = true; dirty = true; }
+                if (ti.maxTextureSize < 1024) { ti.maxTextureSize = 1024; dirty = true; }
                 if (dirty)
                 {
                     ti.SaveAndReimport();

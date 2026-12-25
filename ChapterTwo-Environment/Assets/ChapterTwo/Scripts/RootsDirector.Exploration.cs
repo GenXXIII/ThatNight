@@ -25,6 +25,7 @@ namespace ThatNight.ChapterTwo
             player.restrictToVillage=false;
             view.fieldOfView=63;
             player.EnableAt(Trailhead,Quaternion.Euler(-5,0,0));
+            ResetMapReveal();
             player.LandedHard=impact=>{
                 health=Mathf.Max(.1f,health-(impact-7)*.045f);
                 scareFlash=.16f;
@@ -84,7 +85,7 @@ namespace ThatNight.ChapterTwo
                     Fx("BedsheetRustle",.32f);
                 }
                 if(!player.Busy&&!story.IsPlaying&&panel==Panel.None&&inForest)CheckLead(p);
-                if(!showingLead){Interact();TickGun(Time.deltaTime);}
+                if(!showingLead && panel==Panel.None){Interact();TickGun(Time.deltaTime);}
                 if(!player.Busy && panel==Panel.None && (p.y<1.5f || Input.GetKeyDown(KeyCode.F8)))
                     player.EnableAt(inForest?RoadPoint(p.x,p.z):checkpoint,Quaternion.Euler(0,yaw,0));
                 yield return null;

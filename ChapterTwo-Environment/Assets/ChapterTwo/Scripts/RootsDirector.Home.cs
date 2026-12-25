@@ -39,13 +39,13 @@ namespace ThatNight.ChapterTwo
             var existingCols=root.Find("AuntFenceColliders");
             if(existingCols)
             {
-                if(existingCols.Find("AuntFence_V2"))return;
+                if(existingCols.Find("AuntFence_V3"))return;
                 existingCols.gameObject.SetActive(false);
                 existingCols.name="AuntFenceColliders_Old";
                 SafeDestroy(existingCols.gameObject);
             }
             var cols=Node(root,"AuntFenceColliders",V.zero);
-            Node(cols,"AuntFence_V2",V.zero);
+            Node(cols,"AuntFence_V3",V.zero);
             void Wall(string name,V localPos,V size,float yaw=0f)
             {
                 var go=new GameObject(name);
@@ -54,10 +54,14 @@ namespace ThatNight.ChapterTwo
                 go.transform.localRotation=Quaternion.Euler(0f,yaw,0f);
                 go.AddComponent<BoxCollider>().size=size;
             }
-            Wall("AuntFenceCol_Left",new V(-7.85f,.62f,-.72f),new V(11.9f,1.30f,.52f));
-            Wall("AuntFenceCol_Right",new V(8.05f,.62f,-.72f),new V(11.9f,1.30f,.52f));
+            // Front compound fence (with open central driveway gate) + full Left, Right & Rear compound walls
+            Wall("AuntFenceCol_FrontL",new V(-7.82f,.62f,-.72f),new V(11.6f,1.35f,.48f));
+            Wall("AuntFenceCol_FrontR",new V(8.02f,.62f,-.72f),new V(11.6f,1.35f,.48f));
             Wall("AuntGateWingCol_Left",new V(-2.25f,.60f,.02f),new V(.32f,1.25f,1.52f),-16f);
             Wall("AuntGateWingCol_Right",new V(2.45f,.60f,.02f),new V(.32f,1.25f,1.52f),16f);
+            Wall("AuntFenceCol_Left",new V(-13.6f,.62f,10.39f),new V(.48f,1.35f,22.3f));
+            Wall("AuntFenceCol_Right",new V(13.8f,.62f,10.39f),new V(.48f,1.35f,22.3f));
+            Wall("AuntFenceCol_Back",new V(.10f,.62f,21.5f),new V(27.6f,1.35f,.48f));
         }
 
         void PrepareNeighbour()
@@ -65,19 +69,26 @@ namespace ThatNight.ChapterTwo
             var existing=GameObject.Find(AuntHouseRootName);
             if(existing)
             {
-                village=existing.transform;
-                homeFrame=village.Find("StaticCambodianHomestead/Aunt's Khmer Stilt House");
-                EnsureAuntFenceColliders(village);
-                if(Application.isPlaying)
+                if(existing.transform.Find("AuntHomestead_V15_Realistic"))
                 {
-                    var staticRoot=village.Find("StaticCambodianHomestead");
-                    if(staticRoot){OptimizeHierarchy(staticRoot,keepLargeShadows:false);CombineStaticGroup(staticRoot);}
-                    Show(village,false);
+                    village=existing.transform;
+                    homeFrame=village.Find("StaticCambodianHomestead/Aunt's Khmer Stilt House");
+                    EnsureAuntFenceColliders(village);
+                    if(Application.isPlaying)
+                    {
+                        var staticRoot=village.Find("StaticCambodianHomestead");
+                        if(staticRoot){OptimizeHierarchy(staticRoot,keepLargeShadows:false);CombineStaticGroup(staticRoot);}
+                        Show(village,false);
+                    }
+                    return;
                 }
-                return;
+                existing.SetActive(false);
+                existing.name=AuntHouseRootName+"_Old";
+                SafeDestroy(existing);
             }
             village=new GameObject(AuntHouseRootName).transform;
             village.position=VillageCentre;
+            Node(village,"AuntHomestead_V15_Realistic",V.zero);
             var staticRootNew=Node(village,"StaticCambodianHomestead",V.zero);
 
             Material MakeMat(Color c,float gloss=0.14f,float metal=0f,float emit=0f,string tex=null,float rx=1f,float ry=1f)
@@ -112,387 +123,544 @@ namespace ThatNight.ChapterTwo
                 return go.transform;
             }
 
-            // Authentic Cambodian rural material palette
-            var redRoadMat=MakeMat(new Color(.52f,.28f,.17f),.08f,0f,0f,"Road_RedLateriteDirt",1.6f,14f);
-            var redTrackMat=MakeMat(new Color(.38f,.20f,.12f),.06f,0f,0f,"Road_RedLateriteDirt",1.2f,14f);
-            var yardSoilMat=MakeMat(new Color(.44f,.26f,.16f),.06f,0f,0f,"Road_RedLateriteDirt",3.5f,3.5f);
-            var grassMat=MakeMat(new Color(.16f,.25f,.12f),.05f);
-            var ditchWater=MakeMat(new Color(.12f,.18f,.17f),.75f);
-            var darkTeak=MakeMat(new Color(.24f,.15f,.09f),.16f);
-            var warmTeak=MakeMat(new Color(.36f,.22f,.13f),.18f);
-            var weatheredWood=MakeMat(new Color(.30f,.21f,.14f),.12f);
-            var bambooMat=MakeMat(new Color(.52f,.43f,.26f),.18f);
-            var clayTileMat=MakeMat(new Color(.48f,.21f,.13f),.18f);
-            var tinRoofMat=MakeMat(new Color(.34f,.36f,.38f),.32f,.42f);
-            var concreteMat=MakeMat(new Color(.56f,.54f,.49f),.10f);
-            var limeMat=MakeMat(new Color(.78f,.74f,.66f),.12f);
-            var jarMat=MakeMat(new Color(.34f,.24f,.18f),.28f);
-            var reedMat=MakeMat(new Color(.42f,.50f,.28f),.12f);
-            var kramaRed=MakeMat(new Color(.62f,.14f,.14f),.10f);
-            var palmBark=MakeMat(new Color(.25f,.19f,.14f),.08f);
-            var palmLeaf=MakeMat(new Color(.14f,.30f,.11f),.16f);
-            var bananaLeaf=MakeMat(new Color(.19f,.38f,.13f),.22f);
+            GameObject EmitBuilderMesh(string name,Transform parent,ChapterTwoRealisticNature.WorldUvBoxBuilder b,Material mat)
+            {
+                var go=new GameObject(name);
+                go.transform.SetParent(parent,false);
+                go.AddComponent<MeshFilter>().sharedMesh=b.ToMesh(name);
+                var mr=go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial=mat;
+                mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                return go;
+            }
+
+            // Authentic Wedding House (01 HOUSE) ThatNight/WeatheredSurface PBR palette + shared Image-1 soil/grass/rock!
+            var wed=ChapterTwoRealisticNature.LoadWeddingHousePalette(yard);
+            var auntGroundMat=ChapterTwoRealisticNature.CreateGroundMaterial("AuntVillageGround_Realistic",isMountainRidge:false);
+            var auntRidgeMat=ChapterTwoRealisticNature.CreateGroundMaterial("AuntMountainRidge_Realistic",isMountainRidge:true);
+            var grassPatchMesh=ChapterTwoRealisticNature.GetSharedGrassPatchMesh();
+            var grassPatchMat=ChapterTwoRealisticNature.GetSharedGrassPatchMaterial();
+            var bushMat=ChapterTwoRealisticNature.CreateTropicalBushMaterial();
+            var boulderMat=ChapterTwoRealisticNature.CreateCliffRockMaterial();
+            var weddingBarkMat=ChapterTwoRealisticNature.GetWeddingHardwoodBarkMaterial();
+            if(Application.isPlaying)
+            {
+                villageMats.Add(auntGroundMat); villageMats.Add(auntRidgeMat);
+                villageMats.Add(bushMat); villageMats.Add(boulderMat);
+            }
+
             var wireMat=MakeMat(new Color(.08f,.08f,.09f),.2f);
             var warmLampGlow=MakeMat(new Color(1f,.74f,.36f),.4f,0f,2.2f);
-            var windowGlow=MakeMat(new Color(1f,.66f,.28f),.25f,0f,1.45f);
-            var shrineGold=MakeMat(new Color(.82f,.62f,.24f),.48f,.45f);
+            var dimInteriorGlow=MakeMat(new Color(.82f,.48f,.18f),.15f,0f,.65f);
 
-            // 1. Rural Cambodian Ground Plane + East-West Red Laterite Village Road (ផ្លូវដីក្រហម)
-            //    Aunt's stilt house sits ALONGSIDE the road so the car drives in from the side past her gate!
-            Part("Countryside meadow",new V(0f,-.12f,4f),new V(310f,.20f,310f),grassMat);
-            // Continue the lane and wheel tracks into the evening haze.
-            Part("Red laterite roadbed",new V(-4f,.015f,-5.2f),new V(248f,.06f,6.0f),redRoadMat);
-            Part("Road verge north",new V(-4f,-.02f,-1.8f),new V(248f,.05f,1.6f),yardSoilMat);
-            Part("Road verge south",new V(-4f,-.02f,-8.8f),new V(248f,.05f,1.8f),yardSoilMat);
-            // Twin worn vehicle wheel ruts running along the east-west red dirt road
-            Part("Wheel rut N",new V(-4f,.048f,-4.35f),new V(248f,.012f,.62f),redTrackMat);
-            Part("Wheel rut S",new V(-4f,.048f,-6.05f),new V(248f,.012f,.62f),redTrackMat);
-            // Shallow rural roadside rain ditch & packed red earth homestead yard pad
-            Part("Roadside ditch",new V(-2f,-.04f,-1.75f),new V(248f,.06f,1.35f),ditchWater);
-            Part("Homestead yard red soil",new V(0.8f,.015f,10.2f),new V(24f,.06f,21f),yardSoilMat);
-            // Wooden plank driveway / culvert bridge crossing the roadside ditch directly into Aunt's open gate
+            // 1. Sculpted Photorealistic Cambodian Terrain + Organic Meandering Laterite Dirt Road + Earthen Drainage Swale
+            var terrainMesh=ChapterTwoRealisticNature.BuildAuntTerrainAndRoadMesh(
+                VillageCentre,
+                out var grassPos,out var grassRS,
+                out var boulderPos,out var boulderRS,
+                out var stumpPos,out var stumpRS);
+            var terrainGo=new GameObject("AuntVillageRealisticTerrain");
+            terrainGo.transform.SetParent(village,false);
+            terrainGo.AddComponent<MeshFilter>().sharedMesh=terrainMesh;
+            var terrainMr=terrainGo.AddComponent<MeshRenderer>();
+            terrainMr.sharedMaterial=auntGroundMat;
+            terrainMr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            terrainMr.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            terrainGo.AddComponent<MeshCollider>().sharedMesh=terrainMesh;
+
+            // ONE single shared 20cm square wild grass carpet asset (GPU-instanced, zero wind animation!)
+            var grassFieldGo=new GameObject("AuntWildGrassField");
+            grassFieldGo.transform.SetParent(village,false);
+            var grassField=grassFieldGo.AddComponent<ChapterTwoInstancedMeshField>();
+            grassField.mesh=grassPatchMesh;
+            grassField.materials=new[]{grassPatchMat};
+            grassField.positions=grassPos.ToArray();
+            grassField.rotScale=grassRS.ToArray();
+            grassField.drawDistance=78f;
+            grassField.RebuildBatches();
+
+            // Sculpted mossy weathered boulders & cut tree stumps
+            var boulderMesh=ChapterTwoRealisticNature.BuildWeatheredBoulderMesh(107);
+            var boulderFieldGo=new GameObject("AuntMossyBoulders");
+            boulderFieldGo.transform.SetParent(village,false);
+            var boulderField=boulderFieldGo.AddComponent<ChapterTwoInstancedMeshField>();
+            boulderField.mesh=boulderMesh;
+            boulderField.materials=new[]{boulderMat};
+            var boulderWorld=new V[boulderPos.Count];
+            for(int bi=0;bi<boulderPos.Count;bi++) boulderWorld[bi]=VillageCentre+boulderPos[bi];
+            boulderField.positions=boulderWorld;
+            boulderField.rotScale=boulderRS.ToArray();
+            boulderField.drawDistance=140f;
+            boulderField.RebuildBatches();
+
+            var stumpMesh=ChapterTwoRealisticNature.BuildTreeStumpMesh();
+            var stumpFieldGo=new GameObject("AuntTreeStumps");
+            stumpFieldGo.transform.SetParent(village,false);
+            var stumpField=stumpFieldGo.AddComponent<ChapterTwoInstancedMeshField>();
+            stumpField.mesh=stumpMesh;
+            stumpField.materials=new[]{weddingBarkMat};
+            var stumpWorld=new V[stumpPos.Count];
+            for(int si=0;si<stumpPos.Count;si++) stumpWorld[si]=VillageCentre+stumpPos[si];
+            stumpField.positions=stumpWorld;
+            stumpField.rotScale=stumpRS.ToArray();
+            stumpField.drawDistance=130f;
+            stumpField.RebuildBatches();
+
+            // Wooden plank driveway / culvert bridge crossing the roadside drainage swale into Aunt's open gate
+            var bBridgeDark=new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            var bBridgeDeck=new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            bBridgeDark.AddBox(new V(-1.25f,.015f,-1.75f),new V(.16f,.14f,1.72f),default,.75f,.75f);
+            bBridgeDark.AddBox(new V(1.55f,.015f,-1.75f),new V(.16f,.14f,1.72f),default,.75f,.75f);
             for(int p=0;p<6;p++)
-                Part("Bridge plank",new V(0.15f,.065f,-2.35f+p*.24f),new V(3.6f,.055f,.20f),weatheredWood);
+                bBridgeDeck.AddBox(new V(0.15f,.065f,-2.35f+p*.24f),new V(3.6f,.055f,.20f),default,.65f,.65f);
+            EmitBuilderMesh("AuntBridge_Beams",staticRootNew,bBridgeDark,wed.darkHardwood);
+            EmitBuilderMesh("AuntBridge_Planks",staticRootNew,bBridgeDeck,wed.wornFloorboards);
 
-            // 2. Authentic Cambodian Wooden Stilt House (ផ្ទះឈើខ្មែរ)
+            // 2. Authentic Cambodian Wooden Stilt House (ផ្ទះឈើខ្មែរ) matching Wedding House (01 HOUSE) PBR 1:1!
+            //    Uses exact Wedding House ThatNight/WeatheredSurface materials + real per-meter world-UV timber,
+            //    clapboard gables, clay roof tiles, exposed eaves/bargeboards, ZERO plinth slab, ZERO white cubes!
             var houseRoot=homeFrame=Node(staticRootNew,"Aunt's Khmer Stilt House",new V(1.1f,0f,12.2f));
             houseRoot.localEulerAngles=new V(0f,-6f,0f);
 
-            // Packed earthen plinth under stilts
-            Part("Under-house earth plinth",new V(0f,.05f,.3f),new V(10.6f,.10f,8.6f),redTrackMat,PrimitiveType.Cube,houseRoot);
+            var hDark=new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            var hTeak=new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            var hFloor=new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            var hRoof=new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            var hTin=new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            var hBamboo=new ChapterTwoRealisticNature.WorldUvBoxBuilder();
 
-            // 12 sturdy hardwood stilts (សសរផ្ទះ) with concrete footing pads (ជើងតាង)
+            // 12 sturdy weathered dark hardwood stilts (សសរផ្ទះ) sunk directly into the real brown earth (ZERO white cubes!)
             float[] stiltX={-4.4f,-1.45f,1.45f,4.4f};
             float[] stiltZ={-3.5f,-0.2f,3.4f};
             for(int ix=0;ix<stiltX.Length;ix++)
             for(int iz=0;iz<stiltZ.Length;iz++)
             {
                 float sx=stiltX[ix],sz=stiltZ[iz];
-                Part("Stilt footing",new V(sx,.22f,sz),new V(.38f,.44f,.38f),concreteMat,PrimitiveType.Cube,houseRoot);
-                Part("Hardwood stilt",new V(sx,1.25f,sz),new V(.22f,2.30f,.22f),darkTeak,PrimitiveType.Cube,houseRoot);
+                hDark.AddBox(new V(sx,1.02f,sz),new V(.24f,2.78f,.24f),default,.75f,.55f);
                 if(iz>0)
-                    Part("Floor joist Z",new V(sx,2.22f,(stiltZ[iz]+stiltZ[iz-1])*.5f),new V(.16f,.20f,stiltZ[iz]-stiltZ[iz-1]),darkTeak,PrimitiveType.Cube,houseRoot);
+                    hDark.AddBox(new V(sx,2.22f,(stiltZ[iz]+stiltZ[iz-1])*.5f),new V(.16f,.20f,stiltZ[iz]-stiltZ[iz-1]),default,.55f,.75f);
             }
             foreach(float sz in stiltZ)
-                Part("Cross beam X",new V(0f,2.34f,sz),new V(9.3f,.18f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
+                hDark.AddBox(new V(0f,2.34f,sz),new V(9.3f,.18f,.18f),default,.55f,.75f);
 
-            // Raised timber floor deck (main house + front covered veranda)
-            Part("Raised timber deck",new V(0f,2.46f,-.05f),new V(9.4f,.12f,7.5f),warmTeak,PrimitiveType.Cube,houseRoot);
+            // Raised weathered wooden floorboards deck (main living room + front covered veranda)
+            hFloor.AddBox(new V(0f,2.46f,-.05f),new V(9.4f,.12f,7.5f),default,.52f,.52f);
 
-            // Upper wooden house walls (back living quarters: Z = -1.35 to +3.55, veranda: Z = -3.65 to -1.35)
-            Part("Back wall",new V(0f,4.05f,3.45f),new V(9.0f,3.10f,.18f),warmTeak,PrimitiveType.Cube,houseRoot);
-            Part("Left wall",new V(-4.42f,4.05f,1.05f),new V(.18f,3.10f,4.95f),warmTeak,PrimitiveType.Cube,houseRoot);
-            Part("Right wall",new V(4.42f,4.05f,1.05f),new V(.18f,3.10f,4.95f),warmTeak,PrimitiveType.Cube,houseRoot);
-            // Front wall flanking central double wooden doors
-            Part("Front wall L",new V(-2.65f,4.05f,-1.35f),new V(3.65f,3.10f,.18f),warmTeak,PrimitiveType.Cube,houseRoot);
-            Part("Front wall R",new V(2.65f,4.05f,-1.35f),new V(3.65f,3.10f,.18f),warmTeak,PrimitiveType.Cube,houseRoot);
-            Part("Front door lintel",new V(0f,5.15f,-1.35f),new V(1.85f,.92f,.18f),warmTeak,PrimitiveType.Cube,houseRoot);
-            // Decorative horizontal teak trim battens across upper facade
+            // Upper weathered teak timber walls (crisp horizontal/vertical wood plank grain matching 01 HOUSE!)
+            hTeak.AddBox(new V(0f,4.05f,3.45f),new V(9.0f,3.10f,.18f),default,.58f,.58f);
+            hTeak.AddBox(new V(-4.42f,4.05f,1.05f),new V(.18f,3.10f,4.95f),default,.58f,.58f);
+            hTeak.AddBox(new V(4.42f,4.05f,1.05f),new V(.18f,3.10f,4.95f),default,.58f,.58f);
+            hTeak.AddBox(new V(-2.65f,4.05f,-1.35f),new V(3.65f,3.10f,.18f),default,.58f,.58f);
+            hTeak.AddBox(new V(2.65f,4.05f,-1.35f),new V(3.65f,3.10f,.18f),default,.58f,.58f);
+            hTeak.AddBox(new V(0f,5.15f,-1.35f),new V(1.85f,.92f,.18f),default,.58f,.58f);
+
+            // Structural horizontal wall rails, corner timber posts & vertical plank battens
             foreach(float ty in new[]{2.62f,3.62f,4.68f,5.52f})
-                Part("Facade trim",new V(0f,ty,-1.46f),new V(9.1f,.07f,.06f),darkTeak,PrimitiveType.Cube,houseRoot);
-            // Wooden double doors (slightly ajar with warm interior amber oil-lamp glow!)
-            Part("Interior lamp glow doorway",new V(0f,3.58f,-1.28f),new V(1.38f,2.16f,.06f),windowGlow,PrimitiveType.Cube,houseRoot);
-            Part("Front door L",new V(-.46f,3.58f,-1.44f),new V(.68f,2.18f,.07f),darkTeak,PrimitiveType.Cube,houseRoot,new V(0f,22f,0f));
-            Part("Front door R",new V(.48f,3.58f,-1.40f),new V(.68f,2.18f,.07f),darkTeak,PrimitiveType.Cube,houseRoot,new V(0f,-8f,0f));
+                hDark.AddBox(new V(0f,ty,-1.46f),new V(9.1f,.09f,.08f),default,.60f,.75f);
+            foreach(float cx in new[]{-4.46f,4.46f})
+            foreach(float cz in new[]{-1.38f,3.48f})
+                hDark.AddBox(new V(cx,4.05f,cz),new V(.22f,3.16f,.22f),default,.75f,.55f);
+            foreach(int side in new[]{-1,1})
+            {
+                hDark.AddBox(new V(side*2.82f,5.28f,-3.56f),new V(3.18f,.16f,.06f),default,.65f,.65f);
+                for(int i=0;i<17;i++)
+                    hDark.AddBox(new V(side*(1f+i*.199f),4.02f,-1.45f),new V(.022f,2.94f,.030f),default,.75f,.55f);
+            }
 
-            // Classic Khmer louvered wooden windows on front facade (warm amber glow peeking through shutters)
+            // Weathered double wooden doors (slightly ajar with warm moody interior oil-lamp glow!)
+            Part("Interior lamp glow doorway",new V(0f,3.58f,-1.28f),new V(1.36f,2.14f,.06f),dimInteriorGlow,PrimitiveType.Cube,houseRoot);
+            hDark.AddBox(new V(-.42f,3.58f,-1.44f),new V(.68f,2.18f,.08f),new V(0f,14f,0f),.72f,.62f);
+            hDark.AddBox(new V(.44f,3.58f,-1.40f),new V(.68f,2.18f,.08f),new V(0f,-6f,0f),.72f,.62f);
+
+            // Authentic Khmer louvered dark wooden windows
             foreach(float wx in new[]{-2.75f,2.75f})
             {
-                Part("Window sill",new V(wx,3.38f,-1.48f),new V(1.38f,.09f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
-                Part("Window glow",new V(wx,4.02f,-1.42f),new V(1.12f,1.16f,.05f),windowGlow,PrimitiveType.Cube,houseRoot);
-                Part("Shutter L",new V(wx-.68f,4.02f,-1.52f),new V(.48f,1.20f,.06f),darkTeak,PrimitiveType.Cube,houseRoot,new V(0f,38f,0f));
-                Part("Shutter R",new V(wx+.68f,4.02f,-1.52f),new V(.48f,1.20f,.06f),darkTeak,PrimitiveType.Cube,houseRoot,new V(0f,-32f,0f));
+                hDark.AddBox(new V(wx,3.38f,-1.48f),new V(1.42f,.10f,.20f),default,.70f,.70f);
+                hDark.AddBox(new V(wx,4.64f,-1.48f),new V(1.42f,.10f,.20f),default,.70f,.70f);
+                Part("Window glow",new V(wx,4.01f,-1.39f),new V(1.10f,1.14f,.04f),dimInteriorGlow,PrimitiveType.Cube,houseRoot);
+                for(int lv=0;lv<7;lv++)
+                    hDark.AddBox(new V(wx,3.52f+lv*.165f,-1.44f),new V(1.12f,.055f,.06f),new V(22f,0f,0f),.75f,.75f);
+                hDark.AddBox(new V(wx-.68f,4.02f,-1.52f),new V(.52f,1.22f,.07f),new V(0f,32f,0f),.75f,.68f);
+                hDark.AddBox(new V(wx+.68f,4.02f,-1.52f),new V(.52f,1.22f,.07f),new V(0f,-28f,0f),.75f,.68f);
             }
 
-            // Front covered wooden veranda (រានហាល) posts + balustrade railings (leaving center stair opening)
+            // Front covered wooden veranda (រានហាល) posts + balustrade railings
             foreach(float px in new[]{-4.4f,-1.25f,1.25f,4.4f})
-                Part("Veranda column",new V(px,4.02f,-3.55f),new V(.18f,3.05f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
-            Part("Veranda eave beam",new V(0f,5.48f,-3.55f),new V(9.3f,.18f,.20f),darkTeak,PrimitiveType.Cube,houseRoot);
+                hDark.AddBox(new V(px,4.02f,-3.55f),new V(.19f,3.08f,.19f),default,.75f,.55f);
+            hDark.AddBox(new V(0f,5.48f,-3.55f),new V(9.3f,.18f,.20f),default,.55f,.75f);
             foreach(int side in new[]{-1,1})
             {
-                Part("Rail top",new V(side*2.82f,3.44f,-3.55f),new V(3.15f,.09f,.11f),darkTeak,PrimitiveType.Cube,houseRoot);
-                Part("Rail mid",new V(side*2.82f,2.98f,-3.55f),new V(3.15f,.07f,.08f),warmTeak,PrimitiveType.Cube,houseRoot);
+                hDark.AddBox(new V(side*2.82f,3.44f,-3.55f),new V(3.15f,.09f,.11f),default,.65f,.75f);
+                hTeak.AddBox(new V(side*2.82f,2.98f,-3.55f),new V(3.15f,.07f,.08f),default,.65f,.75f);
                 for(int b=0;b<5;b++)
-                    Part("Baluster",new V(side*(1.58f+b*.62f),2.96f,-3.55f),new V(.07f,.92f,.07f),warmTeak,PrimitiveType.Cube,houseRoot);
-                Part("Side rail",new V(side*4.42f,3.44f,-2.45f),new V(.10f,.09f,2.25f),darkTeak,PrimitiveType.Cube,houseRoot);
+                    hTeak.AddBox(new V(side*(1.58f+b*.62f),2.96f,-3.55f),new V(.07f,.92f,.07f),default,.75f,.75f);
+                hDark.AddBox(new V(side*4.42f,3.44f,-2.45f),new V(.10f,.09f,2.25f),default,.65f,.75f);
             }
 
-            // Front wooden staircase (ជណ្ដើរឈើ) descending cleanly from veranda to yard concrete landing
-            Part("Stair concrete pad",new V(0,.06f,-7.1f),new V(2.55f,.12f,1.45f),concreteMat,PrimitiveType.Cube,houseRoot);
+            // Front wooden staircase (ជណ្ដើរឈើ) planted straight into the real brown earth (ZERO concrete pad!)
             for(int i=1;i<StairCount;i++)
-                Part("Stair tread",StairPoint(i)-V.up*.04f,new V(1.92f,.08f,.31f),warmTeak,PrimitiveType.Cube,houseRoot);
+                hTeak.AddBox(StairPoint(i)-V.up*.04f,new V(1.92f,.08f,.31f),default,.68f,.68f);
             foreach(int side in new[]{-1,1})
             {
-                Part("Stair stringer",new V(side*.98f,1.19f,-5.48f),new V(.11f,.20f,4.14f),darkTeak,PrimitiveType.Cube,houseRoot,new V(-35.54f,0,0));
-                Part("Stair handrail",new V(side*.98f,2.16f,-5.48f),new V(.08f,.08f,4.14f),warmTeak,PrimitiveType.Cube,houseRoot,new V(-35.54f,0,0));
-                Part("Stair bottom post",new V(side*.98f,.66f,-7.16f),new V(.13f,1.24f,.13f),darkTeak,PrimitiveType.Cube,houseRoot);
+                hDark.AddBox(new V(side*.98f,1.19f,-5.48f),new V(.12f,.22f,4.24f),new V(-35.54f,0,0),.60f,.75f);
+                hTeak.AddBox(new V(side*.98f,2.16f,-5.48f),new V(.08f,.08f,4.14f),new V(-35.54f,0,0),.60f,.75f);
+                hDark.AddBox(new V(side*.98f,.52f,-7.16f),new V(.14f,1.52f,.14f),default,.75f,.60f);
             }
 
-            // Steeply pitched traditional Cambodian Clay-Tile Gabled Roof (ដំបូលក្បឿងខ្មែរ) + Khmer gable peaks
-            Part("Roof slope L",new V(-2.72f,7.02f,1.05f),new V(6.45f,.18f,6.4f),clayTileMat,PrimitiveType.Cube,houseRoot,new V(0f,0f,31f));
-            Part("Roof slope R",new V(2.72f,7.02f,1.05f),new V(6.45f,.18f,6.4f),clayTileMat,PrimitiveType.Cube,houseRoot,new V(0f,0f,-31f));
-            Part("Roof ridge cap",new V(0f,8.66f,1.05f),new V(.30f,.28f,6.6f),clayTileMat,PrimitiveType.Cube,houseRoot);
-            // Front & back wooden triangular gable infill (ហោជាង) + traditional crossed Khmer roof finials
+            // Steeply pitched weathered Cambodian Clay-Tile Gabled Roof (exact 01 HOUSE Old clay tiles material + world UVs!)
+            // Roof peak at y=8.52m, eave drops cleanly at 31° pitch -> gable triangle & bargeboards align 100% flush (ZERO gap!)
+            hRoof.AddBox(new V(-2.72f,6.88f,1.05f),new V(6.48f,.18f,6.48f),new V(0f,0f,31f),.72f,.72f);
+            hRoof.AddBox(new V( 2.72f,6.88f,1.05f),new V(6.48f,.18f,6.48f),new V(0f,0f,-31f),.72f,.72f);
+            hRoof.AddBox(new V(0f,8.52f,1.05f),new V(.32f,.28f,6.68f),default,.75f,.75f);
+
+            // Crisp world-UV triangular plank gables with horizontal clapboard ribs & flush carved Khmer bargeboards!
             foreach(float gz in new[]{-1.38f,3.48f})
             {
-                Part("Gable lower",new V(0f,6.05f,gz),new V(7.5f,1.05f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
-                Part("Gable mid",new V(0f,6.92f,gz),new V(4.8f,.95f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
-                Part("Gable peak",new V(0f,7.72f,gz),new V(2.2f,.85f,.18f),darkTeak,PrimitiveType.Cube,houseRoot);
-                // Ornate crossed wooden Khmer roof finials (ក្បាលដំបូល)
-                Part("Khmer finial L",new V(-.18f,8.95f,gz+(gz<0?-.65f:.65f)),new V(.10f,1.15f,.10f),shrineGold,PrimitiveType.Cube,houseRoot,new V(0f,0f,-24f));
-                Part("Khmer finial R",new V(.18f,8.95f,gz+(gz<0?-.65f:.65f)),new V(.10f,1.15f,.10f),shrineGold,PrimitiveType.Cube,houseRoot,new V(0f,0f,24f));
-            }
-            // Lower corrugated-tin front veranda awning (សំយាប) sheltering the porch & stairs
-            Part("Veranda tin awning",new V(0f,5.68f,-3.05f),new V(10.2f,.10f,3.95f),tinRoofMat,PrimitiveType.Cube,houseRoot,new V(14f,0f,0f));
-            // Hanging porch tungsten bulb beneath the veranda eave
-            Part("Porch lamp cord",new V(0f,5.12f,-3.35f),new V(.025f,.62f,.025f),wireMat,PrimitiveType.Cube,houseRoot);
-            Part("Porch lamp shade",new V(0f,4.82f,-3.35f),new V(.34f,.09f,.34f),tinRoofMat,PrimitiveType.Cylinder,houseRoot);
-            Part("Porch lamp bulb",new V(0f,4.72f,-3.35f),new V(.13f,.16f,.13f),warmLampGlow,PrimitiveType.Sphere,houseRoot);
-
-            // Under-stilt Cambodian living props (ក្រោមផ្ទះ): wooden slat daybed (គ្រែឈើ), mat, water jars (ពាងទឹក)
-            Part("Under-stilt daybed top",new V(-2.65f,.58f,-.65f),new V(2.15f,.10f,1.45f),warmTeak,PrimitiveType.Cube,houseRoot);
-            Part("Woven reed mat",new V(-2.65f,.64f,-.65f),new V(1.98f,.025f,1.32f),reedMat,PrimitiveType.Cube,houseRoot);
-            Part("Krama pillow",new V(-3.35f,.72f,-.65f),new V(.36f,.14f,.65f),kramaRed,PrimitiveType.Cube,houseRoot);
-            foreach(int lx in new[]{-1,1})foreach(int lz in new[]{-1,1})
-                Part("Daybed leg",new V(-2.65f+lx*.92f,.29f,-.65f+lz*.58f),new V(.10f,.58f,.10f),darkTeak,PrimitiveType.Cube,houseRoot);
-            // Large Cambodian earthen/cement water jars (ពាងទឹក) beside front-right stairs
-            foreach(V jp in new[]{new V(2.55f,.48f,-3.25f),new V(3.48f,.44f,-3.05f)})
-            {
-                Part("Water jar body",jp,new V(.78f,.46f,.78f),jarMat,PrimitiveType.Sphere,houseRoot);
-                Part("Water jar base",jp+V.down*.32f,new V(.56f,.22f,.56f),jarMat,PrimitiveType.Cylinder,houseRoot);
-                Part("Water jar rim",jp+V.up*.38f,new V(.52f,.08f,.52f),jarMat,PrimitiveType.Cylinder,houseRoot);
-                Part("Water jar lid",jp+V.up*.46f,new V(.58f,.04f,.58f),weatheredWood,PrimitiveType.Cylinder,houseRoot);
-            }
-
-            // (Spirit house removed near Aunt's home so the iconic Khmer Spirit House belongs exclusively to the Save Place.)
-
-            // 4. Split-Bamboo & Timber Compound Fence (របងឫស្សី) + Open Wooden Gate (ទ្វាររបង)
-            for(int side=-1;side<=1;side+=2)
-            {
-                float startX=side>0?2.25f:-2.05f;
-                for(int i=0;i<9;i++)
+                hTeak.AddTriangularGable(new V(0f,5.54f,gz),9.05f,2.76f,.18f,.68f);
+                // Real horizontal timber clapboard battens across the gable face so it reads as authentic nailed planks!
+                float gFaceZ=gz+(gz<0?-.10f:.10f);
+                for(int row=0;row<6;row++)
                 {
-                    float fx=startX+side*i*1.45f;
-                    Part("Fence post",new V(fx,.62f,-.72f),new V(.11f,1.28f,.11f),weatheredWood);
+                    float frac=(row+0.5f)/6.2f;
+                    float rowY=5.56f+frac*2.65f;
+                    float rowW=Mathf.Max(0.4f,9.0f*(1f-frac));
+                    hDark.AddBox(new V(0f,rowY,gFaceZ),new V(rowW,.045f,.035f),default,.65f,.75f);
+                }
+                // Flush angled dark hardwood bargeboards sealing the clay-tile roof overhang edges cleanly
+                float bargeZ=gz+(gz<0?-.90f:.90f);
+                hDark.AddBox(new V(-2.72f,6.84f,bargeZ),new V(6.50f,.28f,.12f),new V(0f,0f,31f),.62f,.75f);
+                hDark.AddBox(new V( 2.72f,6.84f,bargeZ),new V(6.50f,.28f,.12f),new V(0f,0f,-31f),.62f,.75f);
+                // Crossed traditional Khmer gable finials
+                hDark.AddBox(new V(-.16f,8.82f,bargeZ),new V(.09f,1.02f,.09f),new V(0f,0f,-24f),.75f,.75f);
+                hDark.AddBox(new V( .16f,8.82f,bargeZ),new V(.09f,1.02f,.09f),new V(0f,0f, 24f),.75f,.75f);
+            }
+
+            // Weathered oxidized corrugated-iron veranda awning (dark aged corrugated metal so it never looks bright plastic!)
+            var agedTinMat=new Material(Shader.Find("ThatNight/WeatheredSurface") ?? Shader.Find("Standard"))
+            {
+                name="AuntAgedCorrugatedTin",
+                color=new Color(0.32f,0.31f,0.29f,1f),
+                enableInstancing=true
+            };
+            var tinC=ChapterTwoRealisticNature.LoadPbrTex("CorrugatedMetal_Color");
+            var tinN=ChapterTwoRealisticNature.LoadPbrTex("CorrugatedMetal_Normal");
+            if(tinC) agedTinMat.SetTexture("_MainTex",tinC);
+            if(tinN && agedTinMat.HasProperty("_BumpMap")){ agedTinMat.SetTexture("_BumpMap",tinN); if(agedTinMat.HasProperty("_BumpScale")) agedTinMat.SetFloat("_BumpScale",1.25f); agedTinMat.EnableKeyword("_NORMALMAP"); }
+            if(agedTinMat.HasProperty("_Glossiness")) agedTinMat.SetFloat("_Glossiness",0.18f);
+            if(agedTinMat.HasProperty("_Metallic")) agedTinMat.SetFloat("_Metallic",0.42f);
+            if(Application.isPlaying) villageMats.Add(agedTinMat);
+
+            hTin.AddBox(new V(0f,5.68f,-3.05f),new V(10.2f,.08f,3.95f),new V(14f,0f,0f),.75f,.75f);
+            for(int rf=-2;rf<=2;rf++)
+                hDark.AddBox(new V(rf*2.15f,5.55f,-3.02f),new V(.09f,.11f,3.85f),new V(14f,0f,0f),.65f,.75f);
+
+            // Incense shelf & under-stilt daybed timber frame (seated straight on the real brown dirt!)
+            hDark.AddBox(new V(.74f,3.37f,-2.08f),new V(.65f,.076f,.44f),default,.75f,.75f);
+            foreach(float x in new[]{.49f,.98f})
+                hTeak.AddBox(new V(x,2.94f,-2.08f),new V(.072f,.84f,.34f),default,.75f,.75f);
+            hFloor.AddBox(new V(-2.65f,.49f,-.65f),new V(2.15f,.10f,1.45f),default,.65f,.65f);
+            foreach(int lx in new[]{-1,1})foreach(int lz in new[]{-1,1})
+                hDark.AddBox(new V(-2.65f+lx*.92f,.21f,-.65f+lz*.58f),new V(.10f,.58f,.10f),default,.75f,.75f);
+            for(int i=0;i<6;i++)
+                hBamboo.AddBox(new V(-2.78f,1.94f+i*.046f,.21f),new V(2.97f,.042f,.07f),default,.75f,.75f);
+
+            // Emit the 6 clean world-UV architectural meshes for Aunt's House (1:1 Wedding House realism, tiny draw calls!)
+            EmitBuilderMesh("AuntHouse_DarkHardwood",houseRoot,hDark,wed.darkHardwood);
+            EmitBuilderMesh("AuntHouse_WeatheredTeak",houseRoot,hTeak,wed.weatheredTeak);
+            EmitBuilderMesh("AuntHouse_Floorboards",houseRoot,hFloor,wed.wornFloorboards);
+            EmitBuilderMesh("AuntHouse_ClayTileRoof",houseRoot,hRoof,wed.oldClayTiles);
+            EmitBuilderMesh("AuntHouse_VerandaTin",houseRoot,hTin,agedTinMat);
+            EmitBuilderMesh("AuntHouse_BambooBlinds",houseRoot,hBamboo,wed.bambooWeave);
+
+            // Hanging porch tungsten bulb + woven daybed mat, krama pillow, and authentic Wedding earthenware jars!
+            Part("Porch lamp cord",new V(0f,5.12f,-3.35f),new V(.025f,.62f,.025f),wireMat,PrimitiveType.Cube,houseRoot);
+            Part("Porch lamp shade",new V(0f,4.82f,-3.35f),new V(.34f,.09f,.34f),wed.wornAluminum,PrimitiveType.Cylinder,houseRoot);
+            Part("Porch lamp bulb",new V(0f,4.72f,-3.35f),new V(.12f,.15f,.12f),warmLampGlow,PrimitiveType.Sphere,houseRoot);
+            Part("Woven reed mat",new V(-2.65f,.55f,-.65f),new V(1.98f,.025f,1.32f),wed.reedMat,PrimitiveType.Cube,houseRoot);
+            Part("Krama pillow",new V(-3.35f,.63f,-.65f),new V(.36f,.13f,.64f),wed.kramaScarf,PrimitiveType.Cube,houseRoot);
+            Part("Woven runner",new V(.74f,3.418f,-2.08f),new V(.6f,.02f,.42f),wed.kramaScarf,PrimitiveType.Cube,houseRoot);
+
+            var waterJarMesh=ChapterTwoRealisticNature.BuildKhmerWaterJarMesh();
+            foreach(V jp in new[]{new V(2.55f,-.02f,-3.25f),new V(3.48f,-.02f,-3.02f)})
+            {
+                var jGo=new GameObject("Water jar body");
+                jGo.transform.SetParent(houseRoot,false);
+                jGo.transform.localPosition=jp;
+                jGo.transform.localScale=V.one*(jp.x>3f?.92f:1.02f);
+                jGo.AddComponent<MeshFilter>().sharedMesh=waterJarMesh;
+                var jMr=jGo.AddComponent<MeshRenderer>();
+                jMr.sharedMaterial=wed.earthenwareGlaze;
+                jMr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                Part("Water jar lid",jp+V.up*(jp.x>3f?.84f:.93f),new V(.54f,.035f,.54f),wed.weatheredTeak,PrimitiveType.Cylinder,houseRoot);
+            }
+
+            // 4. Individual Grounded Timber-and-Bamboo Perimeter Fences Around EVERY House in Aunt's Village!
+            //    (1) Aunt's House complete 4-sided compound + open gate & lantern, PLUS
+            //    (2)-(5) Each of the 4 Neighbor Stilt Houses gets its OWN individual fenced yard with road-facing gate!
+            var fPosts=new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            var fRails=new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+
+            void AddFenceSegment(Vector2 a,Vector2 b,float spacing=1.65f,bool tallEndPosts=false)
+            {
+                float len=Vector2.Distance(a,b);
+                if(len<0.3f)return;
+                int segs=Mathf.Max(1,Mathf.RoundToInt(len/spacing));
+                Vector2 dir=(b-a)/len;
+                float yaw=Mathf.Atan2(dir.x,dir.y)*Mathf.Rad2Deg;
+                for(int i=0;i<=segs;i++)
+                {
+                    Vector2 p=Vector2.Lerp(a,b,i/(float)segs);
+                    float gy=ChapterTwoRealisticNature.SampleAuntTerrainHeight(p.x,p.y);
+                    bool isEnd=tallEndPosts && (i==0 || i==segs);
+                    float ph=isEnd?1.58f:1.34f;
+                    float pw=isEnd?.15f:.11f;
+                    fPosts.AddBox(new V(p.x,gy+ph*.5f-.18f,p.y),new V(pw,ph,pw),new V(0f,yaw,0f),.75f,.65f);
                     if(i>0)
                     {
-                        float midX=fx-side*.725f;
-                        Part("Bamboo rail top",new V(midX,1.02f,-.72f),new V(1.48f,.075f,.065f),bambooMat);
-                        Part("Bamboo rail mid",new V(midX,.66f,-.72f),new V(1.48f,.075f,.065f),bambooMat);
-                        Part("Bamboo rail low",new V(midX,.32f,-.72f),new V(1.48f,.075f,.065f),bambooMat);
+                        Vector2 prev=Vector2.Lerp(a,b,(i-1)/(float)segs);
+                        float prevY=ChapterTwoRealisticNature.SampleAuntTerrainHeight(prev.x,prev.y);
+                        V pa=new V(prev.x,prevY,prev.y);
+                        V pb=new V(p.x,gy,p.y);
+                        V mid=(pa+pb)*.5f;
+                        V diff=pb-pa;
+                        float segLen=diff.magnitude;
+                        V eul=Quaternion.LookRotation(diff.normalized,V.up).eulerAngles;
+                        foreach(float rh in new[]{.34f,.68f,1.02f})
+                            fRails.AddBox(mid+V.up*rh,new V(.065f,.075f,segLen+.04f),eul,.65f,.75f);
                     }
                 }
             }
-            // Sturdy wooden gateposts flanking Aunt's entrance + warm gatepost lantern
-            Part("Gatepost L",new V(-2.05f,1.18f,-.72f),new V(.22f,2.38f,.22f),darkTeak);
-            Part("Gatepost R",new V(2.25f,1.08f,-.72f),new V(.22f,2.18f,.22f),darkTeak);
-            Part("Gate lantern arm",new V(-1.68f,2.22f,-.72f),new V(.76f,.08f,.08f),darkTeak);
+
+            void AddHousePerimeterFence(float minX,float maxX,float minZ,float maxZ,bool gateOnSouth,float gateCenterX,float gateHalfW)
+            {
+                if(gateOnSouth)
+                {
+                    AddFenceSegment(new Vector2(minX,minZ),new Vector2(gateCenterX-gateHalfW,minZ),1.55f,true);
+                    AddFenceSegment(new Vector2(gateCenterX+gateHalfW,minZ),new Vector2(maxX,minZ),1.55f,true);
+                    AddFenceSegment(new Vector2(minX,maxZ),new Vector2(maxX,maxZ),1.75f);
+                }
+                else
+                {
+                    AddFenceSegment(new Vector2(minX,minZ),new Vector2(maxX,minZ),1.75f);
+                    AddFenceSegment(new Vector2(minX,maxZ),new Vector2(gateCenterX-gateHalfW,maxZ),1.55f,true);
+                    AddFenceSegment(new Vector2(gateCenterX+gateHalfW,maxZ),new Vector2(maxX,maxZ),1.55f,true);
+                }
+                AddFenceSegment(new Vector2(minX,minZ),new Vector2(minX,maxZ),1.75f);
+                AddFenceSegment(new Vector2(maxX,minZ),new Vector2(maxX,maxZ),1.75f);
+            }
+
+            // (1) Aunt's House complete 4-sided compound fence (front with open gate at x=[-2.05..2.25] + left + right + back!)
+            AddHousePerimeterFence(-13.6f,13.8f,-.72f,21.5f,gateOnSouth:true,gateCenterX:.10f,gateHalfW:2.15f);
+            // Sturdy wooden gateposts flanking Aunt's entrance + warm gatepost lantern + open slatted gate wings
+            fPosts.AddBox(new V(-2.05f,1.18f,-.72f),new V(.22f,2.38f,.22f),default,.75f,.55f);
+            fPosts.AddBox(new V( 2.25f,1.08f,-.72f),new V(.22f,2.18f,.22f),default,.75f,.55f);
+            fPosts.AddBox(new V(-1.68f,2.22f,-.72f),new V(.76f,.08f,.08f),default,.75f,.75f);
             Part("Gate lantern glow",new V(-1.38f,2.04f,-.72f),new V(.18f,.24f,.18f),warmLampGlow);
-            // Open rustic bamboo slatted gate wings swung neatly inward right from the gateposts (Z = -0.72 -> +0.75)
             foreach(int side in new[]{-1,1})
             {
-                var wing=Node(staticRootNew,side<0?"Open gate wing L":"Open gate wing R",new V(side<0?-2.05f:2.25f,0f,-.72f));
-                wing.localEulerAngles=new V(0f,side<0?-16f:16f,0f);
-                Part("Gate stile near",new V(0f,.58f,.08f),new V(.08f,1.08f,.08f),darkTeak,PrimitiveType.Cube,wing);
-                Part("Gate stile far",new V(0f,.58f,1.42f),new V(.08f,1.08f,.08f),darkTeak,PrimitiveType.Cube,wing);
+                V gp=new V(side<0?-2.05f:2.25f,0f,-.72f);
+                Quaternion gRot=Quaternion.Euler(0f,side<0?-16f:16f,0f);
+                V ge=gRot.eulerAngles;
+                fPosts.AddBox(gp+gRot*new V(0f,.58f,.08f),new V(.08f,1.08f,.08f),ge,.75f,.75f);
+                fPosts.AddBox(gp+gRot*new V(0f,.58f,1.42f),new V(.08f,1.08f,.08f),ge,.75f,.75f);
                 foreach(float ry in new[]{.30f,.64f,.96f})
-                    Part("Gate slat",new V(0f,ry,.75f),new V(.06f,.075f,1.42f),bambooMat,PrimitiveType.Cube,wing);
+                    fRails.AddBox(gp+gRot*new V(0f,ry,.75f),new V(.06f,.075f,1.42f),ge,.65f,.75f);
             }
+
+            // (2)-(5) Individual 4-sided fenced compounds for EACH of the 4 Neighbor Stilt Houses!
+            AddHousePerimeterFence(-28.8f,-14.8f,  2.2f, 19.8f,gateOnSouth:true, gateCenterX:-21.0f,gateHalfW:1.55f); // NW Neighbor (-21, 12)
+            AddHousePerimeterFence( 15.4f, 31.8f,  3.6f, 21.8f,gateOnSouth:true, gateCenterX: 24.0f,gateHalfW:1.55f); // NE Neighbor ( 24, 14)
+            AddHousePerimeterFence(-21.2f, -4.6f,-32.8f,-15.2f,gateOnSouth:false,gateCenterX:-13.0f,gateHalfW:1.55f); // SW Neighbor (-13,-25)
+            AddHousePerimeterFence( 11.2f, 28.8f,-32.4f,-14.2f,gateOnSouth:false,gateCenterX: 20.0f,gateHalfW:1.55f); // SE Neighbor ( 20,-24)
+
+            EmitBuilderMesh("VillageFences_DarkPosts",staticRootNew,fPosts,wed.darkHardwood);
+            EmitBuilderMesh("VillageFences_TeakRails",staticRootNew,fRails,wed.weatheredTeak);
             EnsureAuntFenceColliders(village);
 
-            // 5. Rural Cambodian Wooden Utility Poles + Overhead Lines along the opposite side of the East-West Road
+            // 5. Rural Cambodian Wooden Utility Poles + Overhead Lines grounded cleanly along the south road bank
+            var poleBuilder=new ChapterTwoRealisticNature.WorldUvBoxBuilder();
+            V prevPoleTopA=V.zero,prevPoleTopB=V.zero;
             for(int i=0;i<5;i++)
             {
                 float px=-30f+i*15f;
-                Part("Road power pole",new V(px,3.2f,-8.65f),new V(.18f,6.4f,.18f),darkTeak);
-                Part("Pole crossarm",new V(px,5.95f,-8.65f),new V(.10f,.09f,1.25f),darkTeak);
-                if(i<4)
+                float pz=ChapterTwoRealisticNature.AuntRoadCenterZ(px)-3.65f;
+                float py=ChapterTwoRealisticNature.SampleAuntTerrainHeight(px,pz);
+                poleBuilder.AddBox(new V(px,py+3.05f,pz),new V(.18f,6.7f,.18f),default,.75f,.45f);
+                poleBuilder.AddBox(new V(px,py+5.95f,pz),new V(.10f,.09f,1.25f),default,.75f,.75f);
+                V curA=new V(px,py+5.88f,pz-.40f);
+                V curB=new V(px,py+5.88f,pz+.40f);
+                if(i>0)
                 {
-                    Part("Power wire A",new V(px+7.5f,5.88f,-9.05f),new V(15f,.024f,.024f),wireMat);
-                    Part("Power wire B",new V(px+7.5f,5.88f,-8.25f),new V(15f,.024f,.024f),wireMat);
+                    V dA=curA-prevPoleTopA;
+                    var wA=Part("Power wire A",(prevPoleTopA+curA)*.5f,new V(.024f,.024f,dA.magnitude),wireMat);
+                    wA.localRotation=Quaternion.LookRotation(dA.normalized,V.up);
+                    V dB=curB-prevPoleTopB;
+                    var wB=Part("Power wire B",(prevPoleTopB+curB)*.5f,new V(.024f,.024f,dB.magnitude),wireMat);
+                    wB.localRotation=Quaternion.LookRotation(dB.normalized,V.up);
                 }
+                prevPoleTopA=curA; prevPoleTopB=curB;
                 if(i==2)
                 {
-                    Part("Road lamp arm",new V(px,5.65f,-7.85f),new V(.07f,.07f,1.55f),weatheredWood);
-                    Part("Road lamp bulb",new V(px,5.52f,-7.15f),new V(.22f,.12f,.28f),warmLampGlow);
+                    poleBuilder.AddBox(new V(px,py+5.65f,pz+.80f),new V(.07f,.07f,1.55f),default,.75f,.75f);
+                    Part("Road lamp bulb",new V(px,py+5.52f,pz+1.50f),new V(.22f,.12f,.28f),warmLampGlow);
                 }
             }
+            EmitBuilderMesh("VillageUtilityPoles",staticRootNew,poleBuilder,wed.darkHardwood);
 
-            // 6. Iconic Cambodian Sugar Palms (ដើមត្នោត) & Organic Tropical Foliage Clusters
-            var treeTpl=road.Find("Orchard");
-            var shrubTpl=road.Find("Hibiscus");
+            // 6. ONE Single Shared Tree Asset (RealisticJungleTree — big & small scales, GPU-instanced!) +
+            //    Photorealistic Tropical Bushes & 4 Neighbor Stilt Houses (ZERO duplicate tree GameObjects!)
+            var treeTpl=road?road.Find("Orchard"):null;
+            var bushMesh=ChapterTwoRealisticNature.BuildTropicalBushMesh(lushFernStyle:false);
 
-            void SpawnSugarPalm(V pos,float h,float yaw)
+            void SpawnRealisticBush(V pos,float scale,float yaw)
             {
-                var p=Node(staticRootNew,"Sugar palm",pos);
-                p.localEulerAngles=new V(0f,yaw,0f);
-                Part("TrunkA",new V(0f,h*.28f,0f),new V(.28f,h*.29f,.28f),palmBark,PrimitiveType.Cylinder,p);
-                Part("TrunkB",new V(.14f,h*.74f,.06f),new V(.20f,h*.27f,.20f),palmBark,PrimitiveType.Cylinder,p,new V(1.4f,0f,-2.2f));
-                var crown=Node(p,"Crown",new V(.22f,h,.08f));
-                for(int f=0;f<11;f++)
-                {
-                    float a=f*(360f/11f)+(f%2)*12f;
-                    float pitch=f%3==0?12f:(f%3==1?32f:50f);
-                    var fr=Node(crown,"Frond",V.zero);
-                    fr.localEulerAngles=new V(pitch,a,0f);
-                    // Graceful 2-segment arched palm frond (slender stem + drooping fan tip)
-                    Part("FrondStem",new V(0f,.02f,.88f),new V(.16f,.035f,1.75f),palmLeaf,PrimitiveType.Cube,fr,new V(-6f,0f,0f));
-                    Part("FrondTip",new V(0f,-.26f,2.15f),new V(.48f,.03f,1.35f),palmLeaf,PrimitiveType.Cube,fr,new V(28f,0f,0f));
-                }
+                if(ChapterTwoRealisticNature.IsInsideAuntBuildingOrRoad(pos.x,pos.z,0.45f))return;
+                float gy=ChapterTwoRealisticNature.SampleAuntTerrainHeight(pos.x,pos.z);
+                var go=new GameObject("Yard tropical foliage");
+                go.transform.SetParent(village,false);
+                go.transform.localPosition=new V(pos.x,gy,pos.z);
+                go.transform.localRotation=Quaternion.Euler(0f,yaw,0f);
+                go.transform.localScale=new V(scale,scale*0.92f,scale);
+                go.AddComponent<MeshFilter>().sharedMesh=bushMesh;
+                var mr=go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial=bushMat;
+                mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
             }
 
-            // Organic Cambodian yard tropical shrubs (using Chapter 1's sculpted Hibiscus mesh instead of blocky cube planks!)
-            void SpawnBananaCluster(V pos,float scale,float yaw)
-            {
-                if(shrubTpl)
-                {
-                    for(int s=0;s<3;s++)
-                    {
-                        float a=(yaw+s*120f)*Mathf.Deg2Rad;
-                        var b=Instantiate(shrubTpl,staticRootNew);
-                        b.name="Yard tropical foliage";
-                        b.localPosition=pos+new V(Mathf.Cos(a)*.55f,0f,Mathf.Sin(a)*.55f);
-                        b.localRotation=Quaternion.Euler(0f,yaw+s*115f,0f);
-                        b.localScale=shrubTpl.localScale*(scale*(0.85f+s*0.18f));
-                    }
-                }
-            }
+            // Organic tropical understory bushes framing yard corners
+            SpawnRealisticBush(new V(-5.8f,0f,10.2f),1.15f,18f);
+            SpawnRealisticBush(new V(7.6f,0f,9.6f),1.25f,142f);
+            SpawnRealisticBush(new V(8.8f,0f,1.2f),1.05f,74f);
+            SpawnRealisticBush(new V(-6.9f,0f,1.6f),1.10f,210f);
+            SpawnRealisticBush(new V(-12.2f,0f,2.0f),1.00f,38f);
 
-            // Keep clear of the east-west road corridor (Z between -9.5 and -1.5)
-            SpawnSugarPalm(new V(-8.8f,0f,15.5f),11.8f,24f);
-            SpawnSugarPalm(new V(9.6f,0f,17.2f),12.6f,112f);
-            SpawnSugarPalm(new V(12.2f,0f,6.4f),10.8f,205f);
-            SpawnSugarPalm(new V(-15.5f,0f,5.2f),11.2f,68f);
-            SpawnSugarPalm(new V(13.5f,0f,-12.2f),12.0f,148f);
-            SpawnSugarPalm(new V(-11.4f,0f,-12.5f),12.4f,300f);
-
-            // Lush organic tropical shrubs flanking Aunt's stilt house & bamboo fence
-            SpawnBananaCluster(new V(-5.8f,0f,10.2f),1.15f,18f);
-            SpawnBananaCluster(new V(7.6f,0f,9.6f),1.25f,142f);
-            SpawnBananaCluster(new V(8.8f,0f,1.2f),1.05f,74f);
-            SpawnBananaCluster(new V(-6.9f,0f,1.6f),1.10f,210f);
-            SpawnBananaCluster(new V(-12.2f,0f,2.0f),1.00f,38f);
-
-            // Lightweight rural village treeline backdrop (keeping east-west road completely clear!)
             var rng=new System.Random(20069);
             float NextR(float lo,float hi)=>lo+(hi-lo)*(float)rng.NextDouble();
 
-            if(treeTpl)
-            {
-                V[] treeSpots={
-                    new(-13.5f,0f,18f),new(-17f,0f,9f),new(-23f,0f,3f),new(-28f,0f,5f),new(-22f,0f,-13.5f),
-                    new(14.5f,0f,18f),new(16.5f,0f,8f),new(22f,0f,3f),new(17f,0f,-13f),new(8f,0f,-14.5f),
-                    new(-6f,0f,23f),new(2f,0f,24.5f),new(9.5f,0f,23f),new(-18f,0f,24f),new(18f,0f,24f),
-                    new(-22f,0f,14f),new(-2f,0f,-15f),new(22f,0f,13f),new(-12f,0f,-14.5f),new(-30f,0f,-14f),
-                    new(26f,0f,-14f),new(-10f,0f,30f),new(0f,0f,31f),new(11f,0f,30f),new(-34f,0f,12f),new(30f,0f,10f)
-                };
-                foreach(var tp in treeSpots)
-                {
-                    var t=Instantiate(treeTpl,staticRootNew);
-                    t.name="Village mango tree";
-                    t.localPosition=tp+new V(NextR(-1.0f,1.0f),0f,NextR(-1.0f,1.0f));
-                    t.localRotation=Quaternion.Euler(0f,NextR(0f,360f),0f);
-                    t.localScale=treeTpl.localScale*NextR(0.95f,1.45f);
-                    foreach(var c in t.GetComponentsInChildren<Collider>(true))SafeDestroy(c);
-                }
-            }
-
-            if(shrubTpl)
-            {
-                for(int i=0;i<18;i++)
-                {
-                    float ang=i*(Mathf.PI*2f/18f)+NextR(-0.12f,0.12f);
-                    float rad=NextR(11.5f,19.5f);
-                    float sx=Mathf.Cos(ang)*rad;
-                    float sz=7f+Mathf.Sin(ang)*rad;
-                    // Keep road corridor & front yard clear
-                    if(sz>-9.8f && sz<-1.2f)continue;
-                    if(Mathf.Abs(sx-1.1f)<6.5f && sz>5.5f && sz<18.5f)continue;
-                    var bush=Instantiate(shrubTpl,staticRootNew);
-                    bush.name="Roadside shrub";
-                    bush.localPosition=new V(sx,0f,sz);
-                    bush.localRotation=Quaternion.Euler(0f,NextR(0f,360f),0f);
-                    bush.localScale=shrubTpl.localScale*NextR(0.9f,1.45f);
-                }
-            }
-
-            // Borrow the wedding house's silk and timber palette. Keep the centre bay open.
-            var silk=office.Find("Opharn Co-Manager Office/Executive silk rug");
-            var cloth=silk?silk.GetComponent<Renderer>().sharedMaterial:kramaRed;
-            foreach(int side in new[]{-1,1})
-            {
-                for(int i=0;i<24;i++)
-                {
-                    float u=(i+.5f)/24;
-                    float drop=.38f*Mathf.Sin(Mathf.PI*u);
-                    V p=new(side*(1.21f+3.26f*u),5.28f-drop,-3.69f+.026f*(i%2));
-                    Part("Silk swag",p,new V(.154f,.36f,.054f),cloth,PrimitiveType.Cube,houseRoot);
-                    Part("Gold hem",p-V.up*.177f,new V(.154f,.034f,.063f),shrineGold,PrimitiveType.Cube,houseRoot);
-                    if(i%4==1)Part("Garland light",p-V.up*.28f,V.one*.083f,warmLampGlow,PrimitiveType.Sphere,houseRoot);
-                }
-                foreach(float x in new[]{1.26f,4.4f})
-                {
-                    Part("Crimson sash",new V(x*side,4.27f,-3.68f),new V(.24f,2.0f,.16f),kramaRed,PrimitiveType.Cube,houseRoot);
-                    Part("Brooch",new V(x*side,3.86f,-3.78f),new V(.23f,.23f,.064f),shrineGold,PrimitiveType.Sphere,houseRoot);
-                }
-                for(int i=0;i<17;i++)
-                    Part("Teak siding",new V(side*(1f+i*.199f),4.02f,-1.45f),new V(.017f,2.94f,.025f),darkTeak,PrimitiveType.Cube,houseRoot);
-            }
-            Part("Incense shelf",new V(.74f,3.37f,-2.08f),new V(.65f,.076f,.44f),darkTeak,PrimitiveType.Cube,houseRoot);
-            foreach(float x in new[]{.49f,.98f})
-                Part("Stand",new V(x,2.94f,-2.08f),new V(.072f,.84f,.34f),warmTeak,PrimitiveType.Cube,houseRoot);
-            Part("Woven runner",new V(.74f,3.418f,-2.08f),new V(.6f,.02f,.42f),cloth,PrimitiveType.Cube,houseRoot);
-            for(int i=0;i<6;i++)
-                Part("Rolled bamboo blind",new V(-2.78f,1.94f+i*.046f,.21f),new V(2.97f,.042f,.07f),bambooMat,PrimitiveType.Cube,houseRoot);
-            // Layer nearby gardens, neighbouring stilt houses and distant crowns behind the fence.
-            var neighbour=road.Find("Family house");
+            // Neighboring stilt houses (each inside its own fenced compound above!)
+            // Strip cloned interior realtime lights & shadow-casting SpotLights from distant neighbor houses for 60 FPS!
+            var neighbour=road?road.Find("Family house"):null;
             if(neighbour)
             {
                 foreach(V pos in new V[]{new(-21,0,12),new(24,0,14),new(-13,0,-25),new(20,0,-24)})
                 {
                     var building=Instantiate(neighbour,staticRootNew);
-                    building.localPosition=pos;
-                    building.localRotation=Quaternion.Euler(0,(pos.z<0?180:0)+NextR(-16,16),0);
-                    building.localScale=V.one*NextR(.52f,.7f);
+                    float gy=ChapterTwoRealisticNature.SampleAuntTerrainHeight(pos.x,pos.z);
+                    building.localPosition=new V(pos.x,gy,pos.z);
+                    building.localRotation=Quaternion.Euler(0,(pos.z<0?180:0)+NextR(-10,10),0);
+                    building.localScale=V.one*NextR(.54f,.66f);
+                    foreach(var nl in building.GetComponentsInChildren<Light>(true))
+                    {
+                        if(!nl)continue;
+                        nl.shadows=LightShadows.None;
+                        nl.enabled=false;
+                    }
+                    foreach(var nc in building.GetComponentsInChildren<Collider>(true))
+                        SafeDestroy(nc);
                 }
             }
-            for(int i=0;i<40;i++)
+
+            // Collect ALL village, scenic, outer-ring, and mountain-ridge trees into ONE single GPU-instanced field
+            // using the ONE shared RealisticJungleTree asset varied ONLY by big/small scale & Y-rotation!
+            var allTreePos=new List<V>(560);
+            var allTreeRS=new List<V>(560);
+
+            void TryAddUnifiedTree(float x,float z,float scXZ,float scY,float yaw)
             {
-                float a=i*Mathf.PI/20,dist=NextR(32,47);
-                V location=new(Mathf.Cos(a)*dist,0,5+Mathf.Sin(a)*dist);
-                if(Mathf.Abs(location.z+5.2f)<5)continue;
-                if(treeTpl)
+                if(ChapterTwoRealisticNature.IsInsideAuntBuildingOrRoad(x,z,2.6f))return;
+                // Keep tree trunks strictly clear of ALL 5 house perimeter fence lines!
+                bool NearFence(float minX,float maxX,float minZ,float maxZ)
                 {
-                    var canopy=Instantiate(treeTpl,staticRootNew);
-                    canopy.localPosition=location;
-                    canopy.localScale=treeTpl.localScale*NextR(1.28f,2.13f);
-                    canopy.localRotation=Quaternion.Euler(0,i*137,0);
+                    if(x>minX-1.5f && x<maxX+1.5f && (Mathf.Abs(z-minZ)<1.55f || Mathf.Abs(z-maxZ)<1.55f)) return true;
+                    if(z>minZ-1.5f && z<maxZ+1.5f && (Mathf.Abs(x-minX)<1.55f || Mathf.Abs(x-maxX)<1.55f)) return true;
+                    return false;
                 }
-                if(i%5==0)SpawnSugarPalm(location+V.right*2,NextR(10,16),i*68);
+                if(NearFence(-13.6f,13.8f,-.72f,21.5f))return;
+                if(NearFence(-28.8f,-14.8f,2.2f,19.8f))return;
+                if(NearFence(15.4f,31.8f,3.6f,21.8f))return;
+                if(NearFence(-21.2f,-4.6f,-32.8f,-15.2f))return;
+                if(NearFence(11.2f,28.8f,-32.4f,-14.2f))return;
+                float gy=ChapterTwoRealisticNature.SampleAuntTerrainHeight(x,z);
+                allTreePos.Add(VillageCentre+new V(x,gy-.22f,z));
+                allTreeRS.Add(new V(yaw,scXZ,scY));
+            }
+
+            // Scenic tall framing trees + varied smaller village shade trees (replaces separate palms & 50 GameObjects!)
+            V[] villageTreeSpots={
+                new(-9.6f,0f,16.2f),new(9.8f,0f,17.0f),new(11.6f,0f,6.6f),new(-11.4f,0f,-12.5f),new(13.5f,0f,-12.2f),
+                new(-17f,0f,22.8f),new(-24f,0f,22.5f),new(-31.5f,0f,8f),new(-31.5f,0f,16f),new(-23f,0f,-12.5f),
+                new(16.5f,0f,24.5f),new(24f,0f,24.5f),new(34.5f,0f,10f),new(34.5f,0f,18f),new(17f,0f,-11.5f),new(6.5f,0f,-13.5f),
+                new(-6f,0f,24.8f),new(2f,0f,25.5f),new(9.5f,0f,24.8f),new(-2f,0f,-14.5f),new(-30f,0f,-14f),
+                new(32f,0f,-14f),new(-10f,0f,31f),new(0f,0f,32f),new(11f,0f,31f),new(-36f,0f,12f),new(36f,0f,12f)
+            };
+            for(int i=0;i<villageTreeSpots.Length;i++)
+            {
+                var tp=villageTreeSpots[i];
+                float baseSc=(i<5)?NextR(0.46f,0.62f):NextR(0.32f,0.52f);
+                TryAddUnifiedTree(tp.x+NextR(-.8f,.8f),tp.z+NextR(-.8f,.8f),baseSc*NextR(.88f,1.12f),baseSc*NextR(.92f,1.25f),NextR(0f,360f));
+            }
+            for(int i=0;i<44;i++)
+            {
+                float a=i*Mathf.PI/22f,dist=NextR(34f,49f);
+                float lx=Mathf.Cos(a)*dist;
+                float lz=5f+Mathf.Sin(a)*dist;
+                float sc=NextR(0.42f,0.74f);
+                TryAddUnifiedTree(lx,lz,sc*NextR(.90f,1.15f),sc*NextR(.92f,1.22f),i*137f);
+            }
+
+            // Remodeled Gentle Rolling Forested Mountain Ridge Ring + Ridge Trees (same ONE shared tree asset!)
+            var ridgeMesh=ChapterTwoRealisticNature.BuildMountainRidgeRingMesh(
+                VillageCentre,innerRadius:60f,outerRadius:240f,radialSteps:28,angularSteps:180,seed:20069,
+                out var ridgeTreePos,out var ridgeTreeRS);
+            var ridgeGo=new GameObject("RealisticMountainRidgeRing");
+            ridgeGo.transform.SetParent(village,false);
+            ridgeGo.AddComponent<MeshFilter>().sharedMesh=ridgeMesh;
+            var ridgeMr=ridgeGo.AddComponent<MeshRenderer>();
+            ridgeMr.sharedMaterial=auntRidgeMat;
+            ridgeMr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            ridgeMr.reflectionProbeUsage=UnityEngine.Rendering.ReflectionProbeUsage.Off;
+
+            for(int ri=0;ri<ridgeTreePos.Count;ri++)
+            {
+                allTreePos.Add(ridgeTreePos[ri]);
+                allTreeRS.Add(ridgeTreeRS[ri]);
+            }
+
+            if(ChapterTwoRealisticNature.TryGetSharedTreeAsset(treeTpl,out var sharedTreeMesh,out var sharedBarkMat,out var sharedLeafMat))
+            {
+                var treesGo=new GameObject("AuntUnifiedTreesInstanced");
+                treesGo.transform.SetParent(village,false);
+                var tField=treesGo.AddComponent<ChapterTwoInstancedMeshField>();
+                tField.mesh=sharedTreeMesh;
+                tField.materials=new[]{sharedBarkMat,sharedLeafMat};
+                tField.positions=allTreePos.ToArray();
+                tField.rotScale=allTreeRS.ToArray();
+                tField.drawDistance=310f;
+                tField.RebuildBatches();
+            }
+
+            for(int i=0;i<16;i++)
+            {
+                float ang=i*(Mathf.PI*2f/16f)+NextR(-0.14f,0.14f);
+                float rad=NextR(11.5f,20.5f);
+                float sx=Mathf.Cos(ang)*rad;
+                float sz=7f+Mathf.Sin(ang)*rad;
+                if(ChapterTwoRealisticNature.IsInsideAuntBuildingOrRoad(sx,sz,1.2f))continue;
+                if(Mathf.Abs(sx-1.1f)<6.5f && sz>5.5f && sz<18.5f)continue;
+                SpawnRealisticBush(new V(sx,0f,sz),NextR(0.85f,1.35f),NextR(0f,360f));
+            }
+            for(int i=0;i<6;i++)
+            {
+                float z=1.4f+i*3.1f;
+                SpawnRealisticBush(new V(-8.0f+NextR(-1.2f,1.2f),0,z),NextR(.85f,1.35f),i*57);
+                SpawnRealisticBush(new V(9.2f+NextR(-1.2f,1.2f),0,z),NextR(.85f,1.40f),i*71);
             }
             for(int i=0;i<8;i++)
             {
-                float z=1.1f+i*2.45f;
-                SpawnBananaCluster(new V(-7.8f+NextR(-1,1),0,z),NextR(.75f,1.5f),i*57);
-                SpawnBananaCluster(new V(8.9f+NextR(-1,1),0,z),NextR(.8f,1.6f),i*71);
-            }
-
-            // A continuous, uneven far bank is visible through the gaps between tree trunks.
-            var bank=MakeMat(new Color(.075f,.125f,.085f));
-            for(int ring=0;ring<2;ring++)
-            for(int i=0;i<44;i++)
-            {
-                float a=(i+ring*.5f)*Mathf.PI/22;
-                float radius=ring==0?57:78;
-                float h=NextR(7,15)+ring*6;
-                V p=new V(Mathf.Cos(a)*radius,-h*.22f,Mathf.Sin(a)*radius-5.2f);
-                Part("Tree-covered ridge",p,new V(NextR(20,31),h*1.64f,NextR(18,28)),
-                    ring==0?bank:grassMat,PrimitiveType.Sphere);
-            }
-            for(int i=0;i<16;i++)
-            {
-                float x=NextR(-5.7f,6);
-                SpawnBananaCluster(new V(x,0,NextR(17.5f,20.4f)),NextR(1.4f,2.6f),i*51);
+                float x=NextR(-6.5f,6.5f);
+                SpawnRealisticBush(new V(x,0,NextR(18.2f,20.2f)),NextR(1.0f,1.45f),i*51);
             }
             OptimizeHierarchy(staticRootNew,keepLargeShadows:false);
             if(Application.isPlaying)CombineStaticGroup(staticRootNew);
@@ -532,12 +700,12 @@ namespace ThatNight.ChapterTwo
             Show(aunt.transform,true);
             receivingIncense=false;
             incenseReceiveT=-1;
-            V auntStart=homeFrame.TransformPoint(-2.64f,.108f,-1.23f);
+            V auntStart=homeFrame.TransformPoint(-2.64f,.018f,-1.29f);
             V shelf=homeFrame.TransformPoint(.64f,3.548f,-2.2f);
             incensePackModel.SetPositionAndRotation(shelf,homeFrame.rotation);
             Show(incensePackModel,!skipped);
             V auntMeetSpot=AuntSpot+new V(0.25f,0f,-0.25f);
-            Place(aunt,auntStart,174f,Mode.SeatedExecutive,Mood.Worried);
+            Place(aunt,auntStart,174f,Mode.SeatedDaybed,Mood.Worried);
             aunt.lookWorldPos=VillageCentre+new V(-0.6f,1.3f,-14f);
 
             sound.PlayWeddingEerieWind(.20f);
@@ -609,7 +777,7 @@ namespace ThatNight.ChapterTwo
                     aunt.lookWorldPos=walkMeet;
                     Look(underEye+homeFrame.forward*(t*.27f),Head(aunt)-V.up*.34f,30);
                 });
-                V standing=homeFrame.TransformPoint(-2.64f,.105f,-1.74f);
+                V standing=homeFrame.TransformPoint(-2.64f,.015f,-1.74f);
                 yield return Shot("26I_Rise",1.4f,t=>{
                     if(t>.32f)aunt.mode=Mode.StandingConverse;
                     aunt.transform.position=V.Lerp(auntStart,standing,Ramp(t,.11f,.85f));

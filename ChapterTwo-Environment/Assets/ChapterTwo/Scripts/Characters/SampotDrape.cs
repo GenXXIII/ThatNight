@@ -110,7 +110,7 @@ namespace ThatNight.ChapterTwo
             }
         }
 
-        void LateUpdate()
+        public void RefreshImmediate()
         {
             if (!mesh || !left.Valid || !right.Valid) return;
             Fit();
@@ -119,9 +119,13 @@ namespace ThatNight.ChapterTwo
             mesh.RecalculateBounds();
         }
 
+        void LateUpdate() => RefreshImmediate();
+
         void OnDestroy()
         {
-            if (mesh) Destroy(mesh);
+            if (!mesh) return;
+            if (Application.isPlaying) Destroy(mesh);
+            else DestroyImmediate(mesh);
         }
     }
 }

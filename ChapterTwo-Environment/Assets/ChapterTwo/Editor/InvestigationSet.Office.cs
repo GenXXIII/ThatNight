@@ -370,7 +370,7 @@ namespace ThatNight.ChapterTwo.Editor
             d.report.fontSize = 56; d.report.characterSize = .00275f; d.report.color = ColorOf("baf1e1");
             d.report.text = "PHNOM PENH, 2014";
 
-            // Case files, leather field bag, Svay Chrum 2001 family photo & executive brass-emerald lamp
+            // Case files, leather field bag, Svay Chrum 2010 family photo & executive brass-emerald lamp
             d.files = Group("Writs", new V(-.477f, .81f, .51f), desk);
             for (int i = 0; i < 9; i++)
                 Box("Receipts", V.up * (.003f * i), new V(.273f, .003f, .331f), i % 3 == 0 ? paper : linen, false, d.files).localEulerAngles = V.up * R(-11f, 11f);
@@ -386,8 +386,8 @@ namespace ThatNight.ChapterTwo.Editor
             Box("Walnut", new V(0f, -.009f, .028f), new V(.354f, .313f, .037f), teak, false, d.frame);
             Box("Paper", new V(0f, -.009f, .006f), new V(.327f, .284f, .007f), linen, false, d.frame);
             var stamp = Group("Print date", new V(.017f, -.122f, -.001f), d.frame).gameObject.AddComponent<TextMesh>();
-            stamp.fontSize = 45; stamp.characterSize = .0021f; stamp.color = ColorOf("774530"); stamp.text = "SVAY CHRUM   2001";
-            d.frame = Part("Family photograph", V.up * .011f, new V(.302f, .2265f, 1f), Mat("Print stock", "fff7ee", .16f), PrimitiveType.Quad, false, d.frame);
+            stamp.fontSize = 45; stamp.characterSize = .0021f; stamp.color = ColorOf("774530"); stamp.text = "SVAY CHRUM   2010";
+            d.frame = Part("Family photograph", V.up * .011f, new V(.302f, .2265f, 1f), Mat("FamilyPhoto_SvayChrum2010", "ffffff", .34f, 0f, "Photo_FamilySvayChrum2010", 1f, .42f), PrimitiveType.Quad, false, d.frame);
 
             // Brass desk nameplate ("UNIT MANAGER") on the front corner of Opharn's desk
             Box("Nameplate block", new V(-.52f, .83f, 1.06f), new V(.34f, .09f, .07f), oak, false, desk);

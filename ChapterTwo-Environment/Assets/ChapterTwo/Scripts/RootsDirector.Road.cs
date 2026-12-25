@@ -65,8 +65,6 @@ namespace ThatNight.ChapterTwo
             var stripe=MakeRoadMat(new Color(.88f,.84f,.72f),.14f);
             var redMarker=MakeRoadMat(new Color(.76f,.16f,.12f),.18f);
             var poleMat=MakeRoadMat(new Color(.20f,.16f,.13f),.10f);
-            var palmBark=MakeRoadMat(new Color(.26f,.20f,.15f),.08f);
-            var palmLeaf=MakeRoadMat(new Color(.14f,.28f,.11f),.14f);
             var wireMat=MakeRoadMat(new Color(.08f,.08f,.09f),.2f);
             var lampMat=MakeRoadMat(new Color(1f,.78f,.44f),.4f,2.6f);
             var water=MakeRoadMat(new Color(.22f,.36f,.38f),.88f);
@@ -110,31 +108,23 @@ namespace ThatNight.ChapterTwo
                     if(tr.name=="Street mango"||tr.name=="Street canopy"){treeTpl=tr;break;}
             var house=road?road.Find("Family house"):null;
 
-            // Helper: Iconic Cambodian Sugar Palm (ដើមត្នោត) with tall tapered trunk & 12 arched tropical palm fronds
-            void SpawnSugarPalm(V pos,float height,float yaw)
+            var ridgeHillMat=ChapterTwoRealisticNature.CreateGroundMaterial("HighwayRidge_Realistic",isMountainRidge:true);
+            mats.Add(ridgeHillMat);
+            ChapterTwoRealisticNature.TryGetSharedTreeAsset(treeTpl,out var sharedTreeMesh,out var sharedBarkMat,out var sharedLeafMat);
+
+            // Unified ONE single tree asset (scaled big/small to minimize CPU overhead across entire game!)
+            void SpawnUnifiedHighwayTree(V pos,float scaleXZ,float scaleY,float yaw)
             {
-                var pRoot=new GameObject("Cambodian sugar palm").transform;
-                pRoot.SetParent(strip,false);
-                pRoot.localPosition=pos;
-                pRoot.localRotation=Quaternion.Euler(0f,yaw,0f);
-                // Slightly curved two-segment slender trunk
-                Part("TrunkLower",new V(0f,height*.26f,0f),new V(.34f,height*.28f,.34f),palmBark,PrimitiveType.Cylinder,pRoot);
-                var upper=Part("TrunkUpper",new V(.12f,height*.74f,.05f),new V(.24f,height*.27f,.24f),palmBark,PrimitiveType.Cylinder,pRoot);
-                upper.localEulerAngles=new V(1.5f,0f,-2.2f);
-                var crown=new GameObject("Crown").transform;
-                crown.SetParent(pRoot,false);
-                crown.localPosition=new V(.20f,height,.08f);
-                for(int f=0;f<12;f++)
-                {
-                    float a=f*(360f/12f)+(f%2)*11f;
-                    float pitch=f%3==0?18f:(f%3==1?38f:56f);
-                    var frond=new GameObject("Frond").transform;
-                    frond.SetParent(crown,false);
-                    frond.localRotation=Quaternion.Euler(pitch,a,0f);
-                    Part("Stem",new V(0f,0f,1.15f),new V(.12f,.05f,2.3f),palmLeaf,PrimitiveType.Cube,frond);
-                    var fan=Part("LeafFan",new V(0f,-.14f,2.15f),new V(1.25f,.06f,1.65f),palmLeaf,PrimitiveType.Cube,frond);
-                    fan.localEulerAngles=new V(22f,0f,0f);
-                }
+                if(!sharedTreeMesh || !sharedBarkMat || !sharedLeafMat)return;
+                var tGo=new GameObject("Countryside tree");
+                tGo.transform.SetParent(strip,false);
+                tGo.transform.localPosition=pos;
+                tGo.transform.localRotation=Quaternion.Euler(0f,yaw,0f);
+                tGo.transform.localScale=new V(scaleXZ,scaleY,scaleXZ);
+                tGo.AddComponent<MeshFilter>().sharedMesh=sharedTreeMesh;
+                var mr=tGo.AddComponent<MeshRenderer>();
+                mr.sharedMaterials=new[]{sharedBarkMat,sharedLeafMat};
+                mr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             }
 
             var rng=new System.Random(20064);
@@ -201,10 +191,10 @@ namespace ThatNight.ChapterTwo
                             Part("Rice plot far",new V(side*92f,h*.45f,rz+4f),new V(60f,h*.9f,2.6f),(i%2==0)?riceGold:riceLush);
                     }
 
-                    // Iconic Cambodian Sugar Palms rising gracefully along the earthen paddy bunds!
-                    SpawnSugarPalm(new V(side*NextR(14.5f,26f),0f,z-12.8f+NextR(-.6f,.6f)),NextR(9.5f,13.5f),NextR(0f,360f));
+                    // Unified countryside trees rising along the earthen paddy bunds (varied tall & compact scales!)
+                    SpawnUnifiedHighwayTree(new V(side*NextR(14.5f,26f),0f,z-12.8f+NextR(-.6f,.6f)),NextR(.36f,.54f),NextR(.44f,.68f),NextR(0f,360f));
                     if(i%2==0)
-                        SpawnSugarPalm(new V(side*NextR(34f,58f),0f,z-12.8f+NextR(-.8f,.8f)),NextR(10.5f,15f),NextR(0f,360f));
+                        SpawnUnifiedHighwayTree(new V(side*NextR(34f,58f),0f,z-12.8f+NextR(-.8f,.8f)),NextR(.44f,.66f),NextR(.52f,.78f),NextR(0f,360f));
 
                     // Cozy Cambodian wooden stilt houses nestled on raised earthen homesteads with orchard trees & glowing windows!
                     bool buildHomestead=(i+(side>0?1:0))%2==0;
@@ -269,16 +259,33 @@ namespace ThatNight.ChapterTwo
                 }
             }
 
-            // Keep the horizon closed down the highway and between the rice plots.
+            // Keep the horizon closed with sculpted realistic ridged mountain foothills (zero smooth cartoon spheres!).
             Part("Distant highway",new V(0,-.015f,367),new V(8,.06f,158),asphalt);
             Part("Distant fields",new V(0,-.16f,379),new V(320,.12f,160),meadow);
-            for(int i=-10;i<=10;i++)
+            var farHillMesh=ChapterTwoRealisticNature.BuildHighwayRidgeStripMesh(360f,90f,36f,64,16,301);
+            var farHillGo=new GameObject("Distant mountain ridge");
+            farHillGo.transform.SetParent(strip,false);
+            farHillGo.transform.localPosition=new V(0f,0f,342f);
+            farHillGo.AddComponent<MeshFilter>().sharedMesh=farHillMesh;
+            farHillGo.AddComponent<MeshRenderer>().sharedMaterial=ridgeHillMat;
+            foreach(int side in new[]{-1,1})
             {
-                Part("Low wooded hills",new V(i*14,-4,NextR(314,332)),
-                     new V(NextR(33,52),NextR(23,48),41),palmLeaf,PrimitiveType.Sphere);
-                foreach(int side in new[]{-1,1})
-                    Part("Paddy windbreak",new V(side*NextR(101,118),-3,135+15*i),
-                        new V(29,NextR(17,31),NextR(27,47)),riceDeep,PrimitiveType.Sphere);
+                var sideHillMesh=ChapterTwoRealisticNature.BuildHighwayRidgeStripMesh(70f,340f,24f,14,56,side<0?407:509);
+                var sideHillGo=new GameObject(side<0?"West foothills":"East foothills");
+                sideHillGo.transform.SetParent(strip,false);
+                sideHillGo.transform.localPosition=new V(side*124f,0f,140f);
+                sideHillGo.AddComponent<MeshFilter>().sharedMesh=sideHillMesh;
+                sideHillGo.AddComponent<MeshRenderer>().sharedMaterial=ridgeHillMat;
+            }
+            foreach(var mr in strip.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var ms=mr.sharedMaterials;
+                if(ms!=null && ms.Length>=2 && sharedBarkMat && sharedLeafMat && ms[0] && ms[0].name.ToLowerInvariant().Contains("bark"))
+                {
+                    ms[0]=sharedBarkMat;
+                    ms[1]=sharedLeafMat;
+                    mr.sharedMaterials=ms;
+                }
             }
             OptimizeHierarchy(strip,keepLargeShadows:false);
             CombineStaticGroup(strip);

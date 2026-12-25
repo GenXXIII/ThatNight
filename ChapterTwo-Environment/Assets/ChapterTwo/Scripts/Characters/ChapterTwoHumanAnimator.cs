@@ -11,6 +11,7 @@ namespace ThatNight.ChapterTwo
         WalkCarryBag,
         HoldPhoneCall,
         SeatedExecutive,
+        SeatedDaybed,
         PackDesk,
         InspectPhoto,
         CarDriving,
@@ -114,6 +115,8 @@ namespace ThatNight.ChapterTwo
             float t = animClock + phaseOffset;
             for (int pass = 0; pass < 2; pass++)
                 EvaluatePose(t, 0.016f, 1f);
+            var drape = GetComponentInChildren<SampotDrape>(true);
+            if (drape) drape.RefreshImmediate();
             faceRig.UpdateFace(0.016f, t, emotion, dialogueRole, lookTarget ? lookTarget.position : lookWorldPos, curHeadYaw, snapImmediate: true);
         }
 
@@ -265,8 +268,8 @@ namespace ThatNight.ChapterTwo
             bool canListen = dialogueRole.HasValue && narr && narr.IsPlaying &&
                 narr.CurrentLine.speaker != dialogueRole.Value &&
                 (mode == Ch2AnimMode.StandingConverse || mode == Ch2AnimMode.SeatedExecutive ||
-                 mode == Ch2AnimMode.HoldPhoneCall || mode == Ch2AnimMode.StandOutsideCar ||
-                 mode == Ch2AnimMode.MakeCoffee || mode == Ch2AnimMode.DrinkCoffee);
+                 mode == Ch2AnimMode.SeatedDaybed || mode == Ch2AnimMode.HoldPhoneCall ||
+                 mode == Ch2AnimMode.StandOutsideCar || mode == Ch2AnimMode.MakeCoffee || mode == Ch2AnimMode.DrinkCoffee);
             listenerPitch = response.Pitch(narr ? narr.Performance : null, canListen, phaseOffset);
             float tgt = sp ? Mathf.Clamp01(narr.CurrentVoiceAmplitude * 1.45f) : 0f;
             speechAccent = Mathf.Lerp(speechAccent, sp ? narr.Performance.Accent : 0f, 1f - Mathf.Exp(-9f * dt));
@@ -293,6 +296,7 @@ namespace ThatNight.ChapterTwo
                 case Ch2AnimMode.StandingConverse: ApplyStandingConverse(t, damp, speak); break;
                 case Ch2AnimMode.HoldPhoneCall:    ApplyHoldPhoneCall(t, damp, speak); break;
                 case Ch2AnimMode.SeatedExecutive:  ApplySeatedExecutive(t, damp, speak); break;
+                case Ch2AnimMode.SeatedDaybed:     ApplySeatedDaybed(t, damp, speak); break;
                 case Ch2AnimMode.Kneel:            ApplyGroundPose(t, damp, panic: false); break;
                 case Ch2AnimMode.Struggle:         ApplyGroundPose(t, damp, panic: true); break;
                 case Ch2AnimMode.PackDesk:         ApplyPackDesk(t, damp); break;
@@ -668,24 +672,131 @@ namespace ThatNight.ChapterTwo
 
         void ApplySeatedExecutive(float t, float damp, float speak)
         {
-            float b = Mathf.Sin(t * 1.45f);
-            float g1 = Mathf.Sin(t * 2.0f);
-            ApplySeatedLegs(damp, -0.34f);
-            BlendBone(spine, spineRest, 3.0f + speak * 3.0f + b * 0.5f, 0f, 0f, damp);
-            BlendBone(spine1, spine1Rest, 2.0f + speak * 1.5f, 0f, 0f, damp);
-            BlendBone(spine2, spine2Rest, 1.2f, 0f, 0f, damp);
-            BlendBone(neck, neckRest, 0f, 0f, 0f, damp);
-            ApplyHeadLook(speak * 1.8f, Mathf.Sin(t * 0.48f) * 2.5f, damp);
+            // Authentic human executive seated behind desk:
+            // - Pelvis settled comfortably into leather seat cushion (y ~ 0.50m) with natural asymmetric leg stance.
+            // - Forearms & palms rest naturally ON the desk blotter (y ~ 0.79m) while listening/reading,
+            //   with elbows angled cleanly over the chair armrests.
+            // - When speaking, right hand lifts smoothly off the desk to make grounded human emphasis gestures
+            //   while left hand stays relaxed on the desk/brief, then settles gently back onto the blotter!
+            float b = Mathf.Sin(t * 1.42f);
+            float g1 = Mathf.Sin(t * 2.15f);
+            float g2 = Mathf.Cos(t * 1.55f);
+            float accent = speak * (0.45f + 0.55f * Mathf.Clamp01(speechAccent * 4.5f));
+            float sway = Mathf.Sin(t * 0.42f) * 1.1f;
 
-            BlendBone(lClavicle, lClavRest, -1f, 3f, -2f, damp);
-            BlendBone(rClavicle, rClavRest, -1f, -3f, 2f, damp);
-            BlendBone(lUpperArm, lUpperRest, -24f - speak * 6f, 12f, -6f, damp);
-            BlendBone(rUpperArm, rUpperRest, -24f - speak * 12f - g1 * speak * 6f, -12f, 6f, damp);
-            BlendBone(lForearm, lForeRest, -62f, 0f, 0f, damp);
-            BlendBone(rForearm, rForeRest, -62f + g1 * speak * 10f, 0f, 0f, damp);
-            BlendBone(lHand, lHandRest, 4f, 0f, -4f, damp);
-            BlendBone(rHand, rHandRest, Mathf.Lerp(4f, -6f, speak), 0f, 4f, damp);
-            BlendFingers(Mathf.Lerp(18f, 10f, speak), damp);
+            // Grounded seated hips + natural asymmetric human leg posture under desk
+            BlendPelvis(new Vector3(0f, -0.415f + b * 0.0025f, 0.02f), 4.5f + accent * 2.5f, sway * 0.5f, 0f, damp);
+            BlendBone(lThigh, lThighRest, -86f, -6f, 0f, damp);
+            BlendBone(rThigh, rThighRest, -84f,  7f, 0f, damp);
+            BlendBone(lCalf,  lCalfRest,   89f,  0f, 0f, damp);
+            BlendBone(rCalf,  rCalfRest,   83f,  0f, 0f, damp);
+            BlendBone(lFoot,  lFootRest,   -4f,  0f, 0f, damp);
+            BlendBone(rFoot,  rFootRest,    2f,  0f, 0f, damp);
+
+            // Slight natural forward engagement over desk when speaking, relaxed lumbar curve when listening
+            BlendBone(spine,  spineRest,  5.0f + accent * 3.8f + b * 0.5f, sway + accent * g2 * 1.6f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 3.2f + accent * 2.2f + b * 0.35f, accent * g2 * 1.0f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 2.0f + accent * 1.2f, 0f, 0f, damp);
+            BlendBone(neck,   neckRest,  -2.5f - accent * 1.2f, 0f, 0f, damp);
+            ApplyHeadLook(1.2f + accent * 1.6f, Mathf.Sin(t * 0.46f) * 2.4f + accent * g2 * 2.2f, damp);
+
+            // Relaxed dropped executive shoulders
+            BlendBone(lClavicle, lClavRest, -2.5f,  4.0f, -2.0f, damp);
+            BlendBone(rClavicle, rClavRest, -2.5f - accent * 1.8f, -4.0f,  2.0f, damp);
+
+            // Natural 2-bone arm IK placing BOTH hands squarely onto the executive desk blotter (local y = 0.805m)
+            // with elbows resting naturally outward over the chair armrests (ZERO floating mid-air robot arms!)
+            if (lUpperArm && lForearm && lHand)
+            {
+                float lLift = accent * 0.018f * Mathf.Max(0f, g2);
+                Vector3 lWrist = transform.TransformPoint(new Vector3(-0.155f, 0.808f + lLift + b * 0.002f, 0.405f + accent * 0.018f));
+                Vector3 lElbow = transform.TransformPoint(new Vector3(-0.325f, 0.710f, 0.135f));
+                SolveNaturalArmIK(lUpperArm, lForearm, lHand, lHandRest, lWrist, lElbow, isLeft: true, damp: damp);
+                // Gently pronate left palm downward to rest naturally on the desk brief
+                Vector3 lAlong = (lWrist - lForearm.position).normalized;
+                Vector3 lDown = -transform.up;
+                Vector3 lZ = Vector3.Cross(-lAlong, lDown);
+                if (lZ.sqrMagnitude > 1e-4f)
+                    lHand.rotation = Quaternion.Slerp(lHand.rotation, Quaternion.LookRotation(lZ.normalized, lDown), 0.55f);
+                BlendHandFingers(true, Mathf.Lerp(17f, 12f, accent), damp);
+            }
+            if (rUpperArm && rForearm && rHand)
+            {
+                // Right hand rests comfortably beside left hand on desk blotter, then lifts smoothly to gesture while speaking!
+                float gestureLift = accent * (0.085f + 0.038f * g1);
+                float gestureOut  = accent * (0.045f + 0.025f * g2);
+                float gestureFwd  = accent * (0.028f * g1);
+                Vector3 rWrist = transform.TransformPoint(new Vector3(0.145f + gestureOut, 0.808f + gestureLift + b * 0.002f, 0.415f + gestureFwd));
+                Vector3 rElbow = transform.TransformPoint(new Vector3(0.325f + gestureOut * 0.4f, 0.710f + gestureLift * 0.25f, 0.145f));
+                SolveNaturalArmIK(rUpperArm, rForearm, rHand, rHandRest, rWrist, rElbow, isLeft: false, damp: damp);
+                // Palm faces down on desk at rest, rotates softly inward-open while speaking!
+                Vector3 rAlong = (rWrist - rForearm.position).normalized;
+                Vector3 rPalmDir = Vector3.Slerp(-transform.up, (-transform.right * 0.72f + transform.up * 0.45f).normalized, accent);
+                Vector3 rZ = Vector3.Cross(-rAlong, rPalmDir);
+                if (rZ.sqrMagnitude > 1e-4f)
+                    rHand.rotation = Quaternion.Slerp(rHand.rotation, Quaternion.LookRotation(rZ.normalized, rPalmDir), 0.58f);
+                BlendHandFingers(false, Mathf.Lerp(18f, 9f, accent), damp);
+            }
+        }
+
+        void ApplySeatedDaybed(float t, float damp, float speak)
+        {
+            // Authentic human elder sitting on a traditional wooden Cambodian daybed (kre) under a stilt house:
+            // - Pelvis seated squarely on the woven reed mat (y ~ 0.56m) with modest relaxed knees & feet grounded.
+            // - Soft, weary slight forward torso curvature (no backrest!) with gentle worried breathing.
+            // - Left hand rests naturally downward onto the daybed / outer left thigh for support;
+            //   right hand rests softly across her lap / thighs with gently curved fingers (ZERO invisible desk!).
+            float b = Mathf.Sin(t * 1.38f);
+            float worryBreath = Mathf.Sin(t * 2.15f) * worry * 0.003f;
+            float sway = Mathf.Sin(t * 0.44f) * 1.2f;
+
+            // Grounded hips squarely ON TOP of the 0.56m wooden daybed reed mat (ZERO plank clipping!)
+            // with relaxed modest seated knees over the front edge and shoes planted cleanly on the dirt ground!
+            BlendPelvis(new Vector3(0f, -0.255f + b * 0.0025f, 0.02f), 5.5f, sway * 0.6f, 0f, damp);
+            BlendBone(lThigh, lThighRest, -84f,  3.5f, 0f, damp);
+            BlendBone(rThigh, rThighRest, -82f, -3.5f, 0f, damp);
+            BlendBone(lCalf,  lCalfRest,   78f,  0f,   0f, damp);
+            BlendBone(rCalf,  rCalfRest,   75f,  0f,   0f, damp);
+            BlendBone(lFoot,  lFootRest,    6f,  0f,   0f, damp);
+            BlendBone(rFoot,  rFootRest,    4f,  0f,   0f, damp);
+
+            // Weary, thoughtful seated spine posture (natural gentle forward curve on an open daybed)
+            BlendBone(spine,  spineRest,  7.5f + worry * 2.0f + b * 0.6f, sway * 0.8f, 0f, damp);
+            BlendBone(spine1, spine1Rest, 5.0f + worry * 1.2f + b * 0.4f, 0f, 0f, damp);
+            BlendBone(spine2, spine2Rest, 3.0f, 0f, 0f, damp);
+            BlendBone(neck,   neckRest,  -4.5f, 0f, 0f, damp);
+            ApplyHeadLook(3.5f + worry * 2.5f + b * 0.6f, Mathf.Sin(t * 0.38f) * 3.0f, damp);
+
+            BlendBone(lClavicle, lClavRest, -1.5f,  2.5f, -1.5f, damp);
+            BlendBone(rClavicle, rClavRest, -1.5f, -2.5f,  1.5f, damp);
+
+            // Real human seated hands: left palm resting gently on the daybed reed mat beside her left thigh,
+            // right hand resting warmly across her lap/right thigh (natural relaxed fingers, ZERO floating arms!)
+            if (lUpperArm && lForearm && lHand)
+            {
+                Vector3 lWrist = transform.TransformPoint(new Vector3(-0.235f, 0.625f + worryBreath, 0.125f));
+                Vector3 lElbow = transform.TransformPoint(new Vector3(-0.285f, 0.875f, -0.020f));
+                SolveNaturalArmIK(lUpperArm, lForearm, lHand, lHandRest, lWrist, lElbow, isLeft: true, damp: damp);
+                Vector3 lAlong = (lWrist - lForearm.position).normalized;
+                Vector3 lDown = -transform.up;
+                Vector3 lZ = Vector3.Cross(-lAlong, lDown);
+                if (lZ.sqrMagnitude > 1e-4f)
+                    lHand.rotation = Quaternion.Slerp(lHand.rotation, Quaternion.LookRotation(lZ.normalized, lDown), 0.55f);
+                BlendHandFingers(true, 18f, damp);
+            }
+            if (rUpperArm && rForearm && rHand)
+            {
+                float subtleShift = Mathf.Sin(t * 0.72f) * 0.012f;
+                Vector3 rWrist = transform.TransformPoint(new Vector3(0.085f + subtleShift, 0.725f + worryBreath, 0.255f));
+                Vector3 rElbow = transform.TransformPoint(new Vector3(0.255f, 0.875f, 0.055f));
+                SolveNaturalArmIK(rUpperArm, rForearm, rHand, rHandRest, rWrist, rElbow, isLeft: false, damp: damp);
+                Vector3 rAlong = (rWrist - rForearm.position).normalized;
+                Vector3 rDown = (-transform.up * 0.85f - transform.right * 0.35f).normalized;
+                Vector3 rZ = Vector3.Cross(-rAlong, rDown);
+                if (rZ.sqrMagnitude > 1e-4f)
+                    rHand.rotation = Quaternion.Slerp(rHand.rotation, Quaternion.LookRotation(rZ.normalized, rDown), 0.55f);
+                BlendHandFingers(false, 24f, damp);
+            }
         }
 
         void ApplyGroundPose(float t, float damp, bool panic)

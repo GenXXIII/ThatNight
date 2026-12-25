@@ -22,11 +22,22 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: df6d8906eb7975b4bb0924b3b112fc55, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: ba9cf0d215ea1824cae2e1ecb6523f6c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Wind: 0.065
+    - _BumpScale: 0.88
+    - _Cutoff: 0.36
+    - _Translucency: 0.32
+    - _Wind: 0
     m_Colors:
-    - _Color: {r: 0.34, g: 0.5, b: 0.28, a: 1}
+    - _Color: {r: 0.94, g: 1, b: 0.9, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

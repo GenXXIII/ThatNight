@@ -190,6 +190,7 @@ namespace ThatNight.ChapterTwo
             }
             else glance=Vector2.zero;
             TickMenu();
+            TickMapReveal();
             TickPerformance();
             if(!atVillage && fan)fan.Rotate(V.up,116*Time.deltaTime);
             if(scareFlash>0f)scareFlash=Mathf.MoveTowards(scareFlash,0f,Time.deltaTime*2.8f);
@@ -228,6 +229,7 @@ namespace ThatNight.ChapterTwo
         }
         void OnDestroy()
         {
+            SetMapPauseState(false);
             ReleaseHands();ReleaseMapTextures();diaryUI.Dispose();
             if(dotCursor)Destroy(dotCursor);
             foreach(var m in villageMats)if(m)Destroy(m);

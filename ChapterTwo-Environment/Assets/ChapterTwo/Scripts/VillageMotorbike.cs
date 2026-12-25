@@ -99,8 +99,8 @@ namespace ThatNight.ChapterTwo
         static Transform Part(Transform p,PrimitiveType type,V pos,V scale,Material m,float pitch=0)
         {
             var g=GameObject.CreatePrimitive(type);
-            g.GetComponent<Collider>().enabled=false;
-            Object.Destroy(g.GetComponent<Collider>());
+            var col=g.GetComponent<Collider>();
+            if(col){ col.enabled=false; if(Application.isPlaying)Object.Destroy(col); else Object.DestroyImmediate(col); }
             g.transform.SetParent(p,false);g.transform.localPosition=pos;g.transform.localScale=scale;
             g.transform.localRotation=Quaternion.Euler(pitch,0,0);
             g.GetComponent<Renderer>().sharedMaterial=m;
