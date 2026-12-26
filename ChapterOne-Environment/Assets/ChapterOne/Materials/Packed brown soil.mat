@@ -24,23 +24,31 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: d0e8bd0a08d79d44999969aa1f89c00a, type: 3}
+        m_Texture: {fileID: 2800000, guid: 2128eabb8378e9643a5b37ff023e9da8, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _GrassBump:
-        m_Texture: {fileID: 2800000, guid: 2f613d057d4cbed4caf0412fb5ecfbf6, type: 3}
+        m_Texture: {fileID: 2800000, guid: bc1afa3eba42c084d93abb7bbb0a7695, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _GrassTex:
-        m_Texture: {fileID: 2800000, guid: 862500db99813414eb8296d2d803e283, type: 3}
+        m_Texture: {fileID: 2800000, guid: b244f5d3c75cf214d9e2fce61f2b3e3b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: a3205817261ac4244a3286edbaaa2295, type: 3}
+        m_Texture: {fileID: 2800000, guid: 357523625c9b80c49a69edef23487f27, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _OcclusionMap:
         m_Texture: {fileID: 2800000, guid: c698c54ecf606e54b81c747be59d2b5e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockBump:
+        m_Texture: {fileID: 2800000, guid: ab8251e6236c7dd4e867d044838d9876, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockTex:
+        m_Texture: {fileID: 2800000, guid: feb4bcc06ab47ca48a2cd3b172ef9b18, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
@@ -49,8 +57,12 @@ Material:
     - _Desaturate: 0
     - _Glossiness: 0.12
     - _Metallic: 0
-    - _TileScale: 0.4
+    - _RockSlopeStart: 0.24
+    - _SoilPatchStrength: 0.8
+    - _TileScale: 0.5
     m_Colors:
-    - _Color: {r: 0.72, g: 0.46, b: 0.36, a: 1}
+    - _Color: {r: 0.92, g: 0.82, b: 0.72, a: 1}
+    - _DryGrassTint: {r: 0.68, g: 0.58, b: 0.32, a: 1}
+    - _GrassTint: {r: 0.54, g: 0.6, b: 0.3, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

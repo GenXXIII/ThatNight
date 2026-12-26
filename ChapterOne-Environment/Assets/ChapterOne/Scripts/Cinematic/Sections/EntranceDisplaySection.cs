@@ -445,7 +445,9 @@ namespace ThatNight.ChapterOne.Cinematic
             ctx.HideBanner();
             ctx.Audio.PlayEveningGreetingSoft(0.16f, lowPassHz: 620f, snapImmediate: false, fadeSpeed: 1.1f);
             ctx.Audio.DuckAmbience(0.08f);
-            yield return new WaitForSeconds(0.42f * ctx.DurationScale);
+            if (!ctx.ConsumeSceneSkip())
+                yield return ctx.WaitSeconds(0.42f);
+            ctx.ConsumeSceneSkip();
         }
     }
 }

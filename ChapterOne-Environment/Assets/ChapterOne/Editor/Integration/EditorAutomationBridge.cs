@@ -72,10 +72,18 @@ namespace ThatNight.ChapterOne.Editor
                     {
                         SessionState.SetBool(PrefCaptureStarted, true);
                         OpeningStartAct startAct = OpeningStartAct.AllActs;
-                        string[] parts = active.Split(':');
+                        string outputDir = null;
+                        string cmdBody = active;
+                        int pipeIdx = cmdBody.IndexOf('|');
+                        if (pipeIdx >= 0)
+                        {
+                            outputDir = cmdBody.Substring(pipeIdx + 1).Trim();
+                            cmdBody = cmdBody.Substring(0, pipeIdx);
+                        }
+                        string[] parts = cmdBody.Split(':');
                         if (parts.Length > 1 && Enum.TryParse(parts[1], true, out OpeningStartAct parsed))
                             startAct = parsed;
-                        dir.RunWeddingCinematicVisualReviewCapture(null, startAct);
+                        dir.RunWeddingCinematicVisualReviewCapture(outputDir, startAct);
                     }
                 }
                 return;

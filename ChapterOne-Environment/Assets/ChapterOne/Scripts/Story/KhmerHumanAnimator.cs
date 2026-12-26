@@ -219,6 +219,11 @@ namespace ThatNight.ChapterOne
 
         public void ResetMotionTracking()
         {
+            leftPlant = rightPlant = default;
+            speechGestureWeight = smoothedAudioPulse = speechAccent = listenerPitch = tableTalk = 0f;
+            response = default;
+            gestureTurn = -1;
+            gesture = thoughtGlance = 0f;
             prevWorldPos = transform.position;
             prevForward = transform.forward;
             lastGroundDistance = 0f;
@@ -267,6 +272,7 @@ namespace ThatNight.ChapterOne
                     break;
             }
             prevSmoothedSpeed = smoothedSpeed;
+            actionAge = 0f;
             lastAppliedMode = mode;
             modeBlendTimer = 1f;
         }
@@ -287,6 +293,7 @@ namespace ThatNight.ChapterOne
                 EvaluateActiveMode(t, 0.016f, 1f);
                 SaveBasePose();
                 ApplyFlexibleTorsoAndInertia(t, 0.016f, snapImmediate: true);
+                ApplyPerformance(t, 1f);
                 ApplyPropAndHandOverlays(t, 1f);
                 ApplyFootGroundingAndSlopeIK(0.016f, 1f, snapImmediate: true);
             }
@@ -358,6 +365,7 @@ namespace ThatNight.ChapterOne
             rCalfRest = new Quaternion(0f, 0f, 0.00055f, 1f);
             lFootRest = new Quaternion(0.01478f, 0.02790f, -0.04091f, 0.99866f);
             rFootRest = new Quaternion(-0.01478f, -0.02790f, -0.04091f, 0.99866f);
+            CacheSoles();
             lToeRest = lToe ? lToe.localRotation : Quaternion.identity;
             rToeRest = rToe ? rToe.localRotation : Quaternion.identity;
 
@@ -456,23 +464,37 @@ namespace ThatNight.ChapterOne
 
         // Keep the filtered base pose separate from this frame's additive
         // torso and speech rotations. Feeding them back makes posture depend on FPS.
-        Quaternion baseSpine1, baseSpine2, baseHead;
+        // Keep IK, prop contact, inertia and additive gestures out of the next frame's input.
+        // Otherwise the previous elbow twist and slope correction accumulate over long shots.
+        Transform[] poseBones;
+        Quaternion[] baseRotations;
         bool hasBasePose;
+        float actionAge;
+        internal float phoneRaised = 1f;
+        internal float wakeRise = 1f;
+        internal Vector3? dressShoulder;
+        internal float escortGrip = 1f;
+        internal float comfortGrip;
 
         void RestoreBasePose()
         {
             if (!hasBasePose) return;
-            if (spine1) spine1.localRotation = baseSpine1;
-            if (spine2) spine2.localRotation = baseSpine2;
-            if (head) head.localRotation = baseHead;
+            for (int i = 0; i < poseBones.Length; ++i)
+                if (poseBones[i]) poseBones[i].localRotation = baseRotations[i];
             hasBasePose = false;
         }
 
         void SaveBasePose()
         {
-            if (spine1) baseSpine1 = spine1.localRotation;
-            if (spine2) baseSpine2 = spine2.localRotation;
-            if (head) baseHead = head.localRotation;
+            if (poseBones == null)
+            {
+                poseBones = new[] { spine, spine1, spine2, neck, head, lClavicle, rClavicle,
+                    lUpperArm, rUpperArm, lForearm, rForearm, lHand, rHand,
+                    lThigh, rThigh, lCalf, rCalf, lFoot, rFoot, lToe, rToe };
+                baseRotations = new Quaternion[poseBones.Length];
+            }
+            for (int i = 0; i < poseBones.Length; ++i)
+                if (poseBones[i]) baseRotations[i] = poseBones[i].localRotation;
             hasBasePose = true;
         }
 
@@ -504,6 +526,7 @@ namespace ThatNight.ChapterOne
             float maxPlausible = highSpeedMode ? 18f : 12f;
             if (rawSpeed > maxPlausible || dist3D > maxPlausible * frameDt)
             {
+                leftPlant = rightPlant = default;
                 rawSpeed = 0f;
                 dist3D = 0f;
             }
@@ -528,13 +551,16 @@ namespace ThatNight.ChapterOne
 
             if (mode != lastAppliedMode)
             {
+                leftPlant = rightPlant = default;
+                actionAge = 0f;
                 lastAppliedMode = mode;
                 modeBlendTimer = 0f;
                 speechGestureWeight = 0f;
             }
-            modeBlendTimer = Mathf.Min(1f, modeBlendTimer + dt * 2.6f);
+            actionAge += frameDt;
+            modeBlendTimer = Mathf.Min(1f, modeBlendTimer + frameDt * 2.6f);
             float transitionEase = Mathf.Lerp(6.2f, 14.0f, Mathf.SmoothStep(0f, 1f, modeBlendTimer));
-            float damp = 1f - Mathf.Exp(-transitionEase * dt);
+            float damp = 1f - Mathf.Exp(-transitionEase * Mathf.Min(frameDt, .12f));
 
             RestoreBasePose();
             UpdateConversation(dt);
@@ -542,6 +568,7 @@ namespace ThatNight.ChapterOne
             SaveBasePose();
             ApplyLiveSpeechHandAndListenerOverlay(t, dt, damp);
             ApplyFlexibleTorsoAndInertia(t, dt, snapImmediate: false);
+            ApplyPerformance(t, damp);
             ApplyPropAndHandOverlays(t, damp);
             ApplyFootGroundingAndSlopeIK(dt, damp, snapImmediate: false);
             UpdateFaceSync(dt, t, snapImmediate: false);
@@ -581,13 +608,9 @@ namespace ThatNight.ChapterOne
                     ApplyClapCheer(t, damp);
                     break;
                 case KhmerAnimMode.RomvongDance:
-                    ApplyRomvongDance(t, dt, damp);
-                    break;
                 case KhmerAnimMode.SaravanDance:
-                    ApplySaravanDance(t, damp);
-                    break;
                 case KhmerAnimMode.HappyPartyDance:
-                    ApplyHappyPartyDance(t, damp);
+                    ApplyPartnerDance(damp);
                     break;
                 case KhmerAnimMode.SampeahBow:
                     ApplySampeahBow(t, damp);
@@ -772,7 +795,10 @@ namespace ThatNight.ChapterOne
 
             // 2. Direct-palm Hand-holding / Pillow Resting (Chong Dai) / Golden Sbai / Sword holding IK overlays (zero lag!)
             bool palmUpRest = mode == KhmerAnimMode.ChongDaiReceive;
+            float grip = mode == KhmerAnimMode.WalkStairsDown || mode == KhmerAnimMode.WalkNatural ? escortGrip : 1f;
             bool wristTie = mode == KhmerAnimMode.WristTieBless;
+            bool comfort = comfortGrip > 0f && (mode == KhmerAnimMode.SeatedConverse || mode == KhmerAnimMode.StandingConverse);
+            if (comfort) grip = comfortGrip;
             Vector3? lTarget = holdLeftHandWorldPos ?? (holdLeftHandTarget ? (Vector3?)holdLeftHandTarget.position : null);
             if (lTarget.HasValue && lUpperArm && lForearm && lHand)
             {
@@ -780,10 +806,11 @@ namespace ThatNight.ChapterOne
                 Vector3 elbowHint = lUpperArm.position - transform.up * 0.28f - transform.right * 0.14f - transform.forward * 0.06f;
                 Vector3 fDir = palmUpRest ? transform.forward : (tgt - lForearm.position);
                 fDir = fDir.sqrMagnitude > 1e-4f ? fDir.normalized : transform.forward;
-                Vector3 pNorm = palmUpRest ? transform.up : (wristTie ? -transform.up : transform.right);
+                Vector3 pNorm = comfort ? -transform.up : palmUpRest ? transform.up : (wristTie ? -transform.up : transform.right);
+                if (comfort) fDir = transform.forward;
                 Vector3 wristTgt = tgt - fDir * (palmUpRest ? 0.045f : palmOffset);
-                SolveTwoBoneArmIK(lUpperArm, lForearm, lHand, wristTgt, elbowHint, palmNormalWorld: pNorm, fingerDirWorld: fDir, damp: 1.0f);
-                BlendHandFingers(isLeft: true, curlDeg: palmUpRest ? 10f : (wristTie ? 38f : 58f), damp: 1.0f);
+                SolveTwoBoneArmIK(lUpperArm, lForearm, lHand, wristTgt, elbowHint, palmNormalWorld: pNorm, fingerDirWorld: fDir, damp: grip);
+                BlendHandFingers(isLeft: true, curlDeg: palmUpRest ? 10f : (wristTie ? 38f : 30f), damp: grip);
             }
             Vector3? rTarget = holdRightHandWorldPos ?? (holdRightHandTarget ? (Vector3?)holdRightHandTarget.position : null);
             if (rTarget.HasValue && rUpperArm && rForearm && rHand)
@@ -792,10 +819,11 @@ namespace ThatNight.ChapterOne
                 Vector3 elbowHint = rUpperArm.position - transform.up * 0.28f + transform.right * 0.14f - transform.forward * 0.06f;
                 Vector3 fDir = palmUpRest ? transform.forward : (tgt - rForearm.position);
                 fDir = fDir.sqrMagnitude > 1e-4f ? fDir.normalized : transform.forward;
-                Vector3 pNorm = palmUpRest ? transform.up : (wristTie ? -transform.up : -transform.right);
+                Vector3 pNorm = comfort || palmUpRest ? transform.up : (wristTie ? -transform.up : -transform.right);
+                if (comfort) fDir = transform.forward;
                 Vector3 wristTgt = tgt - fDir * (palmUpRest ? 0.045f : palmOffset);
-                SolveTwoBoneArmIK(rUpperArm, rForearm, rHand, wristTgt, elbowHint, palmNormalWorld: pNorm, fingerDirWorld: fDir, damp: 1.0f);
-                BlendHandFingers(isLeft: false, curlDeg: palmUpRest ? 10f : (wristTie ? 42f : 60f), damp: 1.0f);
+                SolveTwoBoneArmIK(rUpperArm, rForearm, rHand, wristTgt, elbowHint, palmNormalWorld: pNorm, fingerDirWorld: fDir, damp: grip);
+                BlendHandFingers(isLeft: false, curlDeg: palmUpRest ? 10f : (wristTie ? 42f : 32f), damp: grip);
             }
         }
 

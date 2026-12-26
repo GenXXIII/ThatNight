@@ -97,6 +97,9 @@ namespace ThatNight.ChapterOne
         {
             if (!lThigh || !rThigh || !lCalf || !rCalf || !lFoot || !rFoot) return;
 
+            if (mode == KhmerAnimMode.HappyPartyDance || mode == KhmerAnimMode.SaravanDance ||
+                mode == KhmerAnimMode.RomvongDance) return; // Dance solves both feet against the stage.
+
             bool isSeatedOrKneel = mode == KhmerAnimMode.SeatedChairCalm || mode == KhmerAnimMode.SeatedConverse
                                 || mode == KhmerAnimMode.SeatedSampeahGreet || mode == KhmerAnimMode.KneelSearchInspect
                                 || mode == KhmerAnimMode.SeatedLaugh || mode == KhmerAnimMode.BrideMirrorTouchUp
@@ -111,6 +114,16 @@ namespace ThatNight.ChapterOne
                                 || mode == KhmerAnimMode.MonkSprinkleHolyWater || mode == KhmerAnimMode.KneelPestlePoundLak
                                 || mode == KhmerAnimMode.SampeahPhtimKrab || mode == KhmerAnimMode.PopilWaveSmoke
                                 || mode == KhmerAnimMode.BedShockWake || mode == KhmerAnimMode.ForestCollapseGrief;
+            if (mode == KhmerAnimMode.SeatedChairCalm || mode == KhmerAnimMode.SeatedConverse ||
+                mode == KhmerAnimMode.SeatedLaugh || mode == KhmerAnimMode.SeatedDining ||
+                mode == KhmerAnimMode.SeatedSampeahGreet || mode == KhmerAnimMode.BrideMirrorTouchUp)
+            {
+                float settle = snapImmediate ? 1f : Mathf.SmoothStep(0f, 1f, modeBlendTimer);
+                float width = isMale ? .126f : .088f;
+                PlaceFoot(-1, transform.TransformPoint(-width, AnkleHeight, .36f), 0f, settle);
+                PlaceFoot(1, transform.TransformPoint(width, AnkleHeight, .416f), 0f, settle);
+                return;
+            }
             if (isSeatedOrKneel) return;
 
             bool isRunOrSearch = mode == KhmerAnimMode.SprintRun || mode == KhmerAnimMode.PanickedChaseReach
@@ -135,6 +148,31 @@ namespace ThatNight.ChapterOne
                 Quaternion leanLocal = Quaternion.Inverse(spine.parent.rotation) * leanWorld * spine.parent.rotation;
                 spine.localRotation = leanLocal * spine.localRotation;
             }
+
+            if (!isWalkMode && !isRunOrSearch && !isStairMode && Mathf.Abs(smoothedSlopePitch) < 2.2f)
+            {
+                // Keep the support points fixed as the hips shift, even for background actors.
+                float stagger = mode == KhmerAnimMode.ShockedGasp ? .115f : .046f;
+                float lead = Mathf.Cos(phaseOffset * 2.4f) < 0f ? -1f : 1f;
+                float width = (isMale ? .115f : .094f) + .009f * Mathf.Sin(phaseOffset);
+                float w = snapImmediate ? 1f : Mathf.SmoothStep(0, 1, modeBlendTimer);
+                PlaceFoot(-1, transform.TransformPoint(-width, AnkleHeight, stagger * lead), 0f, w);
+                PlaceFoot(1, transform.TransformPoint(width, AnkleHeight, -stagger * lead), 0f, w);
+                return;
+            }
+            if (isWalkMode && Mathf.Abs(smoothedSlopePitch) < 2.2f && smoothedSpeed > .05f)
+            {
+                ApplyWalkContacts();
+                return;
+            }
+            if (isRunOrSearch && Mathf.Abs(smoothedSlopePitch) < 2.2f && smoothedSpeed > .18f)
+            {
+                float p = Mathf.Repeat(gaitPhase / (Mathf.PI * 2f), 1f);
+                RunContact(ref leftPlant, -1, p);
+                RunContact(ref rightPlant, 1, Mathf.Repeat(p + .5f, 1f));
+                return;
+            }
+            leftPlant = rightPlant = default;
 
             // Compute stance weight [0..1] for each foot so swinging/airborne feet lift cleanly without dragging
             float stanceL, stanceR;
@@ -208,7 +246,7 @@ namespace ThatNight.ChapterOne
             if (hitL && stanceL > 0.02f)
             {
                 float absL = Mathf.Abs(smoothedFootDeltaL);
-                float smoothFadeL = Mathf.SmoothStep(0.003f, 0.028f, absL) * (1f - Mathf.SmoothStep(0.18f, 0.26f, absL));
+                float smoothFadeL = GroundCorrectionWeight(absL);
                 float wL = stanceL * smoothFadeL * 0.80f;
                 if (wL > 0.01f)
                 {
@@ -220,7 +258,7 @@ namespace ThatNight.ChapterOne
             if (hitR && stanceR > 0.02f)
             {
                 float absR = Mathf.Abs(smoothedFootDeltaR);
-                float smoothFadeR = Mathf.SmoothStep(0.003f, 0.028f, absR) * (1f - Mathf.SmoothStep(0.18f, 0.26f, absR));
+                float smoothFadeR = GroundCorrectionWeight(absR);
                 float wR = stanceR * smoothFadeR * 0.80f;
                 if (wR > 0.01f)
                 {
@@ -230,6 +268,10 @@ namespace ThatNight.ChapterOne
                 }
             }
         }
+
+        static float GroundCorrectionWeight(float distance) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.003f, .028f, distance)) *
+            (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.18f, .26f, distance)));
 
         static float EvalStanceWeight(float u01)
         {
@@ -381,7 +423,7 @@ namespace ThatNight.ChapterOne
                 // Re-lock Sompeah flat palms in world space if upper torso flexed so palms stay 100% pressed together!
                 if (mode == KhmerAnimMode.SampeahBow || mode == KhmerAnimMode.KneelSampeah || mode == KhmerAnimMode.SeatedSampeahGreet || mode == KhmerAnimMode.WalkSompeah)
                 {
-                    float bow = 0.5f + 0.5f * Mathf.Sin(t * 1.15f);
+                    float bow = Envelope(actionAge, .08f, .82f, 1.20f, 2.08f);
                     ApplyAuthenticSompeahArms(chestLift: 0.050f + bow * 0.016f, forwardReach: 0.250f, damp: 0.92f);
                 }
             }
@@ -401,11 +443,19 @@ namespace ThatNight.ChapterOne
             var tRests = isLeft ? lThumbRests : rThumbRests;
             if (fingers == null || rests == null) return;
 
+            bool free = mode == KhmerAnimMode.IdleWarm || mode == KhmerAnimMode.WalkNatural ||
+                        mode == KhmerAnimMode.StandingConverse || mode == KhmerAnimMode.SeatedConverse;
+            float open = free ? Mathf.InverseLerp(32f, 10f, curlDeg) : 0f;
+            float side = isLeft ? -1f : 1f;
             for (int i = 0; i < fingers.Length; i++)
             {
                 if (!fingers[i]) continue;
                 float scale = (fingerCurlScale != null && i < fingerCurlScale.Length) ? fingerCurlScale[i] : 1f;
-                Quaternion target = rests[i] * Quaternion.Euler(0f, 0f, -curlDeg * scale);
+                int finger = i % 4;
+                float fan = i < 4 ? side * (1.5f - finger) * (1.8f + speechGestureWeight) * open : 0f;
+                float bend = open == 0f ? curlDeg : curlDeg + open * Mathf.Sin((animClock + phaseOffset) * 2.2f + side - finger * .48f)
+                                       * (1.3f + speechGestureWeight * 2.7f);
+                Quaternion target = rests[i] * Quaternion.Euler(0f, fan, -Mathf.Min(69f, bend * scale));
                 fingers[i].localRotation = damp >= 0.999f ? target : Quaternion.Slerp(fingers[i].localRotation, target, damp);
             }
             if (thumbs != null && tRests != null)
@@ -434,13 +484,25 @@ namespace ThatNight.ChapterOne
                 if (horiz.sqrMagnitude > 0.04f)
                 {
                     Vector3 localH = transform.InverseTransformDirection(horiz.normalized);
-                    if (localH.z > -0.35f)
+                    bool social = mode == KhmerAnimMode.SeatedConverse || mode == KhmerAnimMode.StandingConverse;
+                    if (localH.z > -0.35f || (social && Mathf.Abs(localH.x) > .12f))
                     {
                         yaw = Mathf.Clamp(Mathf.Atan2(localH.x, Mathf.Max(0.05f, localH.z)) * Mathf.Rad2Deg, -54f, 54f);
                         pitch = Mathf.Clamp(-Mathf.Atan2(toT.y, Mathf.Max(0.25f, horiz.magnitude)) * Mathf.Rad2Deg, -22f, 24f);
                     }
                 }
             }
+            // The eyes stay on the conversation target as the head briefly drops on a thought.
+            if (mode == KhmerAnimMode.SeatedConverse || mode == KhmerAnimMode.StandingConverse ||
+                mode == KhmerAnimMode.HoldNokiaPhone)
+            {
+                float away = thoughtGlance;
+                yaw += (Mathf.Abs(yaw) > 6f ? -Mathf.Sign(yaw) : Mathf.Cos(phaseOffset)) * away * 13f;
+                pitch += away * 8f + speechAccent * 5f;
+            }
+            if (mode == KhmerAnimMode.SampeahBow || mode == KhmerAnimMode.SeatedSampeahGreet ||
+                mode == KhmerAnimMode.KneelSampeah)
+                pitch += Envelope(actionAge, .08f, .82f, 1.2f, 2.08f) * 10f;
             pitch += listenerPitch;
             curHeadYawDeg   = Mathf.Lerp(curHeadYawDeg, yaw, damp);
             curHeadPitchDeg = Mathf.Lerp(curHeadPitchDeg, pitch, damp);

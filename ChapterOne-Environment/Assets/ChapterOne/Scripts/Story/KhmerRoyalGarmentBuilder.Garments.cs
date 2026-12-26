@@ -151,6 +151,31 @@ namespace ThatNight.ChapterOne
                 var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>(); var weights = new List<BoneWeight>();
                 AddGridToLists(verts, uvs, tris, weights, pts, bw, rows, segs, 1f, 1f, flipWinding: false, mToSmr);
                 AttachSkinnedMesh(GarmentTagPrefix + "BrideBustier", baseSmr, verts, uvs, tris, weights, satinInnerMat);
+
+                // The low inner lining normally sits under the wedding sash. Give the dawn wrap
+                // its own closed neckline so lifting an arm cannot expose the cut edges of the model.
+                var silk = MakeSilkPbrMat(null, new Color(.60f, .31f, .33f), .22f, .02f, tempMats);
+                for (int row = 0; row <= rows; ++row)
+                {
+                    float v = row / (float)rows;
+                    float flare = SmoothRange(0f, .13f, v);
+                    for (int col = 0; col <= segs; ++col)
+                    {
+                        float a = col % segs * (2f * Mathf.PI / segs);
+                        float x = Mathf.Cos(a), front = Mathf.Sin(a);
+                        float y = Mathf.Lerp(1.448f - .009f * Mathf.Max(0, front), .895f, v);
+                        float width = Mathf.Lerp(.065f, .173f, flare) - .032f * SmoothRange(.42f, .90f, v);
+                        float depth = Mathf.Lerp(.070f, .167f, flare) - .030f * SmoothRange(.44f, .95f, v);
+                        float fold = .003f * Mathf.Sin(v * 26f + x * 2f) + .002f * Mathf.Cos(a * 13f) * flare;
+                        pts[row, col] = new Vector3((width + fold) * x, y, (depth + fold) * front + Mathf.Lerp(-.049f, -.014f, flare));
+                        bw[row, col] = ComputeSpineWeight(y, bPelvis, bSpine, bSpine1, bSpine2);
+                    }
+                }
+                verts.Clear(); uvs.Clear(); tris.Clear(); weights.Clear();
+                AddGridToLists(verts, uvs, tris, weights, pts, bw, rows, segs, 1f, 1f, false, mToSmr);
+                AddOffsetBackGridToLists(verts, uvs, tris, weights, pts, bw, 0, rows, segs, -.002f, 1f, 1f, mToSmr);
+                var wrap = AttachSkinnedMesh(GarmentTagPrefix + "SleepWrap", baseSmr, verts, uvs, tris, weights, silk);
+                wrap.enabled = false;
             }
 
             // --- B. SILKY-SMOOTH ONE-SHOULDER GOLDEN LACE SBAI: CLOSE-HUGGING LEFT SHOULDER DRAPE + SOFT PLEATED TRAIN ---

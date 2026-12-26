@@ -180,7 +180,9 @@ namespace ThatNight.ChapterOne
             if (isSpeakingDialogue && narrative != null)
             {
                 var performance = narrative.Performance;
-                speechJaw = performance.Jaw;
+                // Preserve closed consonants and reserve a wide jaw for raised voices.
+                float range = emotion == KhmerEmotion.Terrified ? .88f : .61f;
+                speechJaw = Mathf.Clamp01(performance.Jaw) * range;
                 speechSpread = performance.Spread;
                 speechPucker = performance.Round;
                 speechBrowPulse = performance.Accent;

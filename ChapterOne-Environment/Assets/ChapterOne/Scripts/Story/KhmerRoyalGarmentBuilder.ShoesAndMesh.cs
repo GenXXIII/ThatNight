@@ -116,7 +116,7 @@ namespace ThatNight.ChapterOne
 
             BoneWeight WeightAt(float t)
             {
-                float tw = Mathf.SmoothStep(0.58f, 0.84f, t);
+                float tw = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.58f, .84f, t));
                 return (tw > 0.02f && bToe > 0) ? MakeWeight2(bFoot, 1f - tw, bToe, tw) : MakeWeight1(bFoot);
             }
 
@@ -305,7 +305,7 @@ namespace ThatNight.ChapterOne
 
                 float yMid = 0.5f * (yBot + hTop);
                 float halfH = Mathf.Max(0.005f, 0.5f * (hTop - yBot));
-                float toeWeight = Mathf.SmoothStep(0.54f, 0.82f, t);
+                float toeWeight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.54f, .82f, t));
                 BoneWeight w = (toeWeight > 0.02f && bToe > 0) ? MakeWeight2(bFoot, 1f - toeWeight, bToe, toeWeight) : MakeWeight1(bFoot);
 
                 Vector3 baseCenter = new Vector3(anklePos.x, 0f, anklePos.z) + fwd * zAlong;
@@ -455,7 +455,7 @@ namespace ThatNight.ChapterOne
                 }
         }
 
-        static void AttachSkinnedMesh(
+        static SkinnedMeshRenderer AttachSkinnedMesh(
             string goName, SkinnedMeshRenderer baseSmr,
             List<Vector3> verts, List<Vector2> uvs, List<int> tris, List<BoneWeight> weights, Material mat, bool castShadows = true)
         {
@@ -483,6 +483,7 @@ namespace ThatNight.ChapterOne
             smr.receiveShadows = true;
             smr.updateWhenOffscreen = true;
             smr.forceMatrixRecalculationPerRender = true;
+            return smr;
         }
 
         static Material MakeSilkPbrMat(Texture2D tex, Color color, float gloss, float metal, List<Material> track, Texture2D bump = null, float bumpScale = 0.75f)

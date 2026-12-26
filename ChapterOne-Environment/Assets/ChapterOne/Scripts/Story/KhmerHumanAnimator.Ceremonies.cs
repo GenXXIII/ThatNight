@@ -24,6 +24,9 @@ namespace ThatNight.ChapterOne
 
             // Modes where hands are strictly occupied with ritual props, prayer palms, or athletic sprinting
             bool handsOccupied = mode == KhmerAnimMode.CarryTrayWalk
+                              || mode == KhmerAnimMode.StandingConverse || mode == KhmerAnimMode.SeatedConverse
+                              || mode == KhmerAnimMode.UrgentPointAlert || mode == KhmerAnimMode.ShockedGasp
+                              || mode == KhmerAnimMode.BrideMirrorTouchUp || mode == KhmerAnimMode.DesperateCall
                               || mode == KhmerAnimMode.HoldPkaWalk
                               || mode == KhmerAnimMode.BrideCarryPhanWalk
                               || mode == KhmerAnimMode.WalkSompeah
@@ -481,10 +484,10 @@ namespace ThatNight.ChapterOne
         /// </summary>
         void ApplyBedShockWake(float t, float damp)
         {
-            float pant = Mathf.Sin(t * 5.8f + phaseOffset);
+            float pant = Mathf.Sin(t * 5.8f + phaseOffset) * Mathf.Lerp(1f, .28f, Mathf.Clamp01(actionAge / 6f));
             float glance = Mathf.Sin(t * 1.15f + phaseOffset) * 14f;
 
-            BlendPelvis(new Vector3(0f, -0.31f + pant * 0.005f, 0.04f), 8.0f + pant * 1.6f, glance * 0.22f, 0f, damp);
+            BlendPelvis(new Vector3(0f, -0.31f + pant * 0.005f, 0.04f), 8.0f + pant * 1.6f - (1f - wakeRise) * 38f, glance * 0.22f, 0f, damp);
             BlendBone(spine, spineRest, 6.5f + pant * 2.0f, glance * 0.25f, 0f, damp);
             BlendBone(spine1, spine1Rest, 4.5f + pant * 1.6f, glance * 0.18f, 0f, damp);
             BlendBone(spine2, spine2Rest, 3.0f + pant * 1.4f, 0f, 0f, damp);
@@ -500,26 +503,11 @@ namespace ThatNight.ChapterOne
             BlendBone(lHand, lHandRest, -28f, 0f, -6f, damp);
             BlendArticulatedFingers(isLeft: true, indexDeg: 10f, pinkyDeg: 18f, spreadDeg: 3f, damp: damp);
 
-            // Right hand pressed naturally over sternum/heart (using smooth 2-bone Arm IK so hand NEVER floats up by ear!)
-            if (rUpperArm && rForearm && rHand && spine2)
-            {
-                Vector3 fwd = transform.forward;
-                Vector3 up = transform.up;
-                Vector3 right = transform.right;
-                Vector3 heartTgt = spine2.position + fwd * (0.145f + pant * 0.006f) + up * 0.035f + right * 0.015f;
-                Vector3 rElbow = rUpperArm.position - up * 0.25f + right * 0.14f - fwd * 0.04f;
-                Vector3 palmIn = (-fwd * 0.85f - right * 0.45f).normalized;
-                Vector3 fingIn = (-right * 0.78f + up * 0.56f + fwd * 0.22f).normalized;
-                SolveTwoBoneArmIK(rUpperArm, rForearm, rHand, heartTgt - fingIn * 0.042f, rElbow, palmIn, fingIn, Mathf.Max(damp, 0.75f));
-                BlendArticulatedFingers(isLeft: false, indexDeg: 12f, pinkyDeg: 22f, spreadDeg: 1.8f, damp: damp);
-            }
-            else
-            {
-                BlendBone(rUpperArm, rUpperRest, -34f + pant * 2f, -26f, 10f, damp);
-                BlendBone(rForearm, rForeRest, -84f + pant * 2f, -20f, 0f, damp);
-                BlendBone(rHand, rHandRest, 10f, 0f, 10f, damp);
-                BlendArticulatedFingers(isLeft: false, indexDeg: 14f, pinkyDeg: 24f, spreadDeg: 1.5f, damp: damp);
-            }
+            // Establish the relaxed arm before solving contact on the moving rib cage.
+            BlendBone(rUpperArm, rUpperRest, -34f + pant * 2f, -26f, 10f, damp);
+            BlendBone(rForearm, rForeRest, -84f + pant * 2f, -20f, 0f, damp);
+            BlendBone(rHand, rHandRest, 10f, 0f, 10f, damp);
+            BlendArticulatedFingers(false, 9f, 16f, 1.8f, damp);
 
             // Legs seated/drawn slightly forward on bed coverlet
             BlendBone(lThigh, lThighRest, -74f, -10f, 0f, damp);
@@ -558,25 +546,11 @@ namespace ThatNight.ChapterOne
             BlendArticulatedFingers(isLeft: true, indexDeg: 18f, pinkyDeg: 28f, spreadDeg: 1.2f, damp: damp);
 
             // Right hand raised naturally via 2-bone IK pressing the 2006 Nokia cleanly beside her right ear/cheek (100% clear of right eye!)
-            if (rUpperArm && rForearm && rHand && head)
-            {
-                Vector3 fwd = transform.forward;
-                Vector3 up = transform.up;
-                Vector3 right = transform.right;
-                Vector3 earTarget = head.position + right * 0.155f + up * 0.012f + fwd * 0.010f + up * (breath * 0.004f);
-                Vector3 rElbow = rUpperArm.position - up * 0.25f + right * 0.22f + fwd * 0.06f;
-                Vector3 palmToCheek = (-right * 0.94f - fwd * 0.34f).normalized;
-                Vector3 fingUpEar   = (up * 0.94f - fwd * 0.22f - right * 0.15f).normalized;
-                SolveTwoBoneArmIK(rUpperArm, rForearm, rHand, earTarget - fingUpEar * 0.038f, rElbow, palmToCheek, fingUpEar, Mathf.Max(damp, 0.82f));
-                BlendArticulatedFingers(isLeft: false, indexDeg: 46f, pinkyDeg: 56f, spreadDeg: 0.5f, damp: damp);
-            }
-            else
-            {
-                BlendBone(rUpperArm, rUpperRest, -68f + breath * 1.2f, -6f, 16f, damp);
-                BlendBone(rForearm, rForeRest, -118f, -6f, -4f, damp);
-                BlendBone(rHand, rHandRest, 10f, 0f, 14f, damp);
-                BlendArticulatedFingers(isLeft: false, indexDeg: 44f, pinkyDeg: 54f, spreadDeg: 0f, damp: damp);
-            }
+            // The phone is placed relative to the final head transform after gaze and inertia.
+            BlendBone(rUpperArm, rUpperRest, -24f, -6f, 14f, damp);
+            BlendBone(rForearm, rForeRest, -70f, -6f, 0f, damp);
+            BlendBone(rHand, rHandRest, 6f, 0f, 6f, damp);
+            BlendArticulatedFingers(false, 23f, 32f, 1.4f, damp);
 
             BlendBone(lThigh, lThighRest, -1.5f, -2f, 0f, damp);
             BlendBone(rThigh, rThighRest, -1.0f,  2f, 0f, damp);
@@ -631,7 +605,8 @@ namespace ThatNight.ChapterOne
         /// </summary>
         void ApplyForestCollapseGrief(float t, float damp)
         {
-            float sob = Mathf.Sin(t * 5.8f + phaseOffset);
+            float sob = Mathf.Sin(t * 5.8f + phaseOffset) * (.28f +
+                .72f * Envelope(Mathf.Repeat(actionAge, 3.7f), .28f, .55f, 1.14f, 2.16f));
             float tremor = Mathf.Sin(t * 14.0f) * 1.4f;
 
             BlendPelvis(new Vector3(0f, -0.49f + sob * 0.008f, 0.04f), 20f + sob * 2.5f, 0f, 0f, damp);

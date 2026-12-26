@@ -564,7 +564,7 @@ namespace ThatNight.ChapterOne
 
         void DrawHorrorBloodDrippingTitleOverlay(float scale)
         {
-            // 1. Live 70% Black Atmospheric Overlay (keeps top-down haunted forest & flashlights eerily visible underneath!)
+            // 1. Live 80% Black Atmospheric Overlay (keeps top-down haunted forest & flashlights eerily visible underneath!)
             if (horrorTitleBackdropAlpha > 0.004f)
             {
                 GUI.color = new Color(0.01f, 0.005f, 0.008f, Mathf.Clamp01(horrorTitleBackdropAlpha));
@@ -577,15 +577,12 @@ namespace ThatNight.ChapterOne
             var prev = GUI.matrix;
             float ta = Mathf.Clamp01(horrorTitleTextAlpha);
             float t = horrorTitleAnimTime;
-            float outU = Mathf.Clamp01(horrorTitleFadeOut);
-            float outEase = outU * outU * (3f - 2f * outU);
 
-            // Slow approach with an unstable, visible shake, then a dark crimson dissolve.
-            float zoom = Mathf.Lerp(0.96f, 1.05f, Mathf.Clamp01(t / 6.0f)) + outEase * 0.09f;
-            float driftY = Mathf.Sin(t * 0.9f) * 1.2f + outEase * 18f;
+            // Slow looming approach with unstable horror tremble — stays fully loaded without disappearing until screen off!
+            float zoom = Mathf.Lerp(0.96f, 1.06f, Mathf.Clamp01(t / 7.8f));
+            float driftY = Mathf.Sin(t * 0.9f) * 1.2f;
             float shakeX = Mathf.Sin(t * 18.7f) * 2.7f + Mathf.Sin(t * 42.1f) * 0.95f;
             float shakeY = Mathf.Sin(t * 23.3f) * 1.9f + Mathf.Sin(t * 36.8f) * 0.65f;
-            Color dissolveTint = Color.Lerp(Color.white, new Color(0.40f, 0.02f, 0.02f, 1f), outEase);
 
             float sw = Screen.width / scale;
             float sh = Screen.height / scale;
@@ -598,7 +595,7 @@ namespace ThatNight.ChapterOne
             // 2. Soft dark crimson aura behind text so thin scary characters stay effortless to read over the overhead forest!
             GUI.color = new Color(0.02f, 0.004f, 0.006f, 0.66f * ta);
             GUI.DrawTexture(new Rect(sw * 0.5f - 390f, sh * 0.16f, 780f, 360f), GetBloodGlowTex());
-            GUI.color = new Color(0.62f, 0.015f, 0.022f, 0.32f * ta * (1f - outEase * 0.6f));
+            GUI.color = new Color(0.62f, 0.015f, 0.022f, 0.32f * ta);
             GUI.DrawTexture(new Rect(sw * 0.5f - 350f, sh * 0.19f, 700f, 320f), GetBloodGlowTex());
             GUI.color = Color.white;
 
@@ -626,7 +623,7 @@ namespace ThatNight.ChapterOne
                 Rect khRect = new Rect(sw * 0.5f - khW * 0.5f, khmerY, khW, khH);
                 DrawScaryBloodOnCharacterTitle(
                     khRect, khmerTex, _scaryKhmerBloodTex, _scaryKhmerAlphaMask, _scaryKhmerBloodBuffer,
-                    ref _scaryKhmerLastFlowTime, khPour, t, seedOffset: 1.7f, ta, dissolveTint);
+                    ref _scaryKhmerLastFlowTime, khPour, t, seedOffset: 1.7f, ta, Color.white);
             }
 
             // 4. Extra-thin, tall, scary RED English Title "THAT NIGHT" with glossy liquid blood streaming OVER the surface!
@@ -635,11 +632,97 @@ namespace ThatNight.ChapterOne
                 Rect enRect = new Rect(sw * 0.5f - engW * 0.5f, engY, engW, engH);
                 DrawScaryBloodOnCharacterTitle(
                     enRect, engTex, _scaryThatNightBloodTex, _scaryThatNightAlphaMask, _scaryThatNightBloodBuffer,
-                    ref _scaryThatNightLastFlowTime, enPour, t, seedOffset: 9.3f, ta, dissolveTint);
+                    ref _scaryThatNightLastFlowTime, enPour, t, seedOffset: 9.3f, ta, Color.white);
             }
 
             GUI.color = Color.white;
             GUI.matrix = prev;
+        }
+
+        /// <summary>
+        /// Stamps the active ending blood-dripping title overlay (and final screen-off black fade)
+        /// directly onto the active RenderTexture during automated visual-review captures.
+        /// </summary>
+        public void StampHorrorBloodTitleOntoActiveRT(int w, int h)
+        {
+            float scale = Mathf.Min(w / 1280f, h / 720f);
+            float sw = w / scale;
+            float sh = h / scale;
+            float ta = Mathf.Clamp01(horrorTitleTextAlpha);
+            float t = horrorTitleAnimTime;
+
+            GL.PushMatrix();
+            GL.LoadPixelMatrix(0f, w, h, 0f);
+
+            if (horrorTitleBackdropAlpha > 0.004f)
+            {
+                Graphics.DrawTexture(
+                    new Rect(0f, 0f, w, h),
+                    Texture2D.whiteTexture,
+                    new Rect(0f, 0f, 1f, 1f), 0, 0, 0, 0,
+                    new Color(0.01f, 0.005f, 0.008f, Mathf.Clamp01(horrorTitleBackdropAlpha) * 0.5f));
+            }
+
+            if (ta > 0.004f)
+            {
+                Texture2D khmerTex = GetScaryKhmerTitleTex(out float khW, out float khH);
+                Texture2D engTex = GetScaryThatNightTex();
+
+                float khmerScale = Mathf.Min(1.65f, sw * 0.82f / Mathf.Max(1f, khW));
+                khW *= khmerScale;
+                khH *= khmerScale;
+                float engW = Mathf.Min(820f, sw * 0.82f);
+                float engH = 225f * (engW / 820f);
+                float khmerY = (sh - khH - engH - 18f) * 0.46f;
+                float engY = khmerY + khH + 18f;
+
+                float khPour = Mathf.Clamp01((t - 0.35f) / 2.8f);
+                khPour = khPour * khPour * (3f - 2f * khPour);
+                float enPour = Mathf.Clamp01((t - 1.10f) / 3.0f);
+                enPour = enPour * enPour * (3f - 2f * enPour);
+
+                if (_scaryKhmerBloodTex && _scaryKhmerAlphaMask != null)
+                {
+                    _scaryKhmerLastFlowTime = t;
+                    UpdateSurfaceBloodFlowTexture(_scaryKhmerBloodTex, _scaryKhmerAlphaMask, _scaryKhmerBloodBuffer,
+                        _scaryKhmerBloodTex.width, _scaryKhmerBloodTex.height, khPour, t, 1.7f);
+                }
+                if (_scaryThatNightBloodTex && _scaryThatNightAlphaMask != null)
+                {
+                    _scaryThatNightLastFlowTime = t;
+                    UpdateSurfaceBloodFlowTexture(_scaryThatNightBloodTex, _scaryThatNightAlphaMask, _scaryThatNightBloodBuffer,
+                        _scaryThatNightBloodTex.width, _scaryThatNightBloodTex.height, enPour, t, 9.3f);
+                }
+
+                // Graphics.DrawTexture modulates by 2x color in Unity's internal GUI blit shader, so multiply alpha/tint by 0.5f.
+                Color fullTint = new Color(0.5f, 0.5f, 0.5f, 0.5f * ta);
+                Color bloodTint = new Color(0.5f, 0.5f, 0.5f, 0.47f * ta);
+                if (khmerTex != null)
+                {
+                    Rect r = new Rect((sw * 0.5f - khW * 0.5f) * scale, khmerY * scale, khW * scale, khH * scale);
+                    Graphics.DrawTexture(r, khmerTex, new Rect(0f, 0f, 1f, 1f), 0, 0, 0, 0, fullTint);
+                    if (_scaryKhmerBloodTex)
+                        Graphics.DrawTexture(r, _scaryKhmerBloodTex, new Rect(0f, 0f, 1f, 1f), 0, 0, 0, 0, bloodTint);
+                }
+                if (engTex != null)
+                {
+                    Rect r = new Rect((sw * 0.5f - engW * 0.5f) * scale, engY * scale, engW * scale, engH * scale);
+                    Graphics.DrawTexture(r, engTex, new Rect(0f, 0f, 1f, 1f), 0, 0, 0, 0, fullTint);
+                    if (_scaryThatNightBloodTex)
+                        Graphics.DrawTexture(r, _scaryThatNightBloodTex, new Rect(0f, 0f, 1f, 1f), 0, 0, 0, 0, bloodTint);
+                }
+            }
+
+            if (fade > 0.005f)
+            {
+                Graphics.DrawTexture(
+                    new Rect(0f, 0f, w, h),
+                    Texture2D.whiteTexture,
+                    new Rect(0f, 0f, 1f, 1f), 0, 0, 0, 0,
+                    new Color(0f, 0f, 0f, Mathf.Clamp01(fade) * 0.5f));
+            }
+
+            GL.PopMatrix();
         }
     }
 }

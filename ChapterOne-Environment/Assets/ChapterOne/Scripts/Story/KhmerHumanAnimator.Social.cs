@@ -4,56 +4,6 @@ namespace ThatNight.ChapterOne
 {
     public sealed partial class KhmerHumanAnimator : MonoBehaviour
     {
-        void ApplyRomvongDance(float t, float dt, float damp)
-        {
-            // Traditional Khmer Romvong tempo (~116 BPM) with soft per-dancer personality!
-            float beat = t * 3.04f;
-            float sinB = Mathf.Sin(beat);
-            float cosB = Mathf.Cos(beat);
-            float dblB = Mathf.Sin(beat * 2f);
-            float halfB = Mathf.Sin(beat * 0.5f);
-
-            // Soft knee bounce synced to the Cambodian subwoofer bass pulse
-            float dip = -0.028f + Mathf.Abs(sinB) * 0.044f * personalEnergy;
-
-            // Fluid hip sway + opposite ribcage counter-twist (signature graceful Khmer circle dance!)
-            BlendPelvis(new Vector3(cosB * 0.048f, dip, 0f), 2.5f, sinB * 14f * personalEnergy, -cosB * 5.8f, damp);
-            BlendBone(spine, spineRest, 2.5f + sinB * 2.5f, -sinB * 9.5f, cosB * 4.2f, damp);
-            BlendBone(spine1, spine1Rest, 1.8f, -sinB * 7.5f, cosB * 2.6f, damp);
-            BlendBone(spine2, spine2Rest, 1.5f, sinB * 5.5f, -cosB * 2.2f, damp);
-            BlendBone(neck, neckRest, -2.0f + dblB * 2.8f, -sinB * 7.5f, cosB * 4.5f, damp);
-            ApplyHeadLook(-2f + halfB * 4f, sinB * 15f, damp);
-
-            // Clavicles lift gracefully as alternating Romvong arms sweep up and down
-            BlendBone(lClavicle, lClavRest, -3f, cosB * 5f, -6f - Mathf.Max(0f, -sinB) * 5f, damp);
-            BlendBone(rClavicle, rClavRest, -3f, cosB * 5f, 6f + Mathf.Max(0f, sinB) * 5f, damp);
-
-            // Alternating high/low figure-8 Romvong arms + circular lotus-hand wrist flourishes!
-            float lLift = -56f + sinB * 25f * personalEnergy;
-            float rLift = -56f - sinB * 25f * personalEnergy;
-            BlendBone(lUpperArm, lUpperRest, lLift, 28f + cosB * 18f, -18f + sinB * 10f, damp);
-            BlendBone(rUpperArm, rUpperRest, rLift, -28f + cosB * 18f, 18f + sinB * 10f, damp);
-            BlendBone(lForearm, lForeRest, -50f + cosB * 18f, 18f + sinB * 14f, 0f, damp);
-            BlendBone(rForearm, rForeRest, -50f - cosB * 18f, -18f + sinB * 14f, 0f, damp);
-            BlendBone(lHand, lHandRest, -22f + dblB * 18f, 0f, -18f + cosB * 16f, damp);
-            BlendBone(rHand, rHandRest, -22f - dblB * 18f, 0f, 18f + cosB * 16f, damp);
-            // Graceful arched-back Cambodian Kbach dance fingers!
-            BlendFingers(curlDeg: isMale ? 4f : -14f, damp: damp);
-
-            // Rhythmic heel-toe circle stepping synced to actual circle motion!
-            float stepAmp = smoothedSpeed > 0.15f ? 1.15f : 0.78f;
-            float lStep = Mathf.Clamp01(sinB);
-            float rStep = Mathf.Clamp01(-sinB);
-            BlendBone(lThigh, lThighRest, (-6f - lStep * 24f) * stepAmp, -4f, 0f, damp);
-            BlendBone(rThigh, rThighRest, (-6f - rStep * 24f) * stepAmp, 4f, 0f, damp);
-            BlendBone(lCalf, lCalfRest, (12f + lStep * 36f) * stepAmp, 0f, 0f, damp);
-            BlendBone(rCalf, rCalfRest, (12f + rStep * 36f) * stepAmp, 0f, 0f, damp);
-            BlendBone(lFoot, lFootRest, -lStep * 12f + rStep * 10f, 0f, 0f, damp);
-            BlendBone(rFoot, rFootRest, -rStep * 12f + lStep * 10f, 0f, 0f, damp);
-            BlendBone(lToe, lToeRest, -rStep * 14f, 0f, 0f, damp);
-            BlendBone(rToe, rToeRest, -lStep * 14f, 0f, 0f, damp);
-        }
-
         // =========================================================================
         // 6. CLAP CHEER, SAMPEAH BOW, BLESSING REACH, DESPERATE CALL
         // =========================================================================
@@ -72,14 +22,7 @@ namespace ThatNight.ChapterOne
 
             BlendBone(lClavicle, lClavRest, -3f, 4f, -3f, damp);
             BlendBone(rClavicle, rClavRest, -3f, -4f, 3f, damp);
-            float spread = 11f + (1f - clap) * 19f;
-            BlendBone(lUpperArm, lUpperRest, -36f, 24f - (1f - clap) * 8f, -12f, damp);
-            BlendBone(rUpperArm, rUpperRest, -36f, -24f + (1f - clap) * 8f, 12f, damp);
-            BlendBone(lForearm, lForeRest, -62f, spread, 0f, damp);
-            BlendBone(rForearm, rForeRest, -62f, -spread, 0f, damp);
-            BlendBone(lHand, lHandRest, -8f, 0f, 12f, damp);
-            BlendBone(rHand, rHandRest, -8f, 0f, -12f, damp);
-            BlendFingers(curlDeg: -4f, damp: damp); // Open clapping palms!
+            ClapHands(clap, damp);
 
             BlendBone(lThigh, lThighRest, -4f - bounce * 170f, 0f, 0f, damp);
             BlendBone(rThigh, rThighRest, -4f - bounce * 170f, 0f, 0f, damp);
@@ -89,12 +32,32 @@ namespace ThatNight.ChapterOne
             BlendBone(rFoot, rFootRest, 0f, 0f, 0f, damp);
         }
 
+        void ClapHands(float phase, float damp)
+        {
+            if (!lUpperArm || !lForearm || !lHand || !rUpperArm || !rForearm || !rHand) return;
+            float contact = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.12f, .95f, phase));
+            float scale = transform.lossyScale.y;
+            Vector3 up = transform.up, forward = transform.forward, right = transform.right;
+            Vector3 centre = (lUpperArm.position + rUpperArm.position) * .5f
+                + scale * (forward * (.28f + contact * .041f) - up * (.16f - contact * .035f));
+            Vector3 gap = right * (scale * Mathf.Lerp(.153f, .018f, contact));
+            Vector3 fingers = (up * .72f + forward * .69f).normalized;
+            Vector3 down = scale * (forward * .08f - up * .27f);
+            Vector3 outwards = right * (scale * .14f);
+            float weight = damp >= .999f ? 1f : Mathf.Clamp01(modeBlendTimer * 2f);
+            SolveTwoBoneArmIK(lUpperArm, lForearm, lHand, centre - gap, lUpperArm.position + down - outwards,
+                right, fingers, weight);
+            SolveTwoBoneArmIK(rUpperArm, rForearm, rHand, centre + gap, rUpperArm.position + down + outwards,
+                -right, fingers, weight);
+            BlendFingers(7f * (1f - contact), damp);
+        }
+
         void ApplySampeahBow(float t, float damp)
         {
             // Authentic upright Khmer Sompeah: pelvis, lower back, and belly stay straight upright
             // (NO whole-body bending and NO waist/belly leaning forward!).
             // Palms press neatly together at chest/chin level with only a subtle, graceful neck & head inclination.
-            float bow = 0.5f + 0.5f * Mathf.Sin(t * 1.15f);
+            float bow = Envelope(actionAge, .08f, .82f, 1.20f, 2.08f);
             float breath = Mathf.Sin(t * 1.6f * personalCadence);
             BlendPelvis(new Vector3(0f, breath * 0.003f, 0f), 0f, 0f, 0f, damp);
             BlendBone(spine, spineRest, 0f, 0f, 0f, damp);
@@ -207,7 +170,7 @@ namespace ThatNight.ChapterOne
         void ApplyKneelSampeah(float t, float damp)
         {
             // Authentic upright kneeling Khmer Sompeah (calm slow ceremonial breathing & gentle nod)
-            float bow = 0.5f + 0.5f * Mathf.Sin(t * 0.68f);
+            float bow = Envelope(actionAge, .08f, .91f, 1.48f, 2.50f);
             float breath = Mathf.Sin(t * 1.10f * personalCadence);
             BlendPelvis(new Vector3(0f, -0.44f + breath * 0.003f, 0f), 0f, 0f, 0f, damp);
             BlendBone(spine, spineRest, 0f, 0f, 0f, damp);
@@ -428,7 +391,7 @@ namespace ThatNight.ChapterOne
         void ApplyPanickedChaseReach(float t, float dt, float damp)
         {
             ApplyHumanRun(t, dt, damp, holdingFlashlight: false);
-            float reachWave = Mathf.SmoothStep(0.15f, 0.85f, 0.5f + 0.5f * Mathf.Sin(t * 2.8f + phaseOffset));
+            float reachWave = Envelope(Mathf.Repeat(actionAge, 2.9f), .26f, .63f, .91f, 1.28f);
             if (reachWave > 0.08f && rUpperArm && rForearm && rHand)
             {
                 Vector3 tgtWorld = pointWorldPos ?? lookWorldPos ?? (transform.position + transform.forward * 1.8f + Vector3.up * 1.32f);
@@ -484,7 +447,7 @@ namespace ThatNight.ChapterOne
         }
 
         ListenerResponse response;
-        float listenerPitch;
+        float listenerPitch, speechAccent;
         float tableTalk;
         Vector3? tablePartner;
         float tableOffset;
@@ -495,13 +458,15 @@ namespace ThatNight.ChapterOne
             tableOffset = offset;
         }
 
+        float thoughtGlance;
         void UpdateConversation(float dt)
         {
             var narr = ChapterOneNarrative.Instance;
             bool speaking = IsCurrentlySpeaking();
-            float target = speaking ? Mathf.Clamp01(narr.CurrentVoiceAmplitude * 1.65f) : 0f;
+            float target = speaking ? Mathf.Clamp01(narr.CurrentVoiceAmplitude * 1.45f) : 0f;
+            speechAccent = Mathf.Lerp(speechAccent, speaking ? narr.Performance.Accent : 0f, 1f - Mathf.Exp(-9f * dt));
             tableTalk = 0f;
-            if (tablePartner.HasValue && mode == KhmerAnimMode.SeatedConverse && emotion == KhmerEmotion.Joyful)
+            if (!speaking && tablePartner.HasValue && mode == KhmerAnimMode.SeatedConverse && emotion == KhmerEmotion.Joyful)
             {
                 // Partners use the same clock, half a cycle apart, with a short gap between replies.
                 float beat = Mathf.Repeat(Time.time + tableOffset, 8f);
@@ -511,11 +476,17 @@ namespace ThatNight.ChapterOne
                 target = tableTalk * 0.56f;
             }
             bool attentive = dialogueRole.HasValue && narr && narr.IsPlaying &&
-                narr.CurrentLine.speaker != dialogueRole.Value &&
+                !speaking && (narr.CurrentLine.speaker != dialogueRole.Value ||
+                 (dialogueRole == DialogueSpeaker.Guest && !string.IsNullOrEmpty(dialogueName) &&
+                  !string.Equals(dialogueName, narr.CurrentLine.speakerName, System.StringComparison.OrdinalIgnoreCase))) &&
                 (mode == KhmerAnimMode.SeatedConverse || mode == KhmerAnimMode.StandingConverse ||
                  mode == KhmerAnimMode.HoldNokiaPhone);
             listenerPitch = response.Pitch(narr ? narr.Performance : null, attentive, phaseOffset);
-            float rate = target > speechGestureWeight ? 7f : 3.8f;
+            float elapsed = narr && narr.IsPlaying ? narr.Performance.Elapsed : 0f;
+            float glance = speaking ? Envelope(elapsed, .05f, .42f, .70f, 1.22f) :
+                attentive ? Envelope(elapsed, 2.25f, 2.65f, 2.92f, 3.45f) * .60f : 0f;
+            thoughtGlance = Mathf.Lerp(thoughtGlance, glance, 1f - Mathf.Exp(-9f * dt));
+            float rate = target > speechGestureWeight ? 9f : 4f;
             speechGestureWeight = Mathf.Lerp(speechGestureWeight, target, 1f - Mathf.Exp(-rate * dt));
         }
 
@@ -544,18 +515,7 @@ namespace ThatNight.ChapterOne
             BlendBone(lClavicle, lClavRest, -2f, 4f, -2f, damp);
             BlendBone(rClavicle, rClavRest, -3f, -5f, 2f, damp);
 
-            float emph = 0.5f + 0.5f * Mathf.Sin(t * 1.95f + phaseOffset);
-            // Expressive organic human speaking hand gestures synced to speech & cadence (never frozen in lap!)
-            float phraseAccent = Mathf.SmoothStep(0.15f, 1.0f, 0.5f + 0.5f * Mathf.Sin(t * 1.25f + phaseOffset));
-            float voiceBoost = 0.42f + smoothedAudioPulse * 0.58f;
-            float armGesture = speaking * Mathf.Clamp01(phraseAccent * voiceBoost * 0.88f);
-            BlendBone(lUpperArm, lUpperRest, Mathf.Lerp(-20f + breath * 1.4f, -30f - emph * 10f + g2 * 5f, armGesture), Mathf.Lerp(14f, 16f + g1 * 5f, armGesture), Mathf.Lerp(-6f, -9f, armGesture), damp);
-            BlendBone(rUpperArm, rUpperRest, Mathf.Lerp(-20f + breath * 1.4f, -38f - emph * 18f - g1 * 8f, armGesture), Mathf.Lerp(-14f, -18f + g2 * 7f, armGesture), Mathf.Lerp(6f, 12f + emph * 5f, armGesture), damp);
-            BlendBone(lForearm, lForeRest, Mathf.Lerp(-54f + breath * 2f, -68f - g2 * 12f, armGesture), Mathf.Lerp(22f, 16f, armGesture), 0f, damp);
-            BlendBone(rForearm, rForeRest, Mathf.Lerp(-54f + breath * 2f, -74f + g1 * 18f, armGesture), Mathf.Lerp(-22f, -14f, armGesture), 0f, damp);
-            BlendBone(lHand, lHandRest, Mathf.Lerp(8f, -4f + g2 * 10f, armGesture), 0f, Mathf.Lerp(-6f, -10f, armGesture), damp);
-            BlendBone(rHand, rHandRest, Mathf.Lerp(8f, -12f - g1 * 15f, armGesture), 0f, Mathf.Lerp(6f, 12f, armGesture), damp);
-            BlendFingers(curlDeg: Mathf.Lerp(16f, 8f, armGesture), damp: damp);
+            ConversationHands(t, breath, true, damp);
             ApplySeatedLegs(damp);
         }
 
@@ -563,10 +523,18 @@ namespace ThatNight.ChapterOne
         /// Genuine joyful human seated laughter: rhythmic diaphragmatic shoulder/chest chuckle bounce,
         /// playful head tilt, and warm hand-to-chest (Bride) / open joyful gesture (Groom)!
         /// </summary>
+        float LaughBurst()
+        {
+            float responseTime = actionAge - (isMale ? 0f : .54f);
+            return Envelope(responseTime, .08f, .58f, 1.08f, 2.02f)
+                 + .78f * Envelope(responseTime, 4.32f, 4.95f, 5.43f, 6.32f);
+        }
+
         void ApplySeatedLaugh(float t, float damp)
         {
-            float chuckle = Mathf.Sin(t * 9.2f + phaseOffset);
-            float wave = Mathf.Sin(t * 2.1f + phaseOffset);
+            float burst = LaughBurst();
+            float chuckle = Mathf.Sin(t * 10.7f + phaseOffset) * burst;
+            float wave = Mathf.Sin(t * 2.1f + phaseOffset) * (.16f + .84f * burst);
             float bounce = chuckle * 0.007f;
 
             BlendPelvis(new Vector3(wave * 0.014f, -0.30f + bounce, 0.015f), 2.5f + wave * 3.5f, wave * 5.5f, wave * 2.2f, damp);
@@ -580,28 +548,7 @@ namespace ThatNight.ChapterOne
             BlendBone(lClavicle, lClavRest, -4f - chuckle * 2.5f, 5f, -3f - chuckle * 2.2f, damp);
             BlendBone(rClavicle, rClavRest, -4f - chuckle * 2.5f, -5f, 3f + chuckle * 2.2f, damp);
 
-            if (!isMale)
-            {
-                // Graceful shy/joyful Cambodian bridal laugh: right hand rises softly near collarbone/mouth, left rests warmly!
-                BlendBone(lUpperArm, lUpperRest, -22f, 15f, -7f, damp);
-                BlendBone(lForearm, lForeRest, -56f, 20f, 0f, damp);
-                BlendBone(lHand, lHandRest, 8f, 0f, -6f, damp);
-                BlendBone(rUpperArm, rUpperRest, -52f + chuckle * 3.5f, -28f, 10f, damp);
-                BlendBone(rForearm, rForeRest, -102f + chuckle * 4.0f, -18f, 0f, damp);
-                BlendBone(rHand, rHandRest, 14f, 0f, 12f, damp);
-                BlendFingers(curlDeg: 14f, damp: damp);
-            }
-            else
-            {
-                // Warm open joyful groom laugh leaning playfully forward!
-                BlendBone(lUpperArm, lUpperRest, -28f + wave * 6f, 16f, -9f, damp);
-                BlendBone(rUpperArm, rUpperRest, -34f - wave * 8f, -16f, 11f, damp);
-                BlendBone(lForearm, lForeRest, -58f + chuckle * 5f, 16f, 0f, damp);
-                BlendBone(rForearm, rForeRest, -52f - chuckle * 6f, -14f, 0f, damp);
-                BlendBone(lHand, lHandRest, -6f, 0f, -8f, damp);
-                BlendBone(rHand, rHandRest, -10f, 0f, 10f, damp);
-                BlendFingers(curlDeg: 8f, damp: damp);
-            }
+            ConversationHands(t, chuckle, true, damp);
             ApplySeatedLegs(damp);
         }
 
@@ -632,10 +579,22 @@ namespace ThatNight.ChapterOne
             ApplySeatedLegs(damp);
         }
 
-        /// <summary>
-        /// Expressive standing human conversation (Mother in bedroom, Mother &amp; Auntie Sreymom at evening party):
-        /// automatically gestures warmly with open palms when speaking and nods attentively while listening!
-        /// </summary>
+        // Give one hand the lead. Short accents lift the forearm, pauses let it settle.
+        // The shoulder supplies lateral reach so the elbow only bends in one plane.
+        void ConversationHands(float t, float breath, bool seated, float damp)
+        {
+            // Relax first. Phrase gestures are solved after the chest and shoulders have turned.
+            float arm = seated ? -10f : -2f;
+            float elbow = seated ? -36f : -11f;
+            BlendBone(lUpperArm, lUpperRest, arm + breath, 4f, -6f, damp);
+            BlendBone(rUpperArm, rUpperRest, arm - breath, -4f, 6f, damp);
+            BlendBone(lForearm, lForeRest, elbow, 0, 0, damp);
+            BlendBone(rForearm, rForeRest, elbow, 0, 0, damp);
+            BlendBone(lHand, lHandRest, 4f, 0, -3f, damp);
+            BlendBone(rHand, rHandRest, 4f, 0, 3f, damp);
+            BlendFingers(17f, damp);
+        }
+
         void ApplyStandingConverse(float t, float damp)
         {
             float speaking = speechGestureWeight;
@@ -654,18 +613,7 @@ namespace ThatNight.ChapterOne
             BlendBone(lClavicle, lClavRest, -2f, 4f, -2f, damp);
             BlendBone(rClavicle, rClavRest, -3f, -5f, 2f, damp);
 
-            float lift = 0.5f + 0.5f * Mathf.Sin(t * 1.85f + phaseOffset);
-            // Natural lively Cambodian standing conversation gestures (open warm hands while speaking!)
-            float phraseAccent = Mathf.SmoothStep(0.15f, 1.0f, 0.5f + 0.5f * Mathf.Sin(t * 1.30f + phaseOffset));
-            float voiceBoost = 0.44f + smoothedAudioPulse * 0.56f;
-            float armGesture = speaking * Mathf.Clamp01(phraseAccent * voiceBoost * 0.86f);
-            BlendBone(lUpperArm, lUpperRest, Mathf.Lerp(-4f + breath * 1.2f, -26f - lift * 12f + g2 * 6f, armGesture), Mathf.Lerp(10f, 15f, armGesture), Mathf.Lerp(-5f, -9f, armGesture), damp);
-            BlendBone(rUpperArm, rUpperRest, Mathf.Lerp(-4f + breath * 1.2f, -36f - lift * 18f - g1 * 8f, armGesture), Mathf.Lerp(-10f, -18f, armGesture), Mathf.Lerp(5f, 12f + lift * 5f, armGesture), damp);
-            BlendBone(lForearm, lForeRest, Mathf.Lerp(-14f, -64f + g2 * 12f, armGesture), 16f, 0f, damp);
-            BlendBone(rForearm, rForeRest, Mathf.Lerp(-14f, -70f - g1 * 18f, armGesture), Mathf.Lerp(-16f, -14f, armGesture), 0f, damp);
-            BlendBone(lHand, lHandRest, Mathf.Lerp(8f, -6f + g2 * 10f, armGesture), 0f, Mathf.Lerp(-6f, -10f, armGesture), damp);
-            BlendBone(rHand, rHandRest, Mathf.Lerp(8f, -12f - g1 * 14f, armGesture), 0f, Mathf.Lerp(6f, 12f, armGesture), damp);
-            BlendFingers(curlDeg: Mathf.Lerp(16f, 6f, armGesture), damp: damp);
+            ConversationHands(t, breath, false, damp);
 
             BlendBone(lThigh, lThighRest, -1.5f, -2f, 0f, damp);
             BlendBone(rThigh, rThighRest, -1.0f, 2f, 0f, damp);
@@ -756,8 +704,7 @@ namespace ThatNight.ChapterOne
         {
             float chat = Mathf.Sin(t * 1.35f * personalCadence + phaseOffset);
             float nod = Mathf.Sin(t * 2.15f + 0.7f + phaseOffset) * 5.0f;
-            float eatPh = Mathf.Sin(t * 0.78f + phaseOffset * 1.7f);
-            float lift = Mathf.SmoothStep(0.15f, 0.95f, Mathf.Clamp01(eatPh));
+            float lift = Envelope(Mathf.Repeat(t * personalCadence, 7.6f), .48f, 1.42f, 1.76f, 2.68f);
             float breath = Mathf.Sin(t * 1.7f * personalCadence);
 
             // Real seated diners lean gently toward the table, turn shoulders to chat with neighbors, and eat naturally!

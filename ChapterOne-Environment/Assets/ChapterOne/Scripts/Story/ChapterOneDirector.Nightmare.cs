@@ -109,57 +109,72 @@ namespace ThatNight.ChapterOne
             if (eyelids)
             {
                 fade = 1f;
-                yield return new WaitForSeconds(1.8f);
+                yield return WaitSecondsOrSkip(1.8f);
                 fade = 0f;
 
-                bool awake = false;
-                yield return eyelids.PlayWakingSequence(onHalfAwake: null, onFullyAwake: () => { awake = true; });
-                while (!awake) yield return null;
+                if (!SceneSkipRequested)
+                {
+                    bool awake = false;
+                    Coroutine wakeCo = StartCoroutine(eyelids.PlayWakingSequence(onHalfAwake: null, onFullyAwake: () => { awake = true; }));
+                    while (!awake && !SceneSkipRequested) yield return null;
+                    if (SceneSkipRequested && wakeCo != null)
+                    {
+                        StopCoroutine(wakeCo);
+                        eyelids.openAmount = 1f;
+                        eyelids.drowsiness = 0f;
+                    }
+                }
             }
             else
             {
                 fade = 1f;
-                yield return new WaitForSeconds(1.8f);
-                yield return FadeFromBlack(1.4f);
+                yield return WaitSecondsOrSkip(1.8f);
+                if (!SceneSkipRequested) yield return FadeFromBlack(1.4f);
             }
 
-            Vector3 proppedPos = new Vector3(spawnXZ.x, spawnGroundY + 0.58f, spawnXZ.y);
-            Quaternion glanceLeft = Quaternion.Euler(-4f, wakeYaw - 48f, -5f);
-            Quaternion glanceRight = Quaternion.Euler(-2f, wakeYaw + 54f, 4f);
-            Quaternion glanceBackL = Quaternion.Euler(4f, wakeYaw - 28f, -2f);
-            Quaternion lookTowardTrail = Quaternion.Euler(2f, wakeYaw, 0f);
+            if (!SceneSkipRequested)
+            {
+                Vector3 proppedPos = new Vector3(spawnXZ.x, spawnGroundY + 0.58f, spawnXZ.y);
+                Quaternion glanceLeft = Quaternion.Euler(-4f, wakeYaw - 48f, -5f);
+                Quaternion glanceRight = Quaternion.Euler(-2f, wakeYaw + 54f, 4f);
+                Quaternion glanceBackL = Quaternion.Euler(4f, wakeYaw - 28f, -2f);
+                Quaternion lookTowardTrail = Quaternion.Euler(2f, wakeYaw, 0f);
 
-            yield return GlideCamera(lyingPos, proppedPos, lyingRot, glanceLeft, 1.15f);
-            yield return new WaitForSeconds(0.20f);
-            yield return GlideCamera(proppedPos, proppedPos, glanceLeft, glanceRight, 1.30f);
-            yield return new WaitForSeconds(0.18f);
-            yield return GlideCamera(proppedPos, proppedPos, glanceRight, glanceBackL, 0.95f);
+                yield return GlideCamera(lyingPos, proppedPos, lyingRot, glanceLeft, 1.15f);
+                yield return WaitSecondsOrSkip(0.20f);
+                yield return GlideCamera(proppedPos, proppedPos, glanceLeft, glanceRight, 1.30f);
+                yield return WaitSecondsOrSkip(0.18f);
+                yield return GlideCamera(proppedPos, proppedPos, glanceRight, glanceBackL, 0.95f);
 
-            if (narrative) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_ForestWakeLines());
+                if (narrative && !SceneSkipRequested) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_ForestWakeLines());
 
-            Vector3 standPos = new Vector3(spawnXZ.x, spawnGroundY + ForestExploration.StandingEyeHeight, spawnXZ.y);
-            Quaternion curRot = MainCam ? MainCam.transform.rotation : glanceBackL;
-            yield return GlideCamera(proppedPos, standPos, curRot, lookTowardTrail, 1.25f);
-            if (explorer != null) explorer.CinematicOverride = false;
-            TeleportPlayer(standPos, lookTowardTrail);
+                Vector3 standPos = new Vector3(spawnXZ.x, spawnGroundY + ForestExploration.StandingEyeHeight, spawnXZ.y);
+                Quaternion curRot = MainCam ? MainCam.transform.rotation : glanceBackL;
+                yield return GlideCamera(proppedPos, standPos, curRot, lookTowardTrail, 1.25f);
+                if (explorer != null) explorer.CinematicOverride = false;
+                if (!SceneSkipRequested) TeleportPlayer(standPos, lookTowardTrail);
+            }
 
             // PHASE 2: STAND UP & EXPLORE THE DARK FOREST
-            isStandingUp = true;
-            UnlockPlayer();
-            if (explorer != null)
+            if (!SceneSkipRequested)
             {
-                explorer.RestrictToCompound = false;
-                explorer.FlashlightUnlocked = false;
-                if (explorer.flashlight) explorer.flashlight.enabled = false;
-                explorer.WalkSpeedMultiplier = 2.25f;
-                explorer.SetOpenDreamZone(spawnXZ, toTreeXZ, backAllowance: 38f,
-                    minX: -1650f, maxX: -560f, minZ: 460f, maxZ: 1380f);
+                isStandingUp = true;
+                UnlockPlayer();
+                if (explorer != null)
+                {
+                    explorer.RestrictToCompound = false;
+                    explorer.FlashlightUnlocked = false;
+                    if (explorer.flashlight) explorer.flashlight.enabled = false;
+                    explorer.WalkSpeedMultiplier = 2.25f;
+                    explorer.SetOpenDreamZone(spawnXZ, toTreeXZ, backAllowance: 38f,
+                        minX: -1650f, maxX: -560f, minZ: 460f, maxZ: 1380f);
+                }
+
+                if (narrative && !SceneSkipRequested) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_AfterFlashlightLines());
             }
 
-            if (narrative) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_AfterFlashlightLines());
-
             // PHASE 3: OPEN FOREST EXPLORATION — WIND+LEAVES -> CLEAR WIND ONLY, 0%->60% TENSION & 3-STEP TASK FLOW
-            objective = "Follow the crying sound";
+            objective = SceneSkipRequested ? "" : "Follow the crying sound";
             bool playedBigTreeZoom = false;
             bool playedCryingZoom = false;
             Vector3 treeBase = new(-880f, 20.88f, 1020f);
@@ -167,7 +182,7 @@ namespace ThatNight.ChapterOne
             Vector2 ghostXZ = new(ghostWorldPos.x, ghostWorldPos.z);
             Vector2 treeXZ = new(treeBase.x, treeBase.z);
 
-            while (currentScene == GameScene.Scene00_ForestNightmare)
+            while (currentScene == GameScene.Scene00_ForestNightmare && !SceneSkipRequested)
             {
                 cam = MainCam;
                 if (cam)
@@ -252,6 +267,8 @@ namespace ThatNight.ChapterOne
             SequenceBusy = true;
             try
             {
+                if (!SceneSkipRequested)
+                {
                 LockPlayer();
                 objective = "";
                 if (ghostWoman)
@@ -293,49 +310,49 @@ namespace ThatNight.ChapterOne
                 }
 
                 // PHASE 5: BRIDE ASKS -> LOVE & PROMISES (STILL 0%) -> BETRAYAL CUE STARTS SINGLE 0% -> 50% FLOW!
-                if (narrative) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_BrideAsksGhostLines());
-                if (ghostWoman)
+                if (narrative && !SceneSkipRequested) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_BrideAsksGhostLines());
+                if (ghostWoman && !SceneSkipRequested)
                     ghostWoman.SetState(GhostAnimState.Storytelling);
 
-                if (narrative) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_GhostStory_LoveAndPromises());
+                if (narrative && !SceneSkipRequested) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_GhostStory_LoveAndPromises());
                 Vector3 s1Raw = Vector3.Lerp(stopBehindPos, new Vector3(ghostWorldPos.x, stopBehindPos.y, ghostWorldPos.z), 0.16f);
                 Vector3 s1Pos = new Vector3(s1Raw.x, GroundHeightAt(s1Raw.x, s1Raw.z) + ForestExploration.StandingEyeHeight, s1Raw.z);
-                yield return AutoWalkCameraTo(s1Pos, new Vector3(ghostWorldPos.x, s1Pos.y, ghostWorldPos.z), 0.9f);
+                if (!SceneSkipRequested) yield return AutoWalkCameraTo(s1Pos, new Vector3(ghostWorldPos.x, s1Pos.y, ghostWorldPos.z), 0.9f);
 
                 // EXACT CUE ("But he lied to me..." / betrayal): start ONE continuous horror flow smoothly from 0% -> 50%!
-                if (ghostWoman)
+                if (ghostWoman && !SceneSkipRequested)
                 {
                     ghostWoman.StartHorrorTension(0.0f);
                     ghostWoman.SetHorrorTension(0.24f, 0.35f);
                 }
-                if (narrative) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_GhostStory_BetrayalAndSuffering());
+                if (narrative && !SceneSkipRequested) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_GhostStory_BetrayalAndSuffering());
                 Vector3 s2Raw = Vector3.Lerp(stopBehindPos, new Vector3(ghostWorldPos.x, stopBehindPos.y, ghostWorldPos.z), 0.30f);
                 Vector3 s2Pos = new Vector3(s2Raw.x, GroundHeightAt(s2Raw.x, s2Raw.z) + ForestExploration.StandingEyeHeight, s2Raw.z);
-                if (ghostWoman) ghostWoman.SetHorrorTension(0.34f, 0.50f);
-                yield return AutoWalkCameraTo(s2Pos, new Vector3(ghostWorldPos.x, s2Pos.y, ghostWorldPos.z), 0.9f);
+                if (ghostWoman && !SceneSkipRequested) ghostWoman.SetHorrorTension(0.34f, 0.50f);
+                if (!SceneSkipRequested) yield return AutoWalkCameraTo(s2Pos, new Vector3(ghostWorldPos.x, s2Pos.y, ghostWorldPos.z), 0.9f);
 
-                if (ghostWoman) ghostWoman.SetState(GhostAnimState.AngerBuilding);
-                if (forestFlashlight) forestFlashlight.SetHorrorFlicker(0.38f);
-                yield return new WaitForSeconds(0.55f);
+                if (ghostWoman && !SceneSkipRequested) ghostWoman.SetState(GhostAnimState.AngerBuilding);
+                if (forestFlashlight && !SceneSkipRequested) forestFlashlight.SetHorrorFlicker(0.38f);
+                yield return WaitSecondsOrSkip(0.55f);
 
-                if (narrative) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_GhostStory_AngerAndSnap());
+                if (narrative && !SceneSkipRequested) yield return narrative.PlayAndWait(ChapterOneNarrative.Scene00_GhostStory_AngerAndSnap());
 
                 // PHASE 6A: SLOW TURN & GLANCE AT PLAYER -> HORROR SOUND HITS MAX!
-                yield return new WaitForSeconds(0.20f);
-                if (explorer != null)
+                yield return WaitSecondsOrSkip(0.20f);
+                if (!SceneSkipRequested && explorer != null)
                 {
                     explorer.CinematicOverride = true;
                     explorer.LookClamped = false;
                     explorer.ControlsLocked = true;
                     explorer.GlanceLocked = true;
                 }
-                if (forestFlashlight) forestFlashlight.SetHorrorFlicker(0.75f);
+                if (forestFlashlight && !SceneSkipRequested) forestFlashlight.SetHorrorFlicker(0.75f);
 
                 Vector3 brideEyePos = MainCam ? MainCam.transform.position : s2Pos;
-                if (ghostWoman) ghostWoman.SetState(GhostAnimState.AngryTurnAndNeckCircle, brideEyePos);
+                if (ghostWoman && !SceneSkipRequested) ghostWoman.SetState(GhostAnimState.AngryTurnAndNeckCircle, brideEyePos);
 
                 float turnWatch = 0f;
-                while (turnWatch < 2.55f)
+                while (turnWatch < 2.55f && !SceneSkipRequested)
                 {
                     turnWatch += Time.deltaTime;
                     if (MainCam && ghostWoman)
@@ -350,104 +367,115 @@ namespace ThatNight.ChapterOne
                 }
 
                 // PHASE 6B: GHOST SCARY-WALKS FORWARD A LITTLE WHILE PLAYER STUMBLES BACKWARD WITH DIALOGUE!
-                if (forestFlashlight) forestFlashlight.SetHorrorFlicker(0.92f);
-                Vector3 retreatStart = MainCam ? MainCam.transform.position : brideEyePos;
-                Vector3 awayFromGhost = retreatStart - (ghostWoman ? ghostWoman.transform.position : ghostWorldPos);
-                awayFromGhost.y = 0f;
-                awayFromGhost = awayFromGhost.sqrMagnitude > 0.01f ? awayFromGhost.normalized : -Vector3.forward;
-                Vector3 retreatRaw = retreatStart + awayFromGhost * 2.15f;
-                Vector3 retreatEnd = new Vector3(retreatRaw.x, GroundHeightAt(retreatRaw.x, retreatRaw.z) + ForestExploration.StandingEyeHeight, retreatRaw.z);
-
-                if (ghostWoman)
+                if (!SceneSkipRequested)
                 {
-                    ghostWoman.SetState(GhostAnimState.ScaryWalk, retreatEnd);
-                    ghostWoman.UpdateStalkTarget(retreatEnd, stopDist: 2.65f);
-                }
+                    if (forestFlashlight) forestFlashlight.SetHorrorFlicker(0.92f);
+                    Vector3 retreatStart = MainCam ? MainCam.transform.position : brideEyePos;
+                    Vector3 awayFromGhost = retreatStart - (ghostWoman ? ghostWoman.transform.position : ghostWorldPos);
+                    awayFromGhost.y = 0f;
+                    awayFromGhost = awayFromGhost.sqrMagnitude > 0.01f ? awayFromGhost.normalized : -Vector3.forward;
+                    Vector3 retreatRaw = retreatStart + awayFromGhost * 2.15f;
+                    Vector3 retreatEnd = new Vector3(retreatRaw.x, GroundHeightAt(retreatRaw.x, retreatRaw.z) + ForestExploration.StandingEyeHeight, retreatRaw.z);
 
-                // Trigger frightened Bride dialogue while walking backward simultaneously
-                bool retreatDialogueDone = false;
-                if (narrative)
-                    narrative.PlaySequence(ChapterOneNarrative.Scene00_BrideRetreatLines(), () => retreatDialogueDone = true);
-                else
-                    retreatDialogueDone = true;
-
-                float retreatElapsed = 0f;
-                const float retreatDur = 2.60f;
-                while (retreatElapsed < retreatDur || !retreatDialogueDone)
-                {
-                    retreatElapsed += Time.deltaTime;
-                    float u = Mathf.Clamp01(retreatElapsed / retreatDur);
-                    float smooth = Mathf.SmoothStep(0f, 1f, u);
-
-                    if (MainCam)
+                    if (ghostWoman)
                     {
-                        Vector3 camPos = Vector3.Lerp(retreatStart, retreatEnd, smooth);
-                        // Nervous stumbling backward footstep bob
-                        camPos.y += Mathf.Sin(retreatElapsed * 9.5f) * 0.024f * (1f - u * 0.5f);
-                        MainCam.transform.position = camPos;
+                        ghostWoman.SetState(GhostAnimState.ScaryWalk, retreatEnd);
+                        ghostWoman.UpdateStalkTarget(retreatEnd, stopDist: 2.65f);
+                    }
 
-                        if (ghostWoman)
+                    bool retreatDialogueDone = false;
+                    if (narrative)
+                        narrative.PlaySequence(ChapterOneNarrative.Scene00_BrideRetreatLines(), () => retreatDialogueDone = true);
+                    else
+                        retreatDialogueDone = true;
+
+                    float retreatElapsed = 0f;
+                    const float retreatDur = 2.60f;
+                    while ((retreatElapsed < retreatDur || !retreatDialogueDone) && !SceneSkipRequested)
+                    {
+                        retreatElapsed += Time.deltaTime;
+                        float u = Mathf.Clamp01(retreatElapsed / retreatDur);
+                        float smooth = Mathf.SmoothStep(0f, 1f, u);
+
+                        if (MainCam)
                         {
-                            ghostWoman.UpdateStalkTarget(camPos, stopDist: 2.55f);
-                            Vector3 lookPt = ghostWoman.GetHeadWorldPosition();
-                            lookPt.y = Mathf.Max(lookPt.y, camPos.y - 0.04f);
-                            Quaternion targetR = Quaternion.LookRotation((lookPt - camPos).normalized);
-                            MainCam.transform.rotation = Quaternion.Slerp(MainCam.transform.rotation, targetR, Time.deltaTime * 8f);
+                            Vector3 camPos = Vector3.Lerp(retreatStart, retreatEnd, smooth);
+                            camPos.y += Mathf.Sin(retreatElapsed * 9.5f) * 0.024f * (1f - u * 0.5f);
+                            MainCam.transform.position = camPos;
+
+                            if (ghostWoman)
+                            {
+                                ghostWoman.UpdateStalkTarget(camPos, stopDist: 2.55f);
+                                Vector3 lookPt = ghostWoman.GetHeadWorldPosition();
+                                lookPt.y = Mathf.Max(lookPt.y, camPos.y - 0.04f);
+                                Quaternion targetR = Quaternion.LookRotation((lookPt - camPos).normalized);
+                                MainCam.transform.rotation = Quaternion.Slerp(MainCam.transform.rotation, targetR, Time.deltaTime * 8f);
+                            }
+                        }
+                        shake = Mathf.Lerp(0.014f, 0.026f, u);
+                        if (retreatElapsed >= 4.2f) break;
+                        yield return null;
+                    }
+
+                    // PHASE 6C: GHOST LOOMS & SAYS "YOU WILL PAY BACK!"
+                    if (!SceneSkipRequested)
+                    {
+                        Vector3 finalPlayerEye = MainCam ? MainCam.transform.position : retreatEnd;
+                        if (ghostWoman) ghostWoman.SetState(GhostAnimState.ThreatenLoom, finalPlayerEye);
+                        if (forestFlashlight) forestFlashlight.SetHorrorFlicker(1.0f);
+
+                        bool paybackDone = false;
+                        if (narrative)
+                            narrative.PlaySequence(ChapterOneNarrative.Scene00_GhostPayBackLine(), () => paybackDone = true);
+                        else
+                            paybackDone = true;
+
+                        float paybackWatch = 0f;
+                        while (!paybackDone && paybackWatch < 3.0f && !SceneSkipRequested)
+                        {
+                            paybackWatch += Time.deltaTime;
+                            if (MainCam && ghostWoman)
+                            {
+                                Vector3 lookPt = ghostWoman.GetHeadWorldPosition();
+                                Quaternion targetR = Quaternion.LookRotation((lookPt - MainCam.transform.position).normalized);
+                                MainCam.transform.rotation = Quaternion.Slerp(MainCam.transform.rotation, targetR, Time.deltaTime * 9f);
+                            }
+                            shake = Mathf.Lerp(0.022f, 0.036f, Mathf.Clamp01(paybackWatch / 1.75f));
+                            yield return null;
+                        }
+
+                        // PHASE 6D: GHOST FLIES HORIZONTALLY LIKE SUPERMAN STRAIGHT TO GRAB THE PLAYER'S NECK!
+                        if (!SceneSkipRequested)
+                        {
+                            bool neckGrabImpact = false;
+                            finalPlayerEye = MainCam ? MainCam.transform.position : retreatEnd;
+                            if (ghostWoman)
+                                ghostWoman.SetState(GhostAnimState.FlyingNeckGrab, finalPlayerEye, () => neckGrabImpact = true);
+
+                            float flySafety = 0f;
+                            while (!neckGrabImpact && flySafety < 1.65f && !SceneSkipRequested)
+                            {
+                                flySafety += Time.deltaTime;
+                                if (MainCam && ghostWoman)
+                                {
+                                    Vector3 targetPt = ghostWoman.GetHeadWorldPosition();
+                                    Quaternion targetR = Quaternion.LookRotation((targetPt - MainCam.transform.position).normalized);
+                                    MainCam.transform.rotation = Quaternion.Slerp(MainCam.transform.rotation, targetR, Time.deltaTime * 16f);
+                                }
+                                shake = Mathf.Lerp(0.032f, 0.085f, Mathf.Clamp01(flySafety / 0.55f));
+                                yield return null;
+                            }
+
+                            if (!SceneSkipRequested)
+                            {
+                                shadowScareFlash = 1.0f;
+                                shake = 0.11f;
+                                yield return WaitSecondsOrSkip(0.14f);
+                            }
                         }
                     }
-                    shake = Mathf.Lerp(0.014f, 0.026f, u);
-                    if (retreatElapsed >= 4.2f) break; // safety cap
-                    yield return null;
                 }
-
-                // PHASE 6C: GHOST LOOMS & SAYS "YOU WILL PAY BACK!"
-                Vector3 finalPlayerEye = MainCam ? MainCam.transform.position : retreatEnd;
-                if (ghostWoman) ghostWoman.SetState(GhostAnimState.ThreatenLoom, finalPlayerEye);
-                if (forestFlashlight) forestFlashlight.SetHorrorFlicker(1.0f);
-
-                bool paybackDone = false;
-                if (narrative)
-                    narrative.PlaySequence(ChapterOneNarrative.Scene00_GhostPayBackLine(), () => paybackDone = true);
-                else
-                    paybackDone = true;
-
-                float paybackWatch = 0f;
-                while (!paybackDone && paybackWatch < 3.0f)
-                {
-                    paybackWatch += Time.deltaTime;
-                    if (MainCam && ghostWoman)
-                    {
-                        Vector3 lookPt = ghostWoman.GetHeadWorldPosition();
-                        Quaternion targetR = Quaternion.LookRotation((lookPt - MainCam.transform.position).normalized);
-                        MainCam.transform.rotation = Quaternion.Slerp(MainCam.transform.rotation, targetR, Time.deltaTime * 9f);
-                    }
-                    shake = Mathf.Lerp(0.022f, 0.036f, Mathf.Clamp01(paybackWatch / 1.75f));
-                    yield return null;
                 }
-
-                // PHASE 6D: GHOST FLIES HORIZONTALLY LIKE SUPERMAN STRAIGHT TO GRAB THE PLAYER'S NECK!
-                bool neckGrabImpact = false;
-                finalPlayerEye = MainCam ? MainCam.transform.position : retreatEnd;
-                if (ghostWoman)
-                    ghostWoman.SetState(GhostAnimState.FlyingNeckGrab, finalPlayerEye, () => neckGrabImpact = true);
-
-                float flySafety = 0f;
-                while (!neckGrabImpact && flySafety < 1.65f)
-                {
-                    flySafety += Time.deltaTime;
-                    if (MainCam && ghostWoman)
-                    {
-                        Vector3 targetPt = ghostWoman.GetHeadWorldPosition();
-                        Quaternion targetR = Quaternion.LookRotation((targetPt - MainCam.transform.position).normalized);
-                        MainCam.transform.rotation = Quaternion.Slerp(MainCam.transform.rotation, targetR, Time.deltaTime * 16f);
-                    }
-                    shake = Mathf.Lerp(0.032f, 0.085f, Mathf.Clamp01(flySafety / 0.55f));
-                    yield return null;
-                }
-
-                shadowScareFlash = 1.0f;
-                shake = 0.11f;
-                yield return new WaitForSeconds(0.14f);
 
                 // INSTANT SMASH-CUT TO PURE BLACK SCREEN & DEAD SILENCE FOR 2 FULL SECONDS!
                 shadowScareFlash = 0f;
@@ -457,14 +485,18 @@ namespace ThatNight.ChapterOne
                 if (ghostWoman)
                 {
                     ghostWoman.StopHorrorTension(immediate: true);
+                    ghostWoman.SetCryingAudioActive(false);
                     ghostWoman.SetState(GhostAnimState.Hidden);
                 }
                 if (forestFlashlight) forestFlashlight.HideAfterNightmare(explorer);
+                if (eyelids) { eyelids.openAmount = 1f; eyelids.drowsiness = 0f; }
                 if (explorer != null) explorer.MuteForestWind = true;
                 if (ambience) ambience.SetScene(AmbienceScene.Silent);
 
                 // Hold pure black silence for 2.0 seconds before ringtone + Mom calling wake her in Scene 02!
-                yield return new WaitForSeconds(2.0f);
+                if (!ConsumeSceneSkip())
+                    yield return WaitSecondsOrSkip(2.0f);
+                ConsumeSceneSkip();
 
                 if (forestNightmareRoot) forestNightmareRoot.gameObject.SetActive(false);
                 if (explorer != null)
@@ -484,7 +516,12 @@ namespace ThatNight.ChapterOne
             {
                 shadowScareFlash = 0f;
                 shake = 0f;
-                if (ghostWoman) ghostWoman.StopHorrorTension(immediate: true);
+                if (ghostWoman)
+                {
+                    ghostWoman.StopHorrorTension(immediate: true);
+                    ghostWoman.SetCryingAudioActive(false);
+                }
+                if (eyelids) { eyelids.openAmount = 1f; eyelids.drowsiness = 0f; }
                 if (explorer != null)
                 {
                     explorer.MuteForestWind = false;

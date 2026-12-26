@@ -197,6 +197,169 @@ namespace ThatNight.ChapterOne.Cinematic
             return go;
         }
 
+        /// <summary>
+        /// Traditional Cambodian Ceremonial Wedding Umbrella (ឆ័ត្រប្រពៃណី) carried by the Lead Sub-Groom
+        /// shading the Groom during Hae Jomnun / Hae Konlos. Tilted gracefully toward the Groom (-X local)
+        /// with exact LeftGrip &amp; RightGrip shaft handles for two-handed Arm IK!
+        /// </summary>
+        public GameObject CreateCeremonialWeddingUmbrella(Transform holder, bool tiltTowardLeft = true)
+        {
+            var go = new GameObject("Khmer Ceremonial Wedding Umbrella");
+            go.transform.SetParent(holder, false);
+            float sideSign = tiltTowardLeft ? 1f : -1f;
+            // Held comfortably in front of Sub-Groom's chest and tilted gently toward Groom beside him
+            go.transform.localPosition = new Vector3(-0.12f * sideSign, 1.16f, 0.28f);
+            go.transform.localRotation = Quaternion.Euler(7f, 0f, 18f * sideSign);
+
+            // Warm ceremonial gold that gleams richly even in shaded undersides (avoids dark metallic sky reflection)
+            Material warmTrimGold = MakeMat(new Color(0.98f, 0.80f, 0.28f), 0.56f, 0.34f);
+
+            // Polished teak & gold wooden shaft (from waist handle bottom up to high canopy apex)
+            AddPart(go.transform, "UmbrellaShaft", new Vector3(0f, 0.38f, 0f), new Vector3(0.022f, 0.80f, 0.022f), DarkTeak, PrimitiveType.Cylinder);
+            AddPart(go.transform, "GripFerruleBottom", new Vector3(0f, -0.36f, 0f), new Vector3(0.032f, 0.06f, 0.032f), warmTrimGold, PrimitiveType.Cylinder);
+            AddPart(go.transform, "GripFerruleMid",    new Vector3(0f,  0.05f, 0f), new Vector3(0.028f, 0.025f, 0.028f), warmTrimGold, PrimitiveType.Cylinder);
+            AddPart(go.transform, "CanopyRunnerCollar",new Vector3(0f,  0.96f, 0f), new Vector3(0.044f, 0.035f, 0.044f), warmTrimGold, PrimitiveType.Cylinder);
+
+            // Sculpted pleated crimson-gold brocade umbrella dome + gilded scalloped trim + Angkorian lotus finial!
+            var canopyRoot = new GameObject("UmbrellaCanopy");
+            canopyRoot.transform.SetParent(go.transform, false);
+            canopyRoot.transform.localPosition = new Vector3(0f, 1.02f, 0f);
+            AddMeshPart(canopyRoot.transform, "CanopyDome", Vector3.zero, Vector3.one, CrimsonSilk, KhmerMeshLibrary.SculptedCeremonialUmbrellaCanopy());
+            AddMeshPart(canopyRoot.transform, "CanopyGoldInnerOverlay", new Vector3(0f, 0.006f, 0f), new Vector3(0.68f, 0.86f, 0.68f), BrocadeGold, KhmerMeshLibrary.SculptedCeremonialUmbrellaCanopy());
+            // Golden trim band encircling outer rim + 12 delicate hanging golden tassels
+            AddMeshPart(canopyRoot.transform, "GoldRimBand", new Vector3(0f, -0.008f, 0f), new Vector3(10.6f, 1.15f, 10.6f), warmTrimGold, KhmerMeshLibrary.SculptedJasmineGarland());
+            for (int i = 0; i < 12; i++)
+            {
+                float a = (i / 12f) * Mathf.PI * 2f;
+                float rx = Mathf.Cos(a) * 0.675f;
+                float rz = Mathf.Sin(a) * 0.675f;
+                AddPart(canopyRoot.transform, $"GoldTassel_{i}", new Vector3(rx, -0.105f, rz), new Vector3(0.016f, 0.045f, 0.016f), warmTrimGold, PrimitiveType.Capsule);
+            }
+            // Underside radiating golden spokes for realism from low angles
+            for (int r = 0; r < 8; r++)
+            {
+                float a = (r / 8f) * Mathf.PI * 2f;
+                var spoke = AddPart(canopyRoot.transform, $"Spoke_{r}", new Vector3(Mathf.Cos(a) * 0.30f, 0.04f, Mathf.Sin(a) * 0.30f), new Vector3(0.008f, 0.32f, 0.008f), warmTrimGold, PrimitiveType.Cylinder);
+                spoke.localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 78f);
+            }
+            // Golden Angkorian lotus finial spire on apex
+            AddPart(canopyRoot.transform, "FinialBase", new Vector3(0f, 0.25f, 0f), new Vector3(0.068f, 0.032f, 0.068f), warmTrimGold, PrimitiveType.Sphere);
+            AddPart(canopyRoot.transform, "FinialSpire", new Vector3(0f, 0.34f, 0f), new Vector3(0.022f, 0.10f, 0.022f), warmTrimGold, PrimitiveType.Capsule);
+
+            // Two-handed grip handles directly on the wooden shaft (Left lower, Right higher)
+            AttachGripHandles(go.transform, new Vector3(-0.012f, -0.06f, 0f), new Vector3(0.012f, 0.16f, 0f));
+            AllCreated.Add(go);
+            return go;
+        }
+
+        /// <summary>
+        /// Builds the lush jasmine, marigold &amp; pink-lotus flower garland geometry onto the given parent.
+        /// Used identically on the Groom's Cheung Pean, during the animated exchange, and worn around Bride &amp; Groom's necks!
+        /// </summary>
+        void BuildWeddingFlowerGarlandVisuals(Transform parent)
+        {
+            // Main lush white jasmine garland loop
+            AddMeshPart(parent, "JasmineGarlandLoop", Vector3.zero, Vector3.one, Jasmine, KhmerMeshLibrary.SculptedWeddingFlowerNecklace());
+
+            // Alternating golden marigold & pink lotus blossom accents embedded along the front U-curve
+            float[] accentPhis = { -1.15f, -0.78f, -0.42f, 0f, 0.42f, 0.78f, 1.15f };
+            for (int i = 0; i < accentPhis.Length; i++)
+            {
+                float phi = accentPhis[i];
+                float cosP = Mathf.Cos(phi);
+                float sinP = Mathf.Sin(phi);
+                float frontW = 0.5f * (1f + cosP);
+                float x = sinP * Mathf.Lerp(0.088f, 0.104f, Mathf.Sin(frontW * Mathf.PI));
+                float y = Mathf.Lerp(0.062f, -0.148f, Mathf.Pow(frontW, 1.35f));
+                float z = Mathf.Lerp(-0.072f, 0.136f, Mathf.Pow(frontW, 0.88f)) + 0.010f;
+                Material mat = (i == 3) ? LotusPink : (i % 2 == 0 ? Marigold : LotusPink);
+                float sz = (i == 3) ? 0.034f : 0.026f;
+                AddPart(parent, $"BlossomAccent_{i}", new Vector3(x, y, z), Vector3.one * sz, mat, PrimitiveType.Sphere);
+            }
+
+            // Iconic Cambodian wedding garland front tassel drop (ផ្កាចុងភួង — marigold + jasmine + pink rose bud)
+            AddPart(parent, "TasselStem",     new Vector3(0f, -0.185f, 0.140f), new Vector3(0.020f, 0.042f, 0.020f), Jasmine, PrimitiveType.Capsule);
+            AddPart(parent, "TasselMarigold", new Vector3(0f, -0.215f, 0.142f), new Vector3(0.032f, 0.026f, 0.032f), Marigold, PrimitiveType.Sphere);
+            AddPart(parent, "TasselRoseTip",  new Vector3(0f, -0.244f, 0.142f), new Vector3(0.024f, 0.030f, 0.024f), CrimsonSilk, PrimitiveType.Sphere);
+        }
+
+        /// <summary>
+        /// Groom's Golden Cheung Pean (ជើងពាន) carrying TWO lush Cambodian Wedding Flower Necklaces (កម្រងផ្កា)
+        /// ready for the Hae Jomnun flower-exchange ceremony at the entrance!
+        /// </summary>
+        public GameObject CreateGroomCheungPeanWithFlowerNecklaces(
+            Transform holder,
+            out GameObject trayGarlandForBride,
+            out GameObject trayGarlandForGroom)
+        {
+            var go = new GameObject("Groom Golden Cheung Pean with Flower Necklaces");
+            go.transform.SetParent(holder, false);
+            go.transform.localPosition = new Vector3(0f, 1.00f, 0.29f);
+            go.transform.localScale = Vector3.one * 0.94f;
+
+            // Gleaming warm brass-gold Khmer footed lotus tray (ជើងពាន) that stays rich golden even in shadow
+            Material cheungPeanGold = MakeTexturedMat(new Color(0.98f, 0.80f, 0.28f), 0.64f, 0.44f, texMetalColor, texMetalNorm, 0.35f, Vector2.one * 2f);
+            AddMeshPart(go.transform, "CheungPeanGoldBowl", Vector3.zero, Vector3.one, cheungPeanGold, KhmerMeshLibrary.SculptedJerngPeanBowl());
+            AddPart(go.transform, "CrimsonSilkTrayLiner", new Vector3(0f, 0.024f, 0f), new Vector3(0.28f, 0.014f, 0.28f), CrimsonSilk, PrimitiveType.Cylinder);
+            AddMeshPart(go.transform, "GoldFloralRimTrim", new Vector3(0f, 0.046f, 0f), new Vector3(2.45f, 1.15f, 2.45f), BananaLeaf, KhmerMeshLibrary.SculptedJasmineGarland());
+
+            // Flower Necklace #1 (for Bride) coiled naturally flat atop the right-front cushion of the Cheung Pean
+            trayGarlandForBride = new GameObject("TrayFlowerNecklace_ForBride");
+            trayGarlandForBride.transform.SetParent(go.transform, false);
+            trayGarlandForBride.transform.localPosition = new Vector3(0.036f, 0.064f, 0.018f);
+            trayGarlandForBride.transform.localRotation = Quaternion.Euler(-86f, 34f, 6f);
+            trayGarlandForBride.transform.localScale = new Vector3(0.76f, 0.72f, 0.68f);
+            BuildWeddingFlowerGarlandVisuals(trayGarlandForBride.transform);
+
+            // Flower Necklace #2 (for Groom) coiled neatly beside it atop the left-back cushion of the Cheung Pean
+            trayGarlandForGroom = new GameObject("TrayFlowerNecklace_ForGroom");
+            trayGarlandForGroom.transform.SetParent(go.transform, false);
+            trayGarlandForGroom.transform.localPosition = new Vector3(-0.036f, 0.072f, -0.012f);
+            trayGarlandForGroom.transform.localRotation = Quaternion.Euler(-86f, -32f, -6f);
+            trayGarlandForGroom.transform.localScale = new Vector3(0.76f, 0.72f, 0.68f);
+            BuildWeddingFlowerGarlandVisuals(trayGarlandForGroom.transform);
+
+            AttachGripHandles(go.transform, new Vector3(-0.135f, -0.090f, -0.105f), new Vector3(0.135f, -0.090f, -0.105f));
+            AllCreated.Add(go);
+            return go;
+        }
+
+        /// <summary>
+        /// Standalone animated Wedding Flower Garland held between both hands while placing it over Bride or Groom's neck!
+        /// </summary>
+        public GameObject CreateHandheldWeddingFlowerNecklace(string name)
+        {
+            var go = new GameObject(name);
+            BuildWeddingFlowerGarlandVisuals(go.transform);
+            AllCreated.Add(go);
+            return go;
+        }
+
+        /// <summary>
+        /// Attaches a lush Cambodian wedding flower garland necklace worn around Bride or Groom's collarbone/shoulders
+        /// (parented to Bip01 Spine2 so it breathes and bows naturally during Sampeah!).
+        /// </summary>
+        public GameObject AttachWornWeddingFlowerNecklace(Transform actorRoot, bool isMale)
+        {
+            if (!actorRoot) return null;
+            Transform chestBone = FindDeep(actorRoot, "Bip01 Spine2") ?? actorRoot;
+            var anchor = new GameObject(isMale ? "WornGroomFlowerNecklace" : "WornBrideFlowerNecklace");
+            anchor.transform.SetParent(chestBone, false);
+            anchor.transform.position = chestBone.position;
+            anchor.transform.rotation = actorRoot.rotation;
+            // Groom's royal brocade coat is fuller over the chest, so offset forward & slightly wider so zero jasmine petals sink into the coat!
+            Vector3 worldOffset = actorRoot.TransformVector(isMale
+                ? new Vector3(0f, 0.164f, 0.044f)
+                : new Vector3(0f, 0.134f, 0.020f));
+            anchor.transform.position = chestBone.position + worldOffset;
+            anchor.transform.localScale = isMale
+                ? new Vector3(1.18f, 1.06f, 1.24f)
+                : new Vector3(0.98f, 0.96f, 1.00f);
+            BuildWeddingFlowerGarlandVisuals(anchor.transform);
+            AllCreated.Add(anchor);
+            return anchor;
+        }
+
         public GameObject CreateCeremonialPkaSla(Transform holder)
         {
             var go = new GameObject("Khmer Ceremonial Pka Sla");

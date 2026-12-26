@@ -9,6 +9,6 @@ $windowStyle = if ($CaptureOnly) { 'Hidden' } else { 'Normal' }
 $startedAt = [DateTime]::UtcNow
 $process = Start-Process -FilePath $exe -ArgumentList $arguments -WindowStyle $windowStyle -PassThru -Wait
 if ($process.ExitCode -ne 0) { throw "Review failed. Read $log" }
-$resultPath = Join-Path $projectFolder 'Review\result.json'
+$resultPath = Join-Path $projectFolder 'Builds\Review\result.json'
 if (-not (Test-Path -LiteralPath $resultPath) -or (Get-Item -LiteralPath $resultPath).LastWriteTimeUtc -lt $startedAt) { throw 'Review ended before producing a new result. Existing captures may be from an earlier build.' }
 Get-Content -LiteralPath $resultPath -Raw

@@ -207,6 +207,23 @@ namespace ThatNight.ChapterOne.Cinematic
                 new CinematicCue(0.32f, DialogueSpeaker.Bride, "Bopha", "I keep remembering that crying woman from my dream at dawn... I don't know why, my chest feels so heavy tonight.", "S27_Bride_02"),
                 new CinematicCue(0.68f, DialogueSpeaker.Groom, "Vanna", "Hey, look at me... It was only a bad dream, Bopha. Look around—our whole family is downstairs, and I'm right here holding your hand.", "S27_Groom_03"),
             };
+            // Move to the open side of the chair. Both actors aim at the same point,
+            // independent of which skeleton Unity evaluates first.
+            Vector3 besideChair = BrideVanityPos + new Vector3(-.61f, 0f, .27f);
+            Vector3 handMeeting = BrideVanityPos + new Vector3(-.275f, .985f, .265f);
+            Quaternion faceChair = Quaternion.LookRotation(BrideVanityPos - besideChair);
+            Quaternion walkToChair = Quaternion.LookRotation(Vector3.ProjectOnPlane(besideChair - GroomBedSeatPos, Vector3.up));
+            Vector3 nearEye = new(-5.15f, 25.10f, 26.00f);
+            Vector3 nearLook = BrideVanityPos + new Vector3(-.33f, 1.31f, .16f);
+
+            void Comfort(float amount)
+            {
+                if (!cast.Bride || !cast.Groom) return;
+                cast.Groom.comfortGrip = cast.Bride.comfortGrip = amount;
+                cast.Bride.holdRightHandWorldPos = amount > 0f ? handMeeting + Vector3.down * .016f : (Vector3?)null;
+                cast.Groom.holdLeftHandWorldPos = amount > 0f ? handMeeting + Vector3.up * .016f : (Vector3?)null;
+            }
+
             bool s27ChillWhisper = false;
 
             yield return ctx.RunDialogueShot("S27_Room_BrideAtVanity", 20.4f, s27Cues, (u, dt) =>
@@ -240,17 +257,28 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
                 if (cast.Groom)
                 {
-                    cast.Groom.mode = KhmerAnimMode.SeatedConverse;
+                    float rise = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.43f, .46f, u));
+                    float cross = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.455f, .684f, u));
+                    Vector3 at = Vector3.Lerp(GroomBedSeatPos, besideChair, cross);
+                    at.y = Mathf.Lerp(GroomBedSeatPos.y, besideChair.y, rise);
+                    Quaternion facing = Quaternion.Slerp(walkToChair, faceChair, Mathf.InverseLerp(.62f, .69f, u));
+                    cast.Groom.transform.SetPositionAndRotation(at, facing);
+                    cast.Groom.mode = u < .43f ? KhmerAnimMode.SeatedConverse :
+                        u < .674f ? KhmerAnimMode.WalkNatural : KhmerAnimMode.StandingConverse;
+                    Comfort(Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.695f, .75f, u)));
                     cast.Groom.emotion = u < 0.76f ? KhmerEmotion.Worried : KhmerEmotion.Neutral;
                     cast.Groom.lookWorldPos = bHead;
                 }
 
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
-                Vector3 otsStart = CinematicCameraRig.ComputeOTSPose(bHead, gHead, sideSign: -1f, backFromListener: -1.45f, sideOffset: 0.90f, heightOffset: 0.02f);
-                Vector3 otsEnd   = CinematicCameraRig.ComputeOTSPose(bHead, gHead, sideSign: -1f, backFromListener: -1.68f, sideOffset: 0.70f, heightOffset: 0.00f);
+                Vector3 otsStart = CinematicCameraRig.ComputeOTSPose(bHead, groomHeadFallback, sideSign: -1f, backFromListener: -1.45f, sideOffset: 0.90f, heightOffset: 0.02f);
+                Vector3 otsEnd   = CinematicCameraRig.ComputeOTSPose(bHead, groomHeadFallback, sideSign: -1f, backFromListener: -1.68f, sideOffset: 0.70f, heightOffset: 0.00f);
                 Vector3 eye = Vector3.Lerp(otsStart, otsEnd, e);
                 Vector3 look = CinematicCameraRig.OffsetLookForThirds(bHead + Vector3.down * 0.05f, gHead, leadMeters: 0.15f);
-                cam.SetLensTrack(Mathf.Lerp(47f, 55f, e), eye, bHead, focusRange: 1.25f, bokehStrength: 0.48f);
+                float share = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.40f, .64f, u));
+                eye = Vector3.Lerp(eye, nearEye, share);
+                look = Vector3.Lerp(look, nearLook, share);
+                cam.SetLensTrack(Mathf.Lerp(47f, 33f, share), eye, look, focusRange: 1.55f, bokehStrength: 0.38f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.003f, rollAmp: 0.06f, dutchDeg: chillEnvelope * -0.9f);
             }, captureAtU: 0.48f);
 
@@ -282,21 +310,36 @@ namespace ThatNight.ChapterOne.Cinematic
                     cam.TriggerImpulse(0.014f, 0.48f, 1.8f);
                 }
                 // Keep the bedroom door CLOSED through the knock so Mother physically appears AS the door swings open in S30!
+                Comfort(1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.575f, .64f, u)));
+                if (cast.Groom)
+                {
+                    float back = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.685f, .94f, u));
+                    Vector3 at = Vector3.Lerp(besideChair, GroomBedSeatPos, back);
+                    at.y = Mathf.Lerp(besideChair.y, GroomBedSeatPos.y, Mathf.InverseLerp(.94f, .98f, u));
+                    Quaternion away = Quaternion.LookRotation(Vector3.ProjectOnPlane(GroomBedSeatPos - besideChair, Vector3.up));
+                    Quaternion facing = Quaternion.Slerp(faceChair, away, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.605f, .692f, u)));
+                    facing = Quaternion.Slerp(facing, groomFaceBride, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.867f, .944f, u)));
+                    cast.Groom.transform.SetPositionAndRotation(at, facing);
+                    cast.Groom.mode = u < .685f ? KhmerAnimMode.StandingConverse :
+                        u < .946f ? KhmerAnimMode.WalkNatural : KhmerAnimMode.SeatedConverse;
+                }
                 if (u > 0.60f)
                 {
                     Vector3 doorLook = DoorThresholdPos + Vector3.up * 1.45f;
                     if (cast.Bride) { cast.Bride.mode = KhmerAnimMode.SeatedConverse; cast.Bride.lookWorldPos = doorLook; }
-                    if (cast.Groom) { cast.Groom.mode = KhmerAnimMode.SeatedConverse; cast.Groom.lookWorldPos = doorLook; }
+                    if (cast.Groom) cast.Groom.lookWorldPos = doorLook;
                 }
                 else
                 {
                     if (cast.Bride) { cast.Bride.mode = KhmerAnimMode.SeatedConverse; cast.Bride.lookWorldPos = GroomHead(); }
-                    if (cast.Groom) { cast.Groom.mode = KhmerAnimMode.SeatedConverse; cast.Groom.lookWorldPos = BrideHead(); }
+                    if (cast.Groom) cast.Groom.lookWorldPos = BrideHead();
                 }
                 float e = CinematicCameraRig.CinemaEase(u, 0.16f);
                 if (!knockTriggered)
                 {
-                    Portrait(false, u / 0.58f);
+                    Vector3 sharedEye = Vector3.Lerp(nearEye, new Vector3(-4.76f, 25.12f, 25.85f), u / .58f);
+                    cam.SetLensTrack(33f, sharedEye, nearLook, 1.8f, .32f);
+                    cam.SetCinemaPose(sharedEye, nearLook, Time.time, swayAmp: .0025f, rollAmp: .04f);
                     return;
                 }
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(s29P0, s29P1, s29P2, e);
@@ -312,6 +355,8 @@ namespace ThatNight.ChapterOne.Cinematic
             // Clip: S30_Mother_01
             // =====================================================================
             if (bridalDoor && bridalDoor.isOpen) bridalDoor.Close();
+            Comfort(0f);
+            if (cast.Groom) cast.Groom.transform.SetPositionAndRotation(GroomBedSeatPos, groomFaceBride);
             float enterLen = CinematicCameraRig.MeasureSplineLength(MotherEnterPath);
             if (cast.Mother)
             {
@@ -549,8 +594,12 @@ namespace ThatNight.ChapterOne.Cinematic
 
             if (dressingChairGo)
                 dressingChairGo.transform.rotation = prevChairRot;
+            if (bridalDoor && bridalDoor.isOpen) bridalDoor.Close();
             foreach (var lt in roomLights)
                 if (lt) lt.gameObject.SetActive(false);
+
+            // Scene boundary (Bridal Room Conversation -> Night Party)
+            ctx.ConsumeSceneSkip();
         }
 
         static HingedOpening FindBridalBedroomDoor()

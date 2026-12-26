@@ -66,16 +66,16 @@ namespace ThatNight.ChapterOne
         {
             // Lock gait phase directly to actual ground speed (graceful Khmer stride ~1.36-1.50m)
             float effSpeed = smoothedSpeed > 0.05f ? smoothedSpeed : 0f;
-            float strideLen = dignifiedGait ? (isMale ? 1.50f : 1.44f) : (isMale ? 1.44f : 1.32f);
+            float strideLen = Mathf.Lerp(.68f, isMale ? 1.20f : 1.12f, Mathf.InverseLerp(.35f, 1.38f, effSpeed));
             float strideBlend = Mathf.SmoothStep(0f, 1f, effSpeed / 0.55f);
             // Shorter steps on a slow approach keep the cadence alive without a full stride.
-            strideLen *= Mathf.Lerp(0.62f, 1f, Mathf.InverseLerp(0.18f, 1.12f, effSpeed));
+            walkStride = strideLen / personalCadence;
 
             if (effSpeed > 0.03f || lastGroundDistance > 0f)
             {
                 // Root translation owns the stride. A timer or smoothed velocity keeps the
                 // legs cycling after the actor stops and makes feet slide on variable paths.
-                gaitPhase += lastGroundDistance / (strideLen / personalCadence) * Mathf.PI * 2f;
+                gaitPhase += lastGroundDistance / walkStride * Mathf.PI * 2f;
             }
             else
             {
@@ -129,7 +129,7 @@ namespace ThatNight.ChapterOne
             float latShift = Mathf.Sin(gaitPhase);      // Shifts smoothly over supporting foot!
             float bankDeg = Mathf.Clamp(-smoothedTurnRate * 0.045f * effSpeed, -6f, 6f);
 
-            float bobY = (-0.008f + midStanceVault * (dignifiedGait ? 0.015f : 0.022f)) * amp;
+            float bobY = (-.024f + midStanceVault * (dignifiedGait ? .013f : .019f)) * amp;
             float torsoPitch = dignifiedGait ? 1.2f : (2.4f + effSpeed * 1.4f);
             // Weight shifts OVER the supporting stance foot (-X at Left mid-stance, +X at Right mid-stance!)
             BlendPelvis(
@@ -185,36 +185,21 @@ namespace ThatNight.ChapterOne
             }
             else
             {
-                // REAL HUMAN OPPOSITE-LIMB PENDULUM ARM SWING (verified against exact Bip01 bone axes!):
-                // Neutralizes the +5 deg forward & inward bias of lUpperRest AND uses neutral Quaternion.identity
-                // for Forearms (eliminating the 28-deg inward-belly tuck of lForeRest!) so arms swing cleanly
-                // forward & backward beside the hips in exact 180-deg opposition to the legs!
-                float armAmp = (dignifiedGait ? (isMale ? 17f : 14f) : (isMale ? 23f : 20f)) * amp;
-                float lArmPitch = 5.0f - legSwingNorm * armAmp; // negative = forward, positive = backward behind hip!
-                float rArmPitch = 5.0f + legSwingNorm * armAmp;
-                float lFwdAmt = Mathf.Clamp01(legSwingNorm); // 1 when LEFT arm swings forward
-                float rFwdAmt = Mathf.Clamp01(-legSwingNorm); // 1 when RIGHT arm swings forward
-
-                // Clavicles glide forward smoothly with the swinging shoulder
-                BlendBone(lClavicle, lClavRest, 0f, legSwingNorm * 4.5f * amp, -1.5f, damp);
-                BlendBone(rClavicle, rClavRest, 0f, legSwingNorm * 4.5f * amp, 1.5f, damp);
-
-                // Upper arms swing purely fore-and-aft beside the hips (yaw = 0, roll = ±8.5 deg cancels inward rest bias!)
-                BlendBone(lUpperArm, lUpperRest, lArmPitch, 0f, -8.5f + lFwdAmt * 2.0f, damp);
-                BlendBone(rUpperArm, rUpperRest, rArmPitch, 0f, 8.5f - rFwdAmt * 2.0f, damp);
-
-                // Forearms built from true neutral straight arm (Quaternion.identity):
-                // gentle -7 deg backswing extension -> crisp -32/-36 deg sagittal forward elbow flex (ZERO belly-tuck!)
-                float elbowBend = isMale ? 28f : 24f;
-                BlendBone(lForearm, Quaternion.identity, -7.5f - lFwdAmt * elbowBend * amp, 0f, 0f, damp);
-                BlendBone(rForearm, Quaternion.identity, -7.5f - rFwdAmt * elbowBend * amp, 0f, 0f, damp);
-
-                // Neutralized wrists with soft phase-lagged pendulum follow-through so hands never look locked to forearms!
-                float wristFollow = Mathf.Sin(gaitPhase - 0.42f) * 9.5f * amp;
-                BlendBone(lHand, lHandRest, wristFollow, 0f, -11.5f + lFwdAmt * 2.5f, damp);
-                BlendBone(rHand, rHandRest, -wristFollow, 0f, 11.5f - rFwdAmt * 2.5f, damp);
-                BlendArticulatedFingers(isLeft: true, indexDeg: 13f, pinkyDeg: 25f, spreadDeg: 1.5f, damp: damp);
-                BlendArticulatedFingers(isLeft: false, indexDeg: 13f, pinkyDeg: 25f, spreadDeg: 1.5f, damp: damp);
+                // Lead the shoulder slightly to compensate for damping at heel strike.
+                float swing = Mathf.Cos(gaitPhase + .72f) * amp;
+                float arc = dignifiedGait ? 12f : 16f;
+                float clearance = isMale ? 8.5f : 9.8f;
+                BlendBone(lClavicle, lClavRest, -1f, 2f, -1f, damp);
+                BlendBone(rClavicle, rClavRest, -1f, -2f, 1f, damp);
+                BlendBone(lUpperArm, lUpperRest, 5f + swing * arc, -1.5f, -clearance, damp);
+                BlendBone(rUpperArm, rUpperRest, 5f - swing * arc, 1.5f, clearance, damp);
+                BlendBone(lForearm, lForeRest, -10f - Mathf.Max(0f, -swing) * 11f, 0, 0, damp);
+                BlendBone(rForearm, rForeRest, -10f - Mathf.Max(0f, swing) * 11f, 0, 0, damp);
+                float follow = Mathf.Cos(gaitPhase + .27f) * amp;
+                BlendBone(lHand, lHandRest, 4f - follow * 5f, 0, -2f + latShift * 2f, damp);
+                BlendBone(rHand, rHandRest, 4f + follow * 5f, 0, 2f + latShift * 2f, damp);
+                BlendHandFingers(true, 12f - follow * 3f, damp);
+                BlendHandFingers(false, 12f + follow * 3f, damp);
             }
 
             // Apply asymmetric real-human legs, ankles, and toes (dignified silk Sampot keeps graceful subtle knee fold!)
@@ -427,8 +412,8 @@ namespace ThatNight.ChapterOne
 
             // Real human run stride length scales naturally with speed (~1.9m jog -> ~2.6m full sprint)
             float runFactor = Mathf.Clamp01((effSpeed - 1.2f) / 3.8f); // 0 = jog, 1 = full sprint
-            float strideLen = Mathf.Lerp(1.75f, 2.55f, runFactor) * (isMale ? 1.04f : 0.96f);
-            gaitPhase += lastGroundDistance / (strideLen / personalCadence) * Mathf.PI * 2f;
+            runStride = Mathf.Lerp(1.38f, 2.55f, runFactor) * (isMale ? 1.04f : .96f) / personalCadence;
+            gaitPhase += lastGroundDistance / runStride * Mathf.PI * 2f;
 
             float pL = Mathf.Repeat(gaitPhase, Mathf.PI * 2f);
             float pR = Mathf.Repeat(gaitPhase + Mathf.PI, Mathf.PI * 2f);
@@ -441,7 +426,7 @@ namespace ThatNight.ChapterOne
             float springFlight = -Mathf.Sin(gaitPhase * 2f - 0.45f); // +1 airborne flight, -1 stance compression!
             float hipYaw = Mathf.Cos(gaitPhase);
             float hipRoll = Mathf.Sin(gaitPhase);
-            float bankDeg = Mathf.Clamp(-smoothedTurnRate * 0.09f * Mathf.Min(effSpeed, 6f), -16f, 16f);
+            float bankDeg = Mathf.Clamp(-smoothedTurnRate * .024f * Mathf.Min(effSpeed, 6f), -10f, 10f);
 
             float forwardLean = holdingFlashlight ? Mathf.Lerp(9f, 14f, runFactor) : Mathf.Lerp(12f, 21f, runFactor);
             float bounceAmp = Mathf.Lerp(0.036f, 0.068f, runFactor);
@@ -466,7 +451,7 @@ namespace ThatNight.ChapterOne
 
             // Athletic 90-degree pumping arms (or right hand holding & sweeping a flashlight beam through the woods!)
             float armDrive = Mathf.Cos(gaitPhase - 0.10f);
-            float armArc = Mathf.Lerp(36f, 54f, runFactor);
+            float armArc = Mathf.Lerp(28f, 41f, runFactor);
 
             BlendBone(lClavicle, lClavRest, -5f, -armDrive * 8f, -4f - Mathf.Max(0f, -armDrive) * 4f, damp);
             BlendBone(lUpperArm, lUpperRest, armDrive * armArc - 6f, 10f + Mathf.Clamp01(-armDrive) * 8f, -10f, damp);
@@ -476,13 +461,16 @@ namespace ThatNight.ChapterOne
             if (holdingFlashlight)
             {
                 // Right arm holds flashlight steadily forward, sweeping across the misty trees while absorbing jog bounce!
-                float sweep = Mathf.Sin(t * 1.95f + phaseOffset) * 24f;
+                float sweep = lookWorldPos.HasValue
+                    ? Mathf.Clamp(Vector3.SignedAngle(transform.forward, Vector3.ProjectOnPlane(lookWorldPos.Value - transform.position, transform.up), transform.up), -28f, 28f)
+                    : Mathf.Sin(t * 1.95f + phaseOffset) * 24f;
                 float bounceComp = -springFlight * 5f;
                 BlendBone(rClavicle, rClavRest, -4f, -6f + sweep * 0.18f, 4f, damp);
                 BlendBone(rUpperArm, rUpperRest, -54f + bounceComp + armDrive * 6f, -12f + sweep * 0.72f, 8f, damp);
                 BlendBone(rForearm, rForeRest, -36f - bounceComp * 0.6f, sweep * 0.38f, 0f, damp);
                 BlendBone(rHand, rHandRest, 6f, 0f, 4f, damp);
-                BlendFingers(curlDeg: 58f, damp: damp); // Gripping flashlight tightly!
+                BlendHandFingers(false, 48f, damp);
+                BlendHandFingers(true, 24f, damp);
             }
             else
             {

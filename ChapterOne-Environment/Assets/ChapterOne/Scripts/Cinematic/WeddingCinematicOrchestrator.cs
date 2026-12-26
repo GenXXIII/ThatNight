@@ -35,6 +35,33 @@ namespace ThatNight.ChapterOne.Cinematic
         public float DurationScale = 1.0f;
         public bool SkipRequested;
 
+        public bool IsSceneSkipRequested => SkipRequested || (Director != null && Director.SceneSkipRequested);
+
+        public bool ConsumeSceneSkip()
+        {
+            bool skipped = IsSceneSkipRequested;
+            if (!skipped) return false;
+            SkipRequested = false;
+            Director?.ConsumeSceneSkip();
+            ClearSubtitle();
+            ClearEventName();
+            HideBanner();
+            if (Director && Director.ActivePictureOverlay)
+                Director.ActivePictureOverlay.Hide();
+            return true;
+        }
+
+        public IEnumerator WaitSeconds(float seconds)
+        {
+            float scaled = seconds * DurationScale;
+            float elapsed = 0f;
+            while (elapsed < scaled && !IsSceneSkipRequested)
+            {
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+        }
+
         public void SetBanner(string time, string title, string meaning) => Director.SetCinematicBannerExternal(time, title, meaning);
         public void HideBanner() => Director.HideCinematicBannerExternal();
         public void SetEventName(string khmerName, string englishName = null) => Director.SetEventNameCaption(khmerName, englishName);
@@ -57,6 +84,11 @@ namespace ThatNight.ChapterOne.Cinematic
             float fadeOutDur = 0f,
             bool horrorFlashback = false)
         {
+            if (IsSceneSkipRequested)
+            {
+                ClearSubtitle();
+                yield break;
+            }
             int activeIdx = -1;
             DialogueTiming timing = null;
             if (Narrative != null && DurationScale >= 0.5f && cues != null && cues.Length > 0)
@@ -107,11 +139,18 @@ namespace ThatNight.ChapterOne.Cinematic
             Director.SetFadeImmediate(1f);
             onBlack?.Invoke();
             Cam?.ForceSnapNextFrame();
+            if (IsSceneSkipRequested)
+            {
+                Cast.SnapAllPosesImmediate();
+                Cam?.ForceSnapNextFrame();
+                yield break;
+            }
             // Let 2 clean rendered frames settle completely hidden in pure black (eliminates spawn hitch on fade-in!)
             yield return null;
+            if (IsSceneSkipRequested) { Cast.SnapAllPosesImmediate(); yield break; }
             yield return null;
-            if (holdSeconds > 0.001f)
-                yield return new WaitForSeconds(holdSeconds * DurationScale);
+            if (holdSeconds > 0.001f && !IsSceneSkipRequested)
+                yield return WaitSeconds(holdSeconds);
             // Snap all actors right AFTER the black hold so walking smoothedSpeed NEVER decays to zero before frame 0!
             Cast.SnapAllPosesImmediate();
             Cam?.ForceSnapNextFrame();
@@ -134,6 +173,8 @@ namespace ThatNight.ChapterOne.Cinematic
             float captureAtU = 0.52f,
             bool horrorFlashback = false)
         {
+            if (IsSceneSkipRequested)
+                yield break;
             float scaledDur = Mathf.Max(0.24f, duration * DurationScale);
             float fIn  = Mathf.Min(fadeInDur  * DurationScale, scaledDur * 0.45f);
             float fOut = Mathf.Min(fadeOutDur * DurationScale, scaledDur * 0.45f);
@@ -142,11 +183,12 @@ namespace ThatNight.ChapterOne.Cinematic
             Director.SetFadeImmediate(fIn > 0.001f ? 1f : 0f);
             Cam?.ForceSnapNextFrame();
             onFrame?.Invoke(0f, 0.016f);
+            yield return null;
 
             float elapsed = 0f;
             bool captured = false;
             bool hadChill = false;
-            while (elapsed < scaledDur)
+            while (elapsed < scaledDur && !IsSceneSkipRequested)
             {
                 float frameDt = Time.deltaTime;
                 float dt = Mathf.Min(frameDt, 0.05f);

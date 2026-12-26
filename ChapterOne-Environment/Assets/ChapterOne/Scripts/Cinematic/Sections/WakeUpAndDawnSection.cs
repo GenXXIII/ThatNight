@@ -20,7 +20,7 @@ namespace ThatNight.ChapterOne.Cinematic
         static readonly Vector3 BedWakeSeatPos    = new(-8.36f, 23.86f, 24.45f);
         static readonly Vector3 VanityStandPos    = new(-5.25f, 23.70f, 24.22f);
         static readonly Vector3 BrideMirrorSeat   = new(-4.53f, 23.70f, 23.80f);
-        static readonly Vector3 MotherMirrorSpot  = new(-5.14f, 23.70f, 24.42f);
+        static readonly Vector3 MotherMirrorSpot  = new(-4.86f, 23.70f, 24.20f);
         static readonly Vector3 MirrorFocusPt     = new(-3.90f, 24.82f, 24.00f);
 
         public IEnumerator Play(WeddingCinematicContext ctx)
@@ -93,6 +93,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 {
                     cast.Bride.gameObject.SetActive(true);
                     cast.Bride.enableFootIK = false;
+                    cast.Bride.wakeRise = 0f;
                     cast.Bride.mode = KhmerAnimMode.BedShockWake;
                     cast.Bride.emotion = KhmerEmotion.Terrified;
                     cast.Bride.transform.SetPositionAndRotation(BedWakeSeatPos, Quaternion.Euler(0f, 118f, 0f));
@@ -111,10 +112,13 @@ namespace ThatNight.ChapterOne.Cinematic
             }, captureAtU: 0.99f);
 
             // Beat 1B: INSTANT VISCERAL SHOCK SNAP OUT OF BLACK -> BOPHA BOLTS UPRIGHT PANTING!
-            ctx.Audio.PlayShockGasp(0.76f);
-            ctx.Audio.PlayBedsheetRustle(0.68f);
-            ctx.Audio.SetHorrorDrone(0.10f);
-            cam.TriggerImpulse(0.048f, -2.8f, 6.5f);
+            if (!ctx.IsSceneSkipRequested)
+            {
+                ctx.Audio.PlayShockGasp(0.76f);
+                ctx.Audio.PlayBedsheetRustle(0.68f);
+                ctx.Audio.SetHorrorDrone(0.10f);
+                cam.TriggerImpulse(0.048f, -2.8f, 6.5f);
+            }
 
             var w01Cues = new[]
             {
@@ -132,6 +136,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 Vector3 smoothHead = BedWakeSeatPos + new Vector3(0.06f, 1.06f, -0.04f);
                 if (cast.Bride)
                 {
+                    cast.Bride.wakeRise = Mathf.SmoothStep(0f, 1f, u / .105f);
                     cast.Bride.mode = u < 0.68f ? KhmerAnimMode.BedShockWake : KhmerAnimMode.SeatedConverse;
                     cast.Bride.emotion = u < 0.35f ? KhmerEmotion.Terrified : KhmerEmotion.Uneasy;
                     // Glances frantically toward closed bedroom door, then locks onto the glowing ringing Nokia on the vanity!
@@ -155,6 +160,9 @@ namespace ThatNight.ChapterOne.Cinematic
                 cam.SetCinemaPose(eye, smoothHead, Time.time, swayAmp: Mathf.Lerp(0.011f, 0.003f, u), rollAmp: Mathf.Lerp(0.24f, 0.06f, u), dutchDeg: dread * -2.2f);
             }, captureAtU: 0.28f, fadeInDur: 0.10f, fadeOutDur: 0.32f, horrorFlashback: true);
 
+            // Scene 1 boundary (Wake-Up Shock -> Brother's Dawn Phone Call)
+            ctx.ConsumeSceneSkip();
+
             // =====================================================================
             // SHOT W02 — 5:00 AM DAWN WINDOW & BROTHER'S EMOTIONAL PHONE CALL
             // Distant village rooster + cool-gold dawn light + Bopha holding 2006 Nokia
@@ -173,6 +181,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 {
                     cast.Bride.gameObject.SetActive(true);
                     cast.Bride.mode = KhmerAnimMode.HoldNokiaPhone;
+                    cast.Bride.phoneRaised = 0f;
                     cast.Bride.emotion = KhmerEmotion.Worried;
                     cast.Bride.transform.SetPositionAndRotation(VanityStandPos, Quaternion.Euler(0f, 76f, 0f));
                     cast.Bride.lookWorldPos = MirrorFocusPt + new Vector3(1.2f, 0.15f, -0.4f);
@@ -200,6 +209,11 @@ namespace ThatNight.ChapterOne.Cinematic
                 if (cast.Bride)
                 {
                     cast.Bride.mode = KhmerAnimMode.HoldNokiaPhone;
+                    cast.Bride.phoneRaised = Mathf.SmoothStep(0f, 1f, u / .045f)
+                        * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(.941f, .99f, u));
+                    Vector3 listen = VanityStandPos + new Vector3(1.05f, 1.20f, -.16f);
+                    Vector3 screen = VanityStandPos + new Vector3(.46f, 1.04f, -.06f);
+                    cast.Bride.lookWorldPos = Vector3.Lerp(screen, listen, cast.Bride.phoneRaised);
                     cast.Bride.emotion = u < 0.78f ? KhmerEmotion.Worried : KhmerEmotion.Joyful;
                 }
                 if (!hangupPlayed && u > 0.94f)
@@ -216,6 +230,9 @@ namespace ThatNight.ChapterOne.Cinematic
             }, captureAtU: 0.45f, fadeInDur: 0.30f, fadeOutDur: 0.35f);
 
             if (heldNokia) heldNokia.SetActive(false);
+
+            // Scene 2 boundary (Brother's Dawn Phone Call -> Mother Bridal Mirror Prep)
+            ctx.ConsumeSceneSkip();
 
             // =====================================================================
             // SHOT W03 — 6:00 AM BRIDAL MIRROR WARMTH WITH MOTHER + HEIRLOOM NECKLACE GLINT
@@ -271,8 +288,8 @@ namespace ThatNight.ChapterOne.Cinematic
             };
 
             // Intimate eye-level 3/4 side-front framing clear of the wooden chair back, showing Mother & Bopha + heirloom necklace!
-            Vector3 w3P0 = new(-3.26f, 25.12f, 22.58f);
-            Vector3 w3P1 = new(-3.44f, 25.10f, 22.84f);
+            Vector3 w3P0 = new(-3.45f, 25.12f, 22.82f);
+            Vector3 w3P1 = new(-3.53f, 25.10f, 22.95f);
             Vector3 w3P2 = new(-3.62f, 25.08f, 23.10f);
 
             yield return ctx.RunDialogueShot("S00C_Morning_MotherMirrorPrep", 12.2f, w03Cues, (u, dt) =>
@@ -287,6 +304,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
                 if (cast.Mother)
                 {
+                    cast.Mother.dressShoulder = BrideMirrorSeat + Quaternion.Euler(0f, 72f, 0f) * new Vector3(-.13f, 1.045f, .016f);
                     cast.Mother.mode = u < 0.48f ? KhmerAnimMode.MirrorAdjustSbai : KhmerAnimMode.StandingConverse;
                     cast.Mother.emotion = KhmerEmotion.Joyful;
                     cast.Mother.lookWorldPos = bHead;
@@ -295,8 +313,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 cam.SetGrade(horrorBlend: 0f, warmthShift: 0.14f, exposure: 1.01f);
                 float e = CinematicCameraRig.CinemaEase(u, 0.22f);
                 Vector3 eye = CinematicCameraRig.EvaluateBezier(w3P0, w3P1, w3P2, e);
-                Vector3 pairLook = Vector3.Lerp(0.52f * bHead + 0.48f * mHead, bHead + Vector3.down * 0.08f, Mathf.SmoothStep(0.62f, 1.0f, e));
-                cam.SetLensTrack(Mathf.Lerp(36f, 45f, e), eye, pairLook, focusRange: 2.15f, bokehStrength: 0.34f);
+                Vector3 pairLook = Vector3.Lerp(.52f * bHead + .48f * mHead, bHead, .40f * Mathf.Sin(e * Mathf.PI));
+                cam.SetLensTrack(Mathf.Lerp(34f, 37f, e), eye, pairLook, focusRange: 2.15f, bokehStrength: 0.34f);
                 cam.SetCinemaPose(eye, pairLook, Time.time, swayAmp: 0.0025f, rollAmp: 0.05f);
             }, captureAtU: 0.50f, fadeInDur: 0.36f, fadeOutDur: 0.45f);
 
@@ -306,6 +324,9 @@ namespace ThatNight.ChapterOne.Cinematic
                 dressingChairGo.transform.rotation = prevChairRot;
             foreach (var p in tempProps) if (p) p.SetActive(false);
             foreach (var lt in lights)   if (lt) lt.gameObject.SetActive(false);
+
+            // Scene 3 boundary (Mother Bridal Mirror Prep -> Hae Konlos Procession)
+            ctx.ConsumeSceneSkip();
         }
 
         static void SetBridalOrnamentsVisible(Transform brideRoot, bool visible)
@@ -332,6 +353,8 @@ namespace ThatNight.ChapterOne.Cinematic
             if (!brideRoot) return;
             foreach (var smr in brideRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
+                if (smr && smr.name == KhmerRoyalGarmentBuilder.GarmentTagPrefix + "SleepWrap")
+                    smr.enabled = sleepMode;
                 if (!smr || smr.gameObject.name != KhmerRoyalGarmentBuilder.GarmentTagPrefix + "BrideBustier") continue;
                 var m = new Material(smr.sharedMaterial)
                 {
@@ -352,17 +375,21 @@ namespace ThatNight.ChapterOne.Cinematic
             var phone = new GameObject("Cinematic Handheld 2006 Nokia");
             phone.transform.SetParent(rHand, false);
             // Nestled inside right palm facing cheek when SolveTwoBoneArmIK holds phone against right ear!
-            phone.transform.localPosition = new Vector3(-0.056f, 0.022f, 0.016f);
-            phone.transform.localRotation = Quaternion.Euler(4f, 8f, -86f);
+            phone.transform.localPosition = new Vector3(-.073f, .031f, -.003f);
+            phone.transform.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.left);
 
             Material bodyMat = props.MakeMat(new Color(0.11f, 0.13f, 0.19f), 0.45f, 0.25f);
             Material lcdMat  = props.MakeMat(new Color(0.45f, 0.86f, 0.48f), 0.72f, 0.05f);
             lcdMat.EnableKeyword("_EMISSION");
             lcdMat.SetColor("_EmissionColor", new Color(0.32f, 0.88f, 0.38f) * 1.35f);
 
-            props.AddPart(phone.transform, "NokiaBody",  Vector3.zero, new Vector3(0.045f, 0.108f, 0.018f), bodyMat, PrimitiveType.Cube);
-            props.AddPart(phone.transform, "NokiaLcd",   new Vector3(0f, 0.022f, 0.0098f), new Vector3(0.034f, 0.032f, 0.003f), lcdMat, PrimitiveType.Cube);
-            props.AddPart(phone.transform, "NokiaFrame", new Vector3(0f, 0.022f, 0.0085f), new Vector3(0.039f, 0.038f, 0.003f), props.Silver, PrimitiveType.Cube);
+            props.AddPart(phone.transform, "NokiaBody",  Vector3.zero, new Vector3(.050f, .119f, .024f), bodyMat, PrimitiveType.Cube);
+            props.AddPart(phone.transform, "NokiaLcd",   new Vector3(0f, 0.022f, 0.0145f), new Vector3(0.034f, 0.032f, 0.003f), lcdMat, PrimitiveType.Cube);
+            props.AddPart(phone.transform, "NokiaFrame", new Vector3(0f, 0.022f, 0.0125f), new Vector3(0.039f, 0.038f, 0.003f), props.Silver, PrimitiveType.Cube);
+            for (int row = 0; row < 4; ++row)
+                for (int col = -1; col <= 1; ++col)
+                    props.AddPart(phone.transform, "Key", new Vector3(col * .014f, -.009f - row * .012f, .0125f),
+                        new Vector3(.011f, .007f, .003f), props.Silver, PrimitiveType.Cube);
             props.AllCreated.Add(phone);
             return phone;
         }

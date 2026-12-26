@@ -32,12 +32,11 @@ namespace ThatNight.ChapterOne
         GUIStyle uiEventEnglishStyle;
         GUIStyle uiEventEnglishShadowStyle;
 
-        // Animated Blood-Red Horror Title Card over 70% Black Overhead Camera
+        // Animated Blood-Red Horror Title Card over 80% Black Overhead Camera (stays loaded until screen off)
         bool horrorBloodTitleActive;
         float horrorTitleBackdropAlpha;
         float horrorTitleTextAlpha;
         float horrorTitleAnimTime;
-        float horrorTitleFadeOut;
 
         // Cached GUIStyles (initialized once — zero per-frame OnGUI GC allocations!)
         GUIStyle uiButtonStyle;
@@ -251,6 +250,11 @@ namespace ThatNight.ChapterOne
             {
                 float barPx = Mathf.Round(Screen.height * 0.075f);
                 ActivePictureOverlay.DrawInsideLetterbox(new Rect(0f, barPx, Screen.width, Screen.height - barPx * 2f));
+            }
+
+            if (horrorBloodTitleActive && (horrorTitleBackdropAlpha > 0.004f || horrorTitleTextAlpha > 0.004f))
+            {
+                DrawHorrorBloodDrippingTitleOverlay(scale);
             }
 
             if (fade > 0.005f)
@@ -519,9 +523,15 @@ namespace ThatNight.ChapterOne
                 GUI.matrix = prev;
             }
 
-            if (horrorBloodTitleActive && (horrorTitleBackdropAlpha > 0.004f || horrorTitleTextAlpha > 0.004f))
+            // Unified Hold-Space Per-Scene Skip indicator visible across EVERY active Chapter 1 scene!
+            if (SceneSkipUIActive)
             {
-                DrawHorrorBloodDrippingTitleOverlay(scale);
+                var prevSkip = GUI.matrix;
+                GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
+                float sw = Screen.width / scale, sh = Screen.height / scale;
+                GUI.color = Color.white;
+                CircleSkipUI.Draw(sw - 208f, sh - 50f, SceneSkipProgress, "Hold Space to Skip");
+                GUI.matrix = prevSkip;
             }
         }
 

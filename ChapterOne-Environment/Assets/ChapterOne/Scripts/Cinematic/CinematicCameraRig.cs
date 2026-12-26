@@ -178,10 +178,12 @@ namespace ThatNight.ChapterOne.Cinematic
             Quaternion rawLookRot = Quaternion.LookRotation(dir.normalized);
 
             // Resident-Evil Steadicam/handheld operator rotational inertia & subtle pan-coupled horizon roll!
-            float frameDt = (prevOperatorTime >= 0f) ? Mathf.Clamp(time - prevOperatorTime, 0.001f, 0.05f) : 0.016f;
+            float frameDt = (prevOperatorTime >= 0f && time > prevOperatorTime)
+                ? Mathf.Clamp(time - prevOperatorTime, 0.001f, 0.10f)
+                : Mathf.Clamp(Time.deltaTime, 0.001f, 0.10f);
             prevOperatorTime = time;
             Quaternion lookRot;
-            if (snapOperatorNextPose || Quaternion.Angle(prevOperatorLookRot, rawLookRot) > 28f)
+            if (CaptureFramesEnabled || snapOperatorNextPose || Quaternion.Angle(prevOperatorLookRot, rawLookRot) > 28f)
             {
                 snapOperatorNextPose = false;
                 lookRot = rawLookRot;
@@ -383,7 +385,13 @@ namespace ThatNight.ChapterOne.Cinematic
         static void StampCinematicHudOntoActiveRT(int w, int h)
         {
             var dir = ChapterOneDirector.Instance;
-            if (!dir || !dir.IsCinematicLetterboxActive) return;
+            if (!dir) return;
+            if (dir.IsHorrorBloodTitleActive)
+            {
+                dir.StampHorrorBloodTitleOntoActiveRT(w, h);
+                return;
+            }
+            if (!dir.IsCinematicLetterboxActive) return;
 
             GL.PushMatrix();
             GL.LoadPixelMatrix(0f, w, h, 0f);

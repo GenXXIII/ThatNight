@@ -23,7 +23,7 @@ namespace ThatNight.ChapterOne
             Quaternion startRot = cam.transform.rotation;
             float elapsed = 0f;
 
-            while (elapsed < duration)
+            while (elapsed < duration && !SceneSkipRequested)
             {
                 elapsed += Time.deltaTime;
                 float u = Mathf.Clamp01(elapsed / duration);
@@ -51,6 +51,7 @@ namespace ThatNight.ChapterOne
                 yield return null;
             }
 
+            if (SceneSkipRequested) yield break;
             Vector3 finalDir = (lookAtWorld - targetEyePos).normalized;
             Quaternion finalRot = finalDir.sqrMagnitude > 0.01f ? Quaternion.LookRotation(finalDir) : startRot;
             TeleportPlayer(targetEyePos, finalRot, seated: false);
@@ -96,13 +97,14 @@ namespace ThatNight.ChapterOne
             try
             {
                 const float zoomInDur = 1.15f;
-                for (float t = 0f; t < zoomInDur; t += Time.deltaTime)
+                for (float t = 0f; t < zoomInDur && !SceneSkipRequested; t += Time.deltaTime)
                 {
                     float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / zoomInDur));
                     cam.transform.rotation = Quaternion.Slerp(startRot, targetRot, u);
                     cam.fieldOfView = Mathf.Lerp(origFov, zoomFov, u);
                     yield return null;
                 }
+                if (SceneSkipRequested) yield break;
                 cam.transform.rotation = targetRot;
                 cam.fieldOfView = zoomFov;
 
@@ -111,10 +113,11 @@ namespace ThatNight.ChapterOne
                 if (narrative && lines != null && lines.Count > 0)
                     yield return narrative.PlayAndWait(lines);
                 else
-                    yield return new WaitForSeconds(1.2f);
+                    yield return WaitSecondsOrSkip(1.2f);
+                if (SceneSkipRequested) yield break;
 
                 const float zoomOutDur = 0.90f;
-                for (float t = 0f; t < zoomOutDur; t += Time.deltaTime)
+                for (float t = 0f; t < zoomOutDur && !SceneSkipRequested; t += Time.deltaTime)
                 {
                     float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / zoomOutDur));
                     cam.fieldOfView = Mathf.Lerp(zoomFov, origFov, u);

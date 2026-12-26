@@ -234,13 +234,13 @@ namespace ThatNight.ChapterOne
         IEnumerator GlideCamera(Vector3 from, Vector3 to, Quaternion fromRot, Quaternion toRot, float duration)
         {
             var cam = MainCam;
-            if (!cam) yield break;
+            if (!cam || SceneSkipRequested) yield break;
             bool prevOverride = explorer != null && explorer.CinematicOverride;
             if (explorer != null) explorer.CinematicOverride = true;
             try
             {
                 float t = 0;
-                while (t < 1f)
+                while (t < 1f && !SceneSkipRequested)
                 {
                     t += Time.deltaTime / duration;
                     float s = Mathf.SmoothStep(0, 1, t);
@@ -248,7 +248,8 @@ namespace ThatNight.ChapterOne
                     cam.transform.rotation = Quaternion.Slerp(fromRot, toRot, s);
                     yield return null;
                 }
-                cam.transform.SetPositionAndRotation(to, toRot);
+                if (!SceneSkipRequested)
+                    cam.transform.SetPositionAndRotation(to, toRot);
             }
             finally
             {
@@ -502,10 +503,91 @@ namespace ThatNight.ChapterOne
             return null;
         }
 
+        // ================================================================
+        // UNIFIED PER-SCENE HOLD-SPACE SKIP CONTROLLER (ALL CHAPTER 1 SCENES)
+        // ================================================================
+        const float SceneSkipHoldSeconds = 0.85f;
+        float sceneSkipHoldTimer;
+        bool waitForSpaceReleaseAfterSkip;
+        public bool SceneSkipUIActive { get; private set; }
+        public float SceneSkipProgress { get; private set; }
+        public bool SceneSkipRequested { get; private set; }
+
+        bool CanSkipCurrentScene()
+        {
+            if (showIntroMenu || menuTransitioning || cinematicBannerForceFullAlpha)
+                return false;
+            return currentScene == GameScene.Scene00_ForestNightmare || activeCinematicOrchestrator != null;
+        }
+
+        public bool ConsumeSceneSkip()
+        {
+            if (!SceneSkipRequested) return false;
+            SceneSkipRequested = false;
+            sceneSkipHoldTimer = 0f;
+            SceneSkipProgress = 0f;
+            return true;
+        }
+
+        public void ResetSceneSkipState()
+        {
+            SceneSkipRequested = false;
+            sceneSkipHoldTimer = 0f;
+            SceneSkipProgress = 0f;
+            waitForSpaceReleaseAfterSkip = Input.GetKey(KeyCode.Space);
+        }
+
+        IEnumerator WaitSecondsOrSkip(float seconds)
+        {
+            float elapsed = 0f;
+            while (elapsed < seconds && !SceneSkipRequested)
+            {
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+        }
+
         void Update()
         {
             if (Input.GetKeyDown(KeyCode.F6))
                 JumpToWeddingCinematicPreview();
+
+            if (CanSkipCurrentScene())
+            {
+                SceneSkipUIActive = true;
+                if (waitForSpaceReleaseAfterSkip)
+                {
+                    if (!Input.GetKey(KeyCode.Space))
+                        waitForSpaceReleaseAfterSkip = false;
+                    sceneSkipHoldTimer = 0f;
+                    SceneSkipProgress = 0f;
+                }
+                else if (Input.GetKey(KeyCode.Space))
+                {
+                    sceneSkipHoldTimer += Time.unscaledDeltaTime;
+                    SceneSkipProgress = Mathf.Clamp01(sceneSkipHoldTimer / SceneSkipHoldSeconds);
+                    if (sceneSkipHoldTimer >= SceneSkipHoldSeconds)
+                    {
+                        SceneSkipRequested = true;
+                        sceneSkipHoldTimer = 0f;
+                        SceneSkipProgress = 0f;
+                        waitForSpaceReleaseAfterSkip = true;
+                        if (narrative) narrative.RequestImmediateSkip();
+                    }
+                }
+                else
+                {
+                    sceneSkipHoldTimer = Mathf.MoveTowards(sceneSkipHoldTimer, 0f, Time.unscaledDeltaTime * 3.5f);
+                    SceneSkipProgress = Mathf.Clamp01(sceneSkipHoldTimer / SceneSkipHoldSeconds);
+                }
+            }
+            else
+            {
+                SceneSkipUIActive = false;
+                sceneSkipHoldTimer = 0f;
+                SceneSkipProgress = 0f;
+                waitForSpaceReleaseAfterSkip = false;
+            }
         }
 
         public void JumpToWeddingCinematicPreview()
@@ -514,6 +596,7 @@ namespace ThatNight.ChapterOne
             // so interrupting WakeUp/Opening NEVER leaves a second Bride stuck on the bed!
             CleanupActiveWeddingCinematic();
             StopAllCoroutines();
+            ResetSceneSkipState();
             menuTourCoroutine = null;
             showIntroMenu = false;
             menuTransitioning = false;

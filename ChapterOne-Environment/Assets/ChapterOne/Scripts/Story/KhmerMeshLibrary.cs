@@ -814,6 +814,153 @@ namespace ThatNight.ChapterOne
             return mesh;
         });
 
+        /// <summary>Lathe-turned ornate golden Khmer ceremonial wedding umbrella canopy (double-sided scalloped dome).</summary>
+        public static Mesh SculptedCeremonialUmbrellaCanopy() => GetOrBuild("Khmer_CeremonialUmbrellaCanopy", () =>
+        {
+            const int segs = 32;
+            const int rings = 10;
+            const float maxR = 0.68f;
+            const float domeH = 0.23f;
+            const float valanceDrop = 0.068f;
+
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            // Build outer (top) surface and inner (underside) surface separately so lighting normals are clean on both sides!
+            for (int side = 0; side < 2; side++)
+            {
+                int baseIdx = verts.Count;
+                float yThick = side == 0 ? 0.003f : -0.003f;
+                for (int r = 0; r <= rings; r++)
+                {
+                    float v = r / (float)rings;
+                    float rad, y;
+                    if (r < rings)
+                    {
+                        float t = r / (float)(rings - 1);
+                        rad = maxR * t;
+                        // Graceful traditional Cambodian arched dome profile (slightly pagoda-curved)
+                        y = domeH * Mathf.Pow(1f - t * t, 0.78f);
+                    }
+                    else
+                    {
+                        // Hanging scalloped fringe valance skirt around the outer rim
+                        rad = maxR * 1.005f;
+                        y = -valanceDrop;
+                    }
+
+                    for (int s = 0; s <= segs; s++)
+                    {
+                        float u = s / (float)segs;
+                        float ang = u * Mathf.PI * 2f;
+                        // 16 subtle rib ridges across the canopy + scalloped hem along valance
+                        float ribWave = Mathf.Abs(Mathf.Sin(ang * 8f));
+                        float rOut = rad * (1f - 0.018f * (1f - ribWave) * (r > 0 ? 1f : 0f));
+                        float yOut = y + yThick + (r == rings ? (ribWave * 0.018f) : (ribWave * 0.006f * (r / (float)rings)));
+                        verts.Add(new Vector3(Mathf.Cos(ang) * rOut, yOut, Mathf.Sin(ang) * rOut));
+                        uvs.Add(new Vector2(u * 4f, v));
+                    }
+                }
+                for (int r = 0; r < rings; r++)
+                {
+                    for (int s = 0; s < segs; s++)
+                    {
+                        int a = baseIdx + r * (segs + 1) + s;
+                        int b = a + 1;
+                        int c = baseIdx + (r + 1) * (segs + 1) + s;
+                        int d = c + 1;
+                        if (side == 0)
+                        {
+                            tris.Add(a); tris.Add(b); tris.Add(c);
+                            tris.Add(b); tris.Add(d); tris.Add(c);
+                        }
+                        else
+                        {
+                            tris.Add(a); tris.Add(c); tris.Add(b);
+                            tris.Add(b); tris.Add(c); tris.Add(d);
+                        }
+                    }
+                }
+            }
+
+            var mesh = new Mesh();
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            return mesh;
+        });
+
+        /// <summary>
+        /// Sculpted traditional Cambodian wedding flower garland necklace (កម្រងផ្កាមង្គលការ):
+        /// Contoured jasmine blossom collar loop wrapping behind the neck and draping gracefully down the chest.
+        /// </summary>
+        public static Mesh SculptedWeddingFlowerNecklace() => GetOrBuild("Khmer_WeddingFlowerNecklace", () =>
+        {
+            const int majorSegs = 36;
+            const int minorSegs = 10;
+            var verts = new List<Vector3>((majorSegs + 1) * (minorSegs + 1));
+            var uvs = new List<Vector2>((majorSegs + 1) * (minorSegs + 1));
+            var tris = new List<int>(majorSegs * minorSegs * 6);
+
+            Vector3 EvalSpine(float phi)
+            {
+                // phi = 0 is bottom front chest point (+Z), phi = PI is behind nape of neck (-Z)
+                float cosP = Mathf.Cos(phi);
+                float sinP = Mathf.Sin(phi);
+                float frontW = 0.5f * (1f + cosP); // 1 at chest drop, 0 behind neck
+                float x = sinP * Mathf.Lerp(0.088f, 0.104f, Mathf.Sin(frontW * Mathf.PI));
+                float y = Mathf.Lerp(0.062f, -0.148f, Mathf.Pow(frontW, 1.35f));
+                float z = Mathf.Lerp(-0.072f, 0.136f, Mathf.Pow(frontW, 0.88f));
+                return new Vector3(x, y, z);
+            }
+
+            for (int i = 0; i <= majorSegs; i++)
+            {
+                float u = i / (float)majorSegs;
+                float phi = u * Mathf.PI * 2f;
+                Vector3 c = EvalSpine(phi);
+                Vector3 next = EvalSpine(phi + 0.02f);
+                Vector3 prev = EvalSpine(phi - 0.02f);
+                Vector3 tangent = (next - prev).normalized;
+                Vector3 upRef = Mathf.Abs(Vector3.Dot(tangent, Vector3.up)) > 0.92f ? Vector3.forward : Vector3.up;
+                Vector3 binorm = Vector3.Cross(tangent, upRef).normalized;
+                Vector3 norm = Vector3.Cross(binorm, tangent).normalized;
+
+                float frontFullness = 0.5f * (1f + Mathf.Cos(phi));
+                float blossomRipple = 1f + 0.30f * Mathf.Sin(phi * 26f);
+                float mr = Mathf.Lerp(0.015f, 0.022f, frontFullness) * blossomRipple;
+
+                for (int j = 0; j <= minorSegs; j++)
+                {
+                    float v = j / (float)minorSegs;
+                    float theta = v * Mathf.PI * 2f;
+                    Vector3 offset = (norm * Mathf.Cos(theta) + binorm * Mathf.Sin(theta)) * mr;
+                    verts.Add(c + offset);
+                    uvs.Add(new Vector2(u * 6f, v));
+                }
+            }
+
+            for (int i = 0; i < majorSegs; i++)
+            {
+                for (int j = 0; j < minorSegs; j++)
+                {
+                    int a = i * (minorSegs + 1) + j;
+                    int b = a + 1;
+                    int c = (i + 1) * (minorSegs + 1) + j;
+                    int d = c + 1;
+                    tris.Add(a); tris.Add(b); tris.Add(c);
+                    tris.Add(b); tris.Add(d); tris.Add(c);
+                }
+            }
+
+            var mesh = new Mesh();
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            return mesh;
+        });
+
         // =========================================================================
         // CORE PROCEDURAL MESH GENERATORS
         // =========================================================================

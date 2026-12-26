@@ -134,11 +134,11 @@ namespace ThatNight.ChapterOne.Cinematic
                 cast.SetCoupleNightEscapeAttire(true);
                 cast.SetHeroNecklaceVisible(false);
 
-                Color warmGold = new(1.0f, 0.78f, 0.44f);
+                Color warmGold = new(1.0f, 0.83f, 0.61f);
                 Color housePorchWarm = new(1.0f, 0.74f, 0.40f);
-                SpawnLight("PartyChatKey",    new Vector3( 8.25f, 23.65f, -5.55f), 1.45f, 9.5f, warmGold);
-                SpawnLight("DanceFloorKeyL",  new Vector3(10.80f, 24.20f, -2.50f), 1.75f, 13.5f, warmGold);
-                SpawnLight("DanceFloorKeyR",  new Vector3(14.60f, 24.20f, -2.50f), 1.75f, 13.5f, warmGold);
+                SpawnLight("PartyChatKey",    new Vector3( 8.25f, 23.12f, -6.75f), 1.10f, 8.5f, warmGold);
+                SpawnLight("DanceFloorKeyL",  new Vector3(10.80f, 24.20f, -2.50f), 1.28f, 12.5f, warmGold);
+                SpawnLight("DanceFloorKeyR",  new Vector3(14.60f, 24.20f, -2.50f), 1.28f, 12.5f, warmGold);
                 SpawnLight("BanquetHallGlow", new Vector3(-7.80f, 24.40f, -4.00f), 1.50f, 16.0f, warmGold);
                 housePorchLight = SpawnLight("HousePorchGlow", new Vector3(0.95f, 25.45f, 13.55f), 1.45f, 12.0f, housePorchWarm);
                 SpawnLight("HouseYardPath",   new Vector3(-1.50f, 23.60f, 9.50f), 1.10f, 11.5f, warmGold);
@@ -170,6 +170,7 @@ namespace ThatNight.ChapterOne.Cinematic
                     "Auntie Sreymom - Mother's Friend", phase: 0.42f, castShadows: true, uniqueVariantId: 31);
                 if (motherFriend)
                 {
+                    motherFriend.partnerPhase = Mathf.PI;
                     motherFriend.dialogueRole = DialogueSpeaker.Guest;
                     motherFriend.dialogueName = "Auntie Sreymom";
                     motherFriend.enableFootIK = true;
@@ -241,9 +242,10 @@ namespace ThatNight.ChapterOne.Cinematic
                     Vector3 toPartner = pp - gp; toPartner.y = 0f;
                     Quaternion facePartnerRot = toPartner.sqrMagnitude > 0.001f ? Quaternion.LookRotation(toPartner.normalized) : Quaternion.identity;
 
-                    g.enableFootIK = false;
-                    // Every single dance-floor guest actively dances happily (ZERO static ClapCheer standers!)
-                    g.mode = (d % 3 == 0) ? KhmerAnimMode.SaravanDance : KhmerAnimMode.HappyPartyDance;
+                    // Mirror the partner's weight shift, with a small timing offset between pairs.
+                    g.partnerPhase = (d % 2) * Mathf.PI + .22f * Mathf.Sin(d / 2 * 1.7f);
+                    g.mode = (d / 2) % 3 == 1 ? KhmerAnimMode.RomvongDance :
+                        (d / 2) % 3 == 2 ? KhmerAnimMode.SaravanDance : KhmerAnimMode.HappyPartyDance;
                     g.emotion = KhmerEmotion.Joyful;
                     g.transform.SetPositionAndRotation(gp, facePartnerRot);
                     g.lookWorldPos = pp + Vector3.up * 1.48f;
@@ -264,17 +266,24 @@ namespace ThatNight.ChapterOne.Cinematic
 
             Vector3 houseFrontLook = new(0.85f, 23.85f, 13.40f);
 
+            static void FacePartner(KhmerHumanAnimator actor, Vector3 target, float dt)
+            {
+                Vector3 direction = Vector3.ProjectOnPlane(target - actor.transform.position, Vector3.up);
+                if (direction.sqrMagnitude > .001f)
+                    actor.transform.rotation = Quaternion.RotateTowards(actor.transform.rotation,
+                        Quaternion.LookRotation(direction), dt * 125f);
+            }
+
             void UpdateHappyPartyDancers(float dt, bool livelyGroove, bool includeMotherAndFriend)
             {
                 // Natural in-place happy partner freestyle dance (facing each other — gentle subtle rhythm sway, never spinning away!)
                 if (livelyGroove)
                 {
-                    float t = Time.time;
                     for (int i = 0; i < dancers.Count; i++)
                     {
                         var g = dancers[i];
                         if (!g || !g.gameObject.activeSelf) continue;
-                        if (g.mode == KhmerAnimMode.HappyPartyDance || g.mode == KhmerAnimMode.SaravanDance || g.mode == KhmerAnimMode.ClapCheer)
+                        if (g.mode == KhmerAnimMode.HappyPartyDance || g.mode == KhmerAnimMode.SaravanDance || g.mode == KhmerAnimMode.RomvongDance || g.mode == KhmerAnimMode.ClapCheer)
                         {
                             int partnerIdx = (i % 2 == 0) ? Mathf.Min(i + 1, dancers.Count - 1) : (i - 1);
                             if (partnerIdx >= 0 && partnerIdx < dancers.Count && dancers[partnerIdx])
@@ -283,10 +292,11 @@ namespace ThatNight.ChapterOne.Cinematic
                                 Vector3 toP = pPos - g.transform.position; toP.y = 0f;
                                 if (toP.sqrMagnitude > 0.001f)
                                 {
-                                    float swayDeg = Mathf.Sin(t * 2.1f + i * 1.13f) * 10f;
-                                    Quaternion targetRot = Quaternion.LookRotation(toP.normalized) * Quaternion.Euler(0f, swayDeg, 0f);
-                                    g.transform.rotation = Quaternion.Slerp(g.transform.rotation, targetRot, dt * 5f);
-                                    g.lookWorldPos = pPos + Vector3.up * 1.48f;
+                                    // The pelvis supplies the sway. Rotating the root here slides both feet.
+                                    g.transform.rotation = Quaternion.RotateTowards(g.transform.rotation,
+                                        Quaternion.LookRotation(toP), dt * 135f);
+                                    var partnerHead = dancers[partnerIdx].HeadBone;
+                                    g.lookWorldPos = partnerHead ? partnerHead.position : pPos + Vector3.up * 1.48f;
                                 }
                             }
                         }
@@ -294,6 +304,11 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
                 if (includeMotherAndFriend)
                 {
+                    if (cast.Mother && motherFriend)
+                    {
+                        FacePartner(cast.Mother, motherFriend.transform.position, dt);
+                        FacePartner(motherFriend, cast.Mother.transform.position, dt);
+                    }
                     if (cast.Mother)
                     {
                         cast.Mother.mode = KhmerAnimMode.HappyPartyDance;
@@ -309,18 +324,25 @@ namespace ThatNight.ChapterOne.Cinematic
                 }
             }
 
+            float alarmStarted = -1f;
             void TurnAllPartyNpcsToStareAtTarget(float dt, Vector3 stareWorldPos, bool shockFreezeDancers = true)
             {
+                if (alarmStarted < 0f) alarmStarted = Time.time;
+                float sinceAlarm = Time.time - alarmStarted;
                 for (int i = 0; i < dancers.Count; i++)
                 {
                     var g = dancers[i];
                     if (!g || !g.gameObject.activeSelf) continue;
+                    float delay = .12f + .58f * Mathf.Repeat(i * .618f, 1f);
+                    if (sinceAlarm < delay) continue;
+                    g.lookWorldPos = stareWorldPos;
+                    if (sinceAlarm < delay + .16f) continue;
                     Vector3 toT = stareWorldPos - g.transform.position; toT.y = 0f;
                     if (toT.sqrMagnitude > 0.001f)
-                        g.transform.rotation = Quaternion.Slerp(g.transform.rotation, Quaternion.LookRotation(toT.normalized), dt * 6.5f);
+                        g.transform.rotation = Quaternion.RotateTowards(g.transform.rotation, Quaternion.LookRotation(toT), dt * (128f + 13f * (i % 5)));
                     if (shockFreezeDancers)
                     {
-                        g.mode = KhmerAnimMode.ShockedGasp;
+                        g.mode = i % 4 == 2 ? KhmerAnimMode.IdleWarm : KhmerAnimMode.ShockedGasp;
                         g.emotion = KhmerEmotion.Terrified;
                     }
                     g.lookWorldPos = stareWorldPos;
@@ -328,7 +350,7 @@ namespace ThatNight.ChapterOne.Cinematic
                 for (int i = 0; i < tableGuests.Count; i++)
                 {
                     var tg = tableGuests[i];
-                    if (!tg || !tg.gameObject.activeSelf) continue;
+                    if (!tg || !tg.gameObject.activeSelf || sinceAlarm < .35f + .8f * Mathf.Repeat(i * .73f, 1f)) continue;
                     // Seated banquet guests freeze & crane their heads/upper bodies directly toward the house & Bride running!
                     tg.mode = KhmerAnimMode.SeatedChairCalm;
                     tg.emotion = KhmerEmotion.Terrified;
@@ -459,11 +481,10 @@ namespace ThatNight.ChapterOne.Cinematic
                     // ALL other 17 dancers keep dancing non-stop the entire time!
                     if (dancers.Count > 1 && dancers[1])
                     {
-                        if (u < 0.42f)
+                        if (u < s34Cues[1].StartU)
                         {
                             dancers[1].mode = KhmerAnimMode.StandingConverse;
-                            Vector3 toM = MotherChatSpot - dancers[1].transform.position; toM.y = 0f;
-                            dancers[1].transform.rotation = Quaternion.Slerp(dancers[1].transform.rotation, Quaternion.LookRotation(toM.normalized), dt * 6f);
+                            FacePartner(dancers[1], MotherChatSpot, dt);
                             dancers[1].lookWorldPos = MotherChatSpot + Vector3.up * 1.48f;
                         }
                         else
@@ -476,8 +497,9 @@ namespace ThatNight.ChapterOne.Cinematic
 
                     if (u < 0.56f)
                     {
-                        if (cast.Mother) cast.Mother.lookWorldPos = DanceCenter + Vector3.up * 1.42f;
-                        if (motherFriend) motherFriend.lookWorldPos = DanceCenter + Vector3.up * 1.42f;
+                        Vector3 guest = dancers.Count > 1 && dancers[1] ? dancers[1].transform.position : DanceCenter;
+                        if (cast.Mother) cast.Mother.lookWorldPos = (u < s34Cues[1].StartU ? guest : FriendChatSpot) + Vector3.up * 1.48f;
+                        if (motherFriend) motherFriend.lookWorldPos = (u < s34Cues[1].StartU ? guest : MotherChatSpot) + Vector3.up * 1.48f;
                     }
                     else
                     {
@@ -489,16 +511,16 @@ namespace ThatNight.ChapterOne.Cinematic
                         if (cast.Mother)
                         {
                             cast.Mother.mode = wU < 0.96f ? KhmerAnimMode.WalkNatural : KhmerAnimMode.HappyPartyDance;
-                            Vector3 dir = wU < 0.96f ? (MotherDanceSpot - MotherChatSpot) : (DanceCenter - mp); dir.y = 0f;
-                            cast.Mother.transform.SetPositionAndRotation(mp, Quaternion.LookRotation(dir.normalized));
-                            cast.Mother.lookWorldPos = DanceCenter + Vector3.up * 1.42f;
+                            cast.Mother.transform.position = mp;
+                            FacePartner(cast.Mother, wU < .90f ? MotherDanceSpot : fp, dt);
+                            cast.Mother.lookWorldPos = (wU < .82f ? DanceCenter : fp) + Vector3.up * 1.42f;
                         }
                         if (motherFriend)
                         {
                             motherFriend.mode = wU < 0.96f ? KhmerAnimMode.WalkNatural : KhmerAnimMode.HappyPartyDance;
-                            Vector3 dir = wU < 0.96f ? (FriendDanceSpot - FriendChatSpot) : (DanceCenter - fp); dir.y = 0f;
-                            motherFriend.transform.SetPositionAndRotation(fp, Quaternion.LookRotation(dir.normalized));
-                            motherFriend.lookWorldPos = DanceCenter + Vector3.up * 1.42f;
+                            motherFriend.transform.position = fp;
+                            FacePartner(motherFriend, wU < .90f ? FriendDanceSpot : mp, dt);
+                            motherFriend.lookWorldPos = (wU < .82f ? DanceCenter : mp) + Vector3.up * 1.42f;
                         }
                     }
 
@@ -528,8 +550,8 @@ namespace ThatNight.ChapterOne.Cinematic
                 });
 
                 // 35B (4.4s): Warm medium close-up on Mother & Auntie Sreymom dancing happily side by side
-                Vector3 m35P0 = new(13.15f, 22.45f, -3.55f);
-                Vector3 m35P1 = new(12.75f, 22.42f, -3.75f);
+                Vector3 m35P0 = new(12.67f, 22.42f, -3.74f);
+                Vector3 m35P1 = new(12.46f, 22.41f, -3.80f);
                 Vector3 m35P2 = new(12.25f, 22.40f, -3.85f);
                 yield return ctx.RunShot("S35B_Party_MotherFriendDance", 4.4f, (u, dt) =>
                 {
@@ -578,6 +600,25 @@ namespace ThatNight.ChapterOne.Cinematic
                     cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.004f, rollAmp: 0.08f, dutchDeg: dreadRack * 1.4f);
                 });
                 if (housePorchLight) housePorchLight.intensity = 1.45f;
+
+                // Scene boundary (Evening Party & Dance -> Horror Alert & Bride Escape)
+                if (ctx.ConsumeSceneSkip())
+                {
+                    foreach (var d in entranceDoors)
+                        if (d && !d.isOpen) d.Open();
+                    cast.SetHouseFrontDoorsOpen(true);
+                    if (cast.Mother)
+                    {
+                        Vector3 mp = MotherDanceSpot; mp.y = CinematicCameraRig.GroundHeightAt(mp.x, mp.z, SiteLayout.HillElevation) + 0.01f;
+                        cast.Mother.transform.SetPositionAndRotation(mp, Quaternion.LookRotation((DanceCenter - mp).normalized));
+                    }
+                    if (motherFriend)
+                    {
+                        Vector3 fp = FriendDanceSpot; fp.y = CinematicCameraRig.GroundHeightAt(fp.x, fp.z, SiteLayout.HillElevation) + 0.01f;
+                        motherFriend.transform.SetPositionAndRotation(fp, Quaternion.LookRotation((DanceCenter - fp).normalized));
+                    }
+                    cast.SnapAllPosesImmediate();
+                }
             }
             else
             {
@@ -1048,6 +1089,8 @@ namespace ThatNight.ChapterOne.Cinematic
                     bokehStrength: 0.24f);
             }, captureAtU: 0.50f, fadeInDur: 0f, fadeOutDur: 0.30f);
 
+            // Scene boundary (Horror Alert & Bride Escape -> Midnight Forest Search)
+            ctx.ConsumeSceneSkip();
 
             // =====================================================================
             // SHOTS 40A / 40B / 40C — VOLUMETRIC FLASHLIGHT FOREST SEARCH & CLUE DISCOVERY!
@@ -1307,7 +1350,7 @@ namespace ThatNight.ChapterOne.Cinematic
                         s.Anim.transform.SetPositionAndRotation(p, Quaternion.LookRotation(dir.normalized));
                     if (u >= 0.35f)
                     {
-                        s.Anim.mode = KhmerAnimMode.ShockedGasp;
+                        s.Anim.mode = i % 3 == 1 ? KhmerAnimMode.IdleWarm : KhmerAnimMode.ShockedGasp;
                         s.Anim.emotion = KhmerEmotion.Worried;
                         s.Anim.lookWorldPos = clueWorldPos;
                         if (s.Beam) s.Beam.FocusWorldTarget = clueWorldPos;
@@ -1320,7 +1363,8 @@ namespace ThatNight.ChapterOne.Cinematic
                         : Vector3.Lerp(motherApproachStart, motherKneelSpot, Mathf.SmoothStep(0f, 1f, (u - 0.38f) / 0.62f));
                     mp.y = SiteLayout.HillHeight(mp.x, mp.z) + 0.01f;
                     Vector3 toC = clueWorldPos - mp; toC.y = 0f;
-                    cast.Mother.mode = KhmerAnimMode.WalkNatural;
+                    cast.Mother.mode = u < .91f ? KhmerAnimMode.WalkNatural : KhmerAnimMode.ForestCollapseGrief;
+                    cast.Mother.enableFootIK = u < .91f;
                     cast.Mother.transform.SetPositionAndRotation(mp, Quaternion.LookRotation(toC.normalized));
                     cast.Mother.lookWorldPos = clueWorldPos;
                 }
@@ -1348,7 +1392,6 @@ namespace ThatNight.ChapterOne.Cinematic
                 cast.Mother.transform.SetPositionAndRotation(motherKneelSpot, Quaternion.LookRotation(toClue.normalized));
                 cast.Mother.holdLeftHandWorldPos = null;
                 cast.Mother.lookWorldPos = clueWorldPos;
-                cast.Mother.SnapPoseImmediate();
             }
             if (motherBeam)
                 motherBeam.FocusWorldTarget = clueWorldPos + new Vector3(-0.5f, 0.15f, 2.2f);
@@ -1383,7 +1426,7 @@ namespace ThatNight.ChapterOne.Cinematic
                     Vector3 p = Vector3.Lerp(s.StartPos, s.EndPos, ForestSearchProgress(i, 0.818f));
                     p.y = SiteLayout.HillHeight(p.x, p.z) + 0.01f;
                     Vector3 toClue = clueWorldPos - p; toClue.y = 0f;
-                    s.Anim.mode = KhmerAnimMode.ShockedGasp;
+                    s.Anim.mode = i % 3 == 1 ? KhmerAnimMode.IdleWarm : KhmerAnimMode.ShockedGasp;
                     s.Anim.lookWorldPos = clueWorldPos;
                     if (toClue.sqrMagnitude > 0.001f)
                         s.Anim.transform.SetPositionAndRotation(p, Quaternion.LookRotation(toClue.normalized));
@@ -1396,11 +1439,14 @@ namespace ThatNight.ChapterOne.Cinematic
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.005f, rollAmp: 0.10f, dutchDeg: Mathf.Lerp(-2.2f, 0f, e));
             }, captureAtU: 0.42f, fadeInDur: 0f, fadeOutDur: 0f);
 
+            // Scene boundary (Midnight Forest Search -> Ending Overhead Blood Title)
+            ctx.ConsumeSceneSkip();
+
             // =====================================================================
-            // SHOT 41 — LIVE HIGH-OVERHEAD FOREST RISE + 70% BLACK OVERLAY +
-            //           EASY-READ BLOOD-OVERFLOW "យប់នេះ / THAT NIGHT" TITLE + DISAPPEAR ANIMATION!
-            // Single dark scary sound rises smoothly from 50% -> 72%..80% on Title,
-            // then fades smoothly out together ONLY as the title animates & dissolves away!
+            // SHOT 41 — LIVE HIGH-OVERHEAD FOREST RISE + 80% BLACK OVERLAY +
+            //           BLOOD-POURING "យប់នេះ / THAT NIGHT" TITLE STAYING LOADED UNTIL SCREEN OFF!
+            // Title loads cleanly, blood pours & drips continuously, and text NEVER disappears early;
+            // it stays fully visible right up until the screen shuts off to pure black at the end.
             // =====================================================================
             ctx.HideBanner();
             ctx.ClearSubtitle();
@@ -1413,11 +1459,11 @@ namespace ThatNight.ChapterOne.Cinematic
             Vector3 topP2 = clueWorldPos + new Vector3(-7.40f, 18.40f, -11.40f);
             Vector3 topLookA = clueWorldPos + new Vector3(-0.6f, 0.70f, 1.4f);
             Vector3 topLookB = clueWorldPos + new Vector3(-0.8f, 0.40f, 2.2f);
-            float titleAnimElapsed = 0f;
+            const float titleShotDur = 7.8f;
 
-            yield return ctx.RunShot("S41_Ending_OverheadBloodTitle", 7.8f, (u, dt) =>
+            yield return ctx.RunShot("S41_Ending_OverheadBloodTitle", titleShotDur, (u, dt) =>
             {
-                titleAnimElapsed += dt;
+                float titleAnimElapsed = u * titleShotDur;
 
                 // Keep camera smoothly rising high overhead looking down over the dark haunted jungle & flashlights!
                 float e = CinematicCameraRig.CinemaEase(u, 0.18f);
@@ -1426,26 +1472,26 @@ namespace ThatNight.ChapterOne.Cinematic
                 cam.SetLensTrack(24f, eye, look, focusRange: 26.0f, bokehStrength: 0.04f);
                 cam.SetCinemaPose(eye, look, Time.time, swayAmp: 0.003f, rollAmp: 0.05f);
 
-                // Fade the scene to 80% black, reveal the shaking title, then dissolve both at the end.
+                // Darken the scene to 80% black and load the bleeding title — keep both 100% solid until the screen turns off!
                 float inAlpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.20f));
-                float fadeOutProg = Mathf.Clamp01((u - 0.72f) / 0.28f);
-                float outAlpha = 1f - Mathf.SmoothStep(0f, 1f, fadeOutProg);
-                float textAlpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.16f) / 0.18f)) * outAlpha;
-                float backdrop80 = 0.80f * inAlpha * outAlpha;
+                float textAlpha = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.14f) / 0.18f));
+                float backdrop80 = 0.80f * inAlpha;
 
-                ctx.Director.SetHorrorBloodTitle(true, backdrop80, textAlpha, titleAnimElapsed, fadeOutProg);
+                ctx.Director.SetHorrorBloodTitle(true, backdrop80, textAlpha, titleAnimElapsed);
 
-                // Hold the single sound through the title and stop it only after the screen fades off.
+                // Hold the single sound through the title and stop it only after the screen turns off.
                 float titleScaryLvl = Mathf.Lerp(0.70f, 1.00f, u);
                 ctx.Audio.SetScaryEscalation(titleScaryLvl, fadeSpeed: 0.45f);
-            }, fadeInDur: 0f, fadeOutDur: 0.75f, captureAtU: 0.50f);
+            }, fadeInDur: 0f, fadeOutDur: 0.25f, captureAtU: 0.92f);
 
-            ctx.Director.SetHorrorBloodTitle(false, 0f, 0f, 0f, 0f);
+            ctx.Director.SetHorrorBloodTitle(false, 0f, 0f, 0f);
             if (finder.Anim) finder.Anim.holdLeftHandWorldPos = null;
             if (cast.Mother) cast.Mother.holdLeftHandWorldPos = null;
             foreach (var p in sectionProps)   if (p) p.SetActive(false);
             foreach (var lt in sectionLights) if (lt) lt.gameObject.SetActive(false);
             ctx.Audio.HardSilenceAll();
+            // Scene boundary (Ending Overhead Blood Title -> End)
+            ctx.ConsumeSceneSkip();
         }
 
         /// <summary>

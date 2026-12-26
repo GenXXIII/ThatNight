@@ -10,6 +10,13 @@ namespace ThatNight.ChapterOne
     public sealed class EnvironmentCamera:MonoBehaviour
     {
         public EnvironmentLighting lighting;public Material grade;
+        // Keep the inspection camera above the same hill surface as the road and grass.
+        static Vector3 RoadView(float progress)
+        {
+            var centre = SiteLayout.RoadCenter(progress);
+            return new Vector3(centre.x, SiteLayout.HillHeight(centre.x, centre.y) + 1.75f, centre.y);
+        }
+
         public static readonly Vector3[] Positions={
             new Vector3(0,SiteLayout.HillElevation+1.72f,SiteLayout.WeddingFront-4.5f),
             SiteLayout.HousePoint(new Vector3(SiteLayout.HouseWidth/2+4,3.7f,-SiteLayout.HouseDepth/2-9)),
@@ -19,7 +26,7 @@ namespace ThatNight.ChapterOne
             SiteLayout.HousePoint(new Vector3(-SiteLayout.HouseWidth/4+.5f,3.95f,2.4f)),
             SiteLayout.HousePoint(new Vector3(SiteLayout.HouseWidth/4+.5f,3.95f,2.4f)),
             SiteLayout.CattleShelterPosition+new Vector3(-7.5f,2.1f,-8),
-            new Vector3(48,5.25f,-109),
+            RoadView(.45f),
             new Vector3(18,SiteLayout.HillElevation+1.35f,-23),
             new Vector3(8,SiteLayout.HillElevation+1.85f,-15.5f),
             new Vector3(15,19.1f,-23),
@@ -38,7 +45,7 @@ namespace ThatNight.ChapterOne
             SiteLayout.HousePoint(new Vector3(-SiteLayout.HouseWidth/4,3.2f,SiteLayout.HouseDepth/2-.8f)),
             SiteLayout.HousePoint(new Vector3(SiteLayout.HouseWidth/4,3.2f,SiteLayout.HouseDepth/2-.8f)),
             SiteLayout.CattleShelterPosition+new Vector3(0,1.5f,0),
-            new Vector3(52,6.2f,-99),
+            RoadView(.52f),
             new Vector3(0,SiteLayout.HillElevation+1.6f,-15),
             new Vector3(175,SiteLayout.HillElevation+45,-560),
             SiteLayout.HousePoint(new Vector3(0,8,0)),
@@ -66,6 +73,13 @@ namespace ThatNight.ChapterOne
         [HideInInspector] public float cinematicWarmthShift = 0f;
         [HideInInspector] public float cinematicExposure = 1f;
         [HideInInspector] public float cinematicFlashBoost = 0f;
+
+        // Play Mode must never save the last shot's focus and lighting into the authored material.
+        Material liveGrade;
+        void OnDestroy()
+        {
+            if (liveGrade) Destroy(liveGrade);
+        }
 
         void Start()
         {
@@ -190,17 +204,18 @@ namespace ThatNight.ChapterOne
         {
             if(grade)
             {
+                if (!liveGrade) liveGrade = new Material(grade) { hideFlags = HideFlags.DontSave };
                 bool isNight = lighting && lighting.currentStage == AtmosphereStage.NightHorror;
                 bool isDawn = lighting && lighting.currentStage == AtmosphereStage.Dawn4AM;
                 float horrorVal = cinematicGradeOverride ? cinematicHorrorBlend : (isNight ? 1f : (isDawn ? 0.45f : 0f));
-                grade.SetFloat("_Horror", horrorVal);
-                grade.SetFloat("_MistStrength", smoothedMistStrength);
-                grade.SetFloat("_FocusDist", cinematicGradeOverride ? cinematicFocusDist : 12f);
-                grade.SetFloat("_FocusRange", cinematicGradeOverride ? cinematicFocusRange : 8f);
-                grade.SetFloat("_BokehStrength", cinematicGradeOverride ? cinematicBokehStrength : 0f);
-                grade.SetFloat("_WarmthShift", cinematicGradeOverride ? cinematicWarmthShift : 0f);
-                grade.SetFloat("_CinematicExposure", cinematicGradeOverride ? cinematicExposure : 1f);
-                grade.SetFloat("_FlashBoost", cinematicGradeOverride ? cinematicFlashBoost : 0f);
+                liveGrade.SetFloat("_Horror", horrorVal);
+                liveGrade.SetFloat("_MistStrength", smoothedMistStrength);
+                liveGrade.SetFloat("_FocusDist", cinematicGradeOverride ? cinematicFocusDist : 12f);
+                liveGrade.SetFloat("_FocusRange", cinematicGradeOverride ? cinematicFocusRange : 8f);
+                liveGrade.SetFloat("_BokehStrength", cinematicGradeOverride ? cinematicBokehStrength : 0f);
+                liveGrade.SetFloat("_WarmthShift", cinematicGradeOverride ? cinematicWarmthShift : 0f);
+                liveGrade.SetFloat("_CinematicExposure", cinematicGradeOverride ? cinematicExposure : 1f);
+                liveGrade.SetFloat("_FlashBoost", cinematicGradeOverride ? cinematicFlashBoost : 0f);
 
                 Color mistBase = isNight
                     ? new Color(0.085f, 0.165f, 0.205f, 1f)
@@ -208,8 +223,8 @@ namespace ThatNight.ChapterOne
                 Color moonGlow = isNight
                     ? new Color(0.36f, 0.64f, 0.74f, 1f)
                     : (isDawn ? new Color(0.34f, 0.56f, 0.68f, 1f) : new Color(0.55f, 0.58f, 0.52f, 1f));
-                grade.SetColor("_MistColor", mistBase);
-                grade.SetColor("_MoonGlowColor", moonGlow);
+                liveGrade.SetColor("_MistColor", mistBase);
+                liveGrade.SetColor("_MoonGlowColor", moonGlow);
 
                 Vector4 moonScreen = new Vector4(0.5f, 0.68f, 0f, 0f);
                 if (cachedCam && lighting && lighting.key)
@@ -219,8 +234,8 @@ namespace ThatNight.ChapterOne
                     Vector3 vp = cachedCam.WorldToViewportPoint(cachedCam.transform.position + toMoon * 400f);
                     moonScreen = new Vector4(Mathf.Clamp(vp.x, -0.3f, 1.3f), Mathf.Clamp(vp.y, 0.15f, 1.15f), vp.z > 0f ? align : 0f, 0f);
                 }
-                grade.SetVector("_MoonScreenPos", moonScreen);
-                Graphics.Blit(source,target,grade);
+                liveGrade.SetVector("_MoonScreenPos", moonScreen);
+                Graphics.Blit(source,target,liveGrade);
             }
             else Graphics.Blit(source,target);
         }

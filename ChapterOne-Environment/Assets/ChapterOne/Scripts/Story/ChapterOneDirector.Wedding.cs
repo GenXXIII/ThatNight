@@ -53,6 +53,7 @@ namespace ThatNight.ChapterOne
         }
 
         public bool IsCinematicLetterboxActive => cinematicLetterbox && !titleCard && !showIntroMenu;
+        public bool IsHorrorBloodTitleActive => horrorBloodTitleActive && (horrorTitleBackdropAlpha > 0.004f || horrorTitleTextAlpha > 0.004f);
         public string ActiveTimeCaption => cinematicTimeCaption;
         public string ActiveCeremonyTitle => cinematicCeremonyTitle;
         public string ActiveCeremonyMeaning => cinematicCeremonyMeaning;
@@ -165,7 +166,6 @@ namespace ThatNight.ChapterOne
                 horrorTitleBackdropAlpha = 0f;
                 horrorTitleTextAlpha = 0f;
                 horrorTitleAnimTime = 0f;
-                horrorTitleFadeOut = 0f;
                 cinematicEventKhmerName = "";
                 cinematicEventEnglishName = "";
                 cinematicEventNameActive = false;
@@ -200,13 +200,12 @@ namespace ThatNight.ChapterOne
         public void SetFadeImmediate(float value) => fade = Mathf.Clamp01(value);
         public void SetCinematicLetterbox(bool enabled) => cinematicLetterbox = enabled;
         public void SetTitleCard(bool enabled) => titleCard = enabled;
-        public void SetHorrorBloodTitle(bool active, float backdropAlpha, float textAlpha, float animTime, float fadeOutProgress = 0f)
+        public void SetHorrorBloodTitle(bool active, float backdropAlpha, float textAlpha, float animTime)
         {
             horrorBloodTitleActive = active;
             horrorTitleBackdropAlpha = Mathf.Clamp(backdropAlpha, 0f, 0.85f);
             horrorTitleTextAlpha = Mathf.Clamp01(textAlpha);
             horrorTitleAnimTime = Mathf.Max(0f, animTime);
-            horrorTitleFadeOut = Mathf.Clamp01(fadeOutProgress);
         }
 
         public void SetEventNameCaption(string khmerName, string englishName = null)

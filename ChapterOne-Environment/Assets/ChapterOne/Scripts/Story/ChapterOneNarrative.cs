@@ -83,6 +83,15 @@ namespace ThatNight.ChapterOne
         {
             if (IsPlaying) Performance.Tick(voice, Time.deltaTime);
             else Performance.Silence();
+
+            // When ChapterOneDirector owns the unified per-scene Hold-Space skip UI, let it drive Space skipping cleanly.
+            bool directorHandlesSkip = ChapterOneDirector.Instance != null && ChapterOneDirector.Instance.SceneSkipUIActive;
+            if (directorHandlesSkip)
+            {
+                spaceHoldTimer = 0f;
+                return;
+            }
+
             if (IsPlaying)
             {
                 // Clicking Space does NOT skip: only holding Space skips the sequence!
@@ -104,6 +113,15 @@ namespace ThatNight.ChapterOne
             {
                 spaceHoldTimer = 0f;
             }
+        }
+
+        public void RequestImmediateSkip()
+        {
+            skipAll = true;
+            advanceLine = true;
+            spaceHoldTimer = 0f;
+            if (voice && voice.isPlaying) voice.Stop();
+            Performance.Silence();
         }
 
         void Awake()
@@ -551,8 +569,12 @@ namespace ThatNight.ChapterOne
             }
 
             GUI.color = Color.white;
-            float progress = Mathf.Clamp01(spaceHoldTimer / SpaceHoldToSkipAll);
-            CircleSkipUI.Draw(sw - 200f, sh - 52f, progress, "Hold Space to Skip");
+            bool directorDrawsSkip = ChapterOneDirector.Instance != null && ChapterOneDirector.Instance.SceneSkipUIActive;
+            if (!directorDrawsSkip)
+            {
+                float progress = Mathf.Clamp01(spaceHoldTimer / SpaceHoldToSkipAll);
+                CircleSkipUI.Draw(sw - 200f, sh - 52f, progress, "Hold Space to Skip");
+            }
 
             GUI.matrix = prev;
             GUI.color = Color.white;
